@@ -1,0 +1,194 @@
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ── Main Image ── */
+.mainImageWrap {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--color-gray-100);
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--color-gray-200);
+}
+
+.mainImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+  display: block;
+}
+
+.mainImageWrap:hover .mainImage {
+  transform: scale(1.02);
+}
+
+/* Navigation buttons */
+.navBtn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--color-gray-700);
+  transition: background-color var(--transition-fast), opacity var(--transition-fast);
+  opacity: 0;
+  z-index: 2;
+}
+
+.mainImageWrap:hover .navBtn {
+  opacity: 1;
+}
+
+.navBtn:hover {
+  background: var(--color-white);
+  color: var(--color-gray-900);
+}
+
+.navBtnLeft { left: var(--space-3); }
+.navBtnRight { right: var(--space-3); }
+
+/* Zoom button */
+.zoomBtn {
+  position: absolute;
+  bottom: var(--space-3);
+  right: var(--space-3);
+  width: 32px;
+  height: 32px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--color-gray-600);
+  transition: background-color var(--transition-fast);
+  opacity: 0;
+  z-index: 2;
+}
+
+.mainImageWrap:hover .zoomBtn {
+  opacity: 1;
+}
+
+.zoomBtn:hover {
+  background: var(--color-white);
+  color: var(--color-gray-900);
+}
+
+/* Counter */
+.counter {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  padding: 3px 8px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  color: var(--color-white);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border-radius: var(--radius-full);
+}
+
+/* ── Thumbnails ── */
+.thumbsRow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+}
+
+.thumb {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 2px solid var(--color-gray-200);
+  background: var(--color-gray-100);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), opacity var(--transition-fast);
+  padding: 0;
+}
+
+.thumb:hover {
+  border-color: var(--color-emerald-400);
+  opacity: 1;
+}
+
+.thumbActive {
+  border-color: var(--color-emerald-600) !important;
+  box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.18);
+}
+
+.thumbImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.videoOverlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.40);
+  color: var(--color-white);
+}
+
+/* ── Lightbox ── */
+.lightboxOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.88);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  cursor: zoom-out;
+}
+
+.lightboxImage {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: var(--radius-xl);
+  cursor: default;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+.lightboxClose {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-full);
+  color: var(--color-white);
+  font-size: var(--font-size-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.lightboxClose:hover {
+  background: rgba(255, 255, 255, 0.22);
+}

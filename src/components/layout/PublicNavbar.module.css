@@ -1,0 +1,326 @@
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  background-color: var(--color-navy-900);
+  border-bottom: 1px solid var(--color-navy-700);
+  box-shadow: var(--shadow-navy);
+}
+
+.navInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+  height: var(--navbar-height);
+}
+
+/* ── Logo ── */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.logoIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, var(--color-emerald-600), var(--color-emerald-500));
+  border-radius: var(--radius-md);
+  color: var(--color-white);
+  flex-shrink: 0;
+}
+
+.logoText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+}
+
+.logoName {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-white);
+  letter-spacing: -0.02em;
+}
+
+.logoTagline {
+  font-size: 0.6rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-emerald-400);
+  letter-spacing: 0.01em;
+  margin-top: 1px;
+}
+
+/* ── Nav Links (default variant) ── */
+.navLinks {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+}
+
+.navLink {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-300);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.navLink:hover {
+  color: var(--color-white);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.navLinkActive {
+  color: var(--color-emerald-400);
+}
+
+/* ── Search Bar (marketplace variant) ── */
+.searchBar {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: 600px;
+  background-color: var(--color-white);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 2px solid transparent;
+  transition: border-color var(--transition-fast);
+}
+
+.searchBar:focus-within {
+  border-color: var(--color-emerald-500);
+}
+
+.categorySelect {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-gray-100);
+  border: none;
+  border-right: 1px solid var(--color-gray-200);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
+  cursor: pointer;
+  outline: none;
+  white-space: nowrap;
+  min-width: 130px;
+}
+
+.searchInput {
+  flex: 1;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-900);
+  background: transparent;
+  outline: none;
+  min-width: 0;
+}
+
+.searchInput::placeholder {
+  color: var(--color-gray-400);
+}
+
+.searchBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-emerald-600);
+  color: var(--color-white);
+  border: none;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+  height: 100%;
+  min-width: 44px;
+}
+
+.searchBtn:hover {
+  background-color: var(--color-emerald-700);
+}
+
+/* ── Dropdown Links (marketplace variant) ── */
+.dropdownLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: none;
+  border: none;
+  color: var(--color-gray-300);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-md);
+  transition: color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.dropdownLink:hover {
+  color: var(--color-white);
+}
+
+/* ── Right Actions ── */
+.navActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.iconBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid var(--color-navy-600);
+  border-radius: var(--radius-md);
+  color: var(--color-gray-300);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.iconBtn:hover {
+  color: var(--color-white);
+  border-color: var(--color-navy-400);
+}
+
+.loginBtn {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-200);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-navy-600);
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.loginBtn:hover {
+  color: var(--color-white);
+  border-color: var(--color-gray-400);
+}
+
+.signupBtn {
+  padding: var(--space-2) var(--space-5);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-white);
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--color-emerald-600), var(--color-emerald-500));
+  border-radius: var(--radius-md);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  white-space: nowrap;
+  box-shadow: var(--shadow-emerald);
+}
+
+.signupBtn:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  color: var(--color-white);
+}
+
+/* ── Mobile Menu Button ── */
+.mobileMenuBtn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid var(--color-navy-600);
+  border-radius: var(--radius-md);
+  color: var(--color-gray-300);
+  cursor: pointer;
+}
+
+/* ── Mobile Menu ── */
+.mobileMenu {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-navy-800);
+  border-top: 1px solid var(--color-navy-700);
+  padding: var(--space-4) var(--space-6);
+  animation: fadeInDown 0.2s ease both;
+}
+
+.mobileLink {
+  padding: var(--space-3) 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-200);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-navy-700);
+  transition: color var(--transition-fast);
+}
+
+.mobileLink:last-child {
+  border-bottom: none;
+}
+
+.mobileLink:hover {
+  color: var(--color-emerald-400);
+}
+
+.mobileLinkCta {
+  color: var(--color-emerald-400);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mobileDivider {
+  height: 1px;
+  background: var(--color-navy-600);
+  margin: var(--space-2) 0;
+}
+
+/* ── Marketplace Variant ── */
+.navbarMarketplace .navInner {
+  gap: var(--space-4);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .navLinks {
+    display: none;
+  }
+  .dropdownLink {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .searchBar {
+    display: none;
+  }
+  .loginBtn {
+    display: none;
+  }
+  .mobileMenuBtn {
+    display: flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .logoTagline {
+    display: none;
+  }
+  .navInner {
+    padding: 0 var(--space-4);
+  }
+}

@@ -1,0 +1,99 @@
+.roleSelectorSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.roleQuestion {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-navy-900);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.roleCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.roleCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-white);
+  border: 2px solid var(--color-gray-200);
+  border-radius: var(--radius-xl);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+  box-shadow: var(--shadow-xs);
+}
+
+.roleCard:hover {
+  border-color: var(--color-emerald-400);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.roleCardActive {
+  border-color: var(--color-emerald-500) !important;
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.12), var(--shadow-sm) !important;
+  background: #f0fdf4 !important;
+}
+
+.roleIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.roleIconBuyer  { background: #e0f2fe; color: #0284c7; }
+.roleIconSeller { background: #dcfce7; color: var(--color-emerald-600); }
+
+.roleText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.roleLabel {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-navy-900);
+}
+
+.roleDesc {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+  line-height: var(--line-height-relaxed);
+}
+
+.roleCheck {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 22px;
+  height: 22px;
+  background: var(--color-emerald-600);
+  color: var(--color-white);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .roleCards { grid-template-columns: 1fr; }
+}

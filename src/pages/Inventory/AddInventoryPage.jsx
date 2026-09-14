@@ -1,0 +1,715 @@
+import React, { useState, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react';
+import DashboardLayout from '../SellerDashboard/DashboardLayout';
+import {
+  addInventoryItem, newInventoryId, generateMockIntelligence,
+  INVENTORY_STATUS, INVENTORY_CATEGORIES, UNITS,
+} from '../../data/inventory';
+import styles from './AddInventory.module.css';
+
+// ── Steps config ─────────────────────────────────────────────────
+const STEPS = [
+  { number: 1, label: 'Product' },
+  { number: 2, label: 'Condition' },
+  { number: 3, label: 'Quantity & Price' },
+  { number: 4, label: 'Evidence' },
+  { number: 5, label: 'Review' },
+];
+
+const CONDITIONS_OPTIONS = [
+  { value: 'New / Unused', label: 'New / Unused', desc: 'Unused inventory in original or unused condition. Never put in service.' },
+  { value: 'Open Box',     label: 'Open Box',     desc: 'Packaging opened but product is generally unused. May have been inspected.' },
+  { value: 'Used',         label: 'Used',         desc: 'Previously used inventory with normal signs of use and wear.' },
+  { value: 'Refurbished',  label: 'Refurbished',  desc: 'Previously used inventory that has been restored or reconditioned.' },
+];
+
+const fmt = (n) => {
+  const num = Number(n);
+  if (isNaN(num) || n === '') return '—';
+  return `₹${num.toLocaleString('en-IN')}`;
+};
+
+// ── Step indicator ────────────────────────────────────────────────
+function StepIndicator({ current }) {
+  return (
+    <div className={styles.stepIndicator}>
+      {STEPS.map((s, i) => {
+        const done   = s.number < current;
+        const active = s.number === current;
+        return (
+          <div key={s.number} className={`${styles.stepItem} ${active ? styles.stepActive : ''} ${done ? styles.stepDone : ''}`}>
+            <div className={styles.stepCircle}>
+              {done ? <Check size={13} /> : s.number}
+            </div>
+            <span className={styles.stepLabel}>{s.label}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Step 1 — Product ─────────────────────────────────────────────
+function ProductStep({ data, onChange, errors }) {
+  const set = (k, v) => { onChange({ ...data, [k]: v }); };
+  return (
+    <div className={styles.formCard}>
+      <div>
+        <h2 className={styles.stepHeading}>Product Information</h2>
+        <p className={styles.stepSubheading}>Tell us about the inventory you want to list.</p>
+      </div>
+
+      <div className={styles.fieldGrid2}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-name">Product Name <span className={styles.required}>*</span></label>
+          <input id="prd-name" className={`${styles.input} ${errors.title ? styles.inputError : ''}`}
+            placeholder="e.g. Industrial Hydraulic Pump" value={data.title}
+            onChange={e => set('title', e.target.value)} />
+          {errors.title && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.title}</p>}
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-sku">SKU / Product ID</label>
+          <input id="prd-sku" className={styles.input}
+            placeholder="e.g. HYD-2048" value={data.sku}
+            onChange={e => set('sku', e.target.value)} />
+        </div>
+      </div>
+
+      <div className={styles.fieldGrid2}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-category">Category <span className={styles.required}>*</span></label>
+          <select id="prd-category" className={`${styles.select} ${errors.category ? styles.inputError : ''}`}
+            value={data.category} onChange={e => set('category', e.target.value)}>
+            <option value="">Select category…</option>
+            {INVENTORY_CATEGORIES.map(c => <option key={c}>{c}</option>)}
+          </select>
+          {errors.category && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.category}</p>}
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-subcat">Subcategory</label>
+          <input id="prd-subcat" className={styles.input}
+            placeholder="e.g. Pumps" value={data.subcategory}
+            onChange={e => set('subcategory', e.target.value)} />
+        </div>
+      </div>
+
+      <div className={styles.fieldGrid3}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-brand">Brand</label>
+          <input id="prd-brand" className={styles.input}
+            placeholder="e.g. Bosch Rexroth" value={data.brand}
+            onChange={e => set('brand', e.target.value)} />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-model">Model</label>
+          <input id="prd-model" className={styles.input}
+            placeholder="e.g. A10VSO" value={data.model}
+            onChange={e => set('model', e.target.value)} />
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-location">Location <span className={styles.required}>*</span></label>
+          <input id="prd-location" className={`${styles.input} ${errors.location ? styles.inputError : ''}`}
+            placeholder="e.g. Noida, UP" value={data.location}
+            onChange={e => set('location', e.target.value)} />
+          {errors.location && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.location}</p>}
+        </div>
+      </div>
+
+      <div className={`${styles.fieldGroup} ${styles.fieldFull}`}>
+        <label className={styles.label} htmlFor="prd-desc">Description <span className={styles.required}>*</span></label>
+        <textarea id="prd-desc" className={`${styles.textarea} ${errors.description ? styles.inputError : ''}`}
+          placeholder="Describe the inventory, why it's surplus, storage conditions, quantity available..."
+          value={data.description} onChange={e => set('description', e.target.value)} rows={4} />
+        {errors.description && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.description}</p>}
+      </div>
+    </div>
+  );
+}
+
+// ── Step 2 — Condition ───────────────────────────────────────────
+function ConditionStep({ data, onChange, errors }) {
+  return (
+    <div className={styles.formCard}>
+      <div>
+        <h2 className={styles.stepHeading}>Seller-Declared Condition</h2>
+        <p className={styles.stepSubheading}>
+          You are the authoritative source for product condition. Select the condition that accurately describes your inventory.
+        </p>
+      </div>
+
+      <div className={styles.conditionGrid}>
+        {CONDITIONS_OPTIONS.map(opt => (
+          <button
+            key={opt.value}
+            type="button"
+            id={`cond-${opt.value.replace(/\s/g, '-').toLowerCase()}`}
+            className={`${styles.conditionCard} ${data.condition === opt.value ? styles.conditionCardActive : ''}`}
+            onClick={() => onChange({ ...data, condition: opt.value })}
+            aria-pressed={data.condition === opt.value}
+          >
+            <div className={styles.conditionRadio}>
+              {data.condition === opt.value && <div className={styles.conditionRadioInner} />}
+            </div>
+            <div className={styles.conditionText}>
+              <span className={styles.conditionLabel}>{opt.label}</span>
+              <span className={styles.conditionDesc}>{opt.desc}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {errors.condition && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.condition}</p>}
+
+      {data.condition && (
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="cond-note">Condition Details (optional)</label>
+          <textarea id="cond-note" className={styles.textarea}
+            placeholder="Add any specific notes about the condition, storage, or defects…"
+            value={data.conditionNote}
+            onChange={e => onChange({ ...data, conditionNote: e.target.value })}
+            rows={3} />
+        </div>
+      )}
+
+      <div className={styles.conditionDisclaimer}>
+        <Info size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+        <span>
+          <strong>Condition is declared by the seller</strong> and supported by uploaded evidence.
+          Dead2Deal does not independently verify physical condition from photographs or documents.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ── Step 3 — Quantity & Pricing ──────────────────────────────────
+function PricingStep({ data, onChange, errors }) {
+  const set = (k, v) => onChange({ ...data, [k]: v });
+  return (
+    <div className={styles.formCard}>
+      <div>
+        <h2 className={styles.stepHeading}>Quantity & Pricing</h2>
+        <p className={styles.stepSubheading}>Enter the available quantity and your expected pricing.</p>
+      </div>
+
+      <div className={styles.fieldGrid3}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="qty-qty">Available Quantity <span className={styles.required}>*</span></label>
+          <input id="qty-qty" type="number" className={`${styles.input} ${errors.quantity ? styles.inputError : ''}`}
+            placeholder="500" min="1" value={data.quantity}
+            onChange={e => set('quantity', e.target.value)} />
+          {errors.quantity && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.quantity}</p>}
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="qty-unit">Unit</label>
+          <select id="qty-unit" className={styles.select} value={data.unit} onChange={e => set('unit', e.target.value)}>
+            {UNITS.map(u => <option key={u}>{u}</option>)}
+          </select>
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="qty-moq">Min. Order Quantity</label>
+          <input id="qty-moq" type="number" className={styles.input}
+            placeholder="50" min="1" value={data.moq}
+            onChange={e => set('moq', e.target.value)} />
+        </div>
+      </div>
+
+      <div className={styles.fieldGrid2}>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="qty-ref">Original / Reference Value (₹ per unit)</label>
+          <input id="qty-ref" type="number" className={styles.input}
+            placeholder="e.g. 150000" value={data.referencePrice}
+            onChange={e => set('referencePrice', e.target.value)} />
+          <p className={styles.helperText}>Your original purchase or cost price. Helps buyers understand the discount.</p>
+        </div>
+        <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="qty-price">Expected Selling Price (₹ per unit) <span className={styles.required}>*</span></label>
+          <input id="qty-price" type="number" className={`${styles.input} ${errors.pricePerUnit ? styles.inputError : ''}`}
+            placeholder="e.g. 125000" value={data.pricePerUnit}
+            onChange={e => set('pricePerUnit', e.target.value)} />
+          {errors.pricePerUnit && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.pricePerUnit}</p>}
+        </div>
+      </div>
+
+      {data.pricePerUnit && data.quantity && (
+        <div style={{ padding: 'var(--space-4)', background: '#f0fdf4', borderRadius: 'var(--radius-lg)', display: 'flex', gap: 'var(--space-6)' }}>
+          <div>
+            <p style={{ fontSize: '0.62rem', color: 'var(--color-emerald-700)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 2px' }}>Total Listing Value</p>
+            <p style={{ fontSize: 'var(--font-size-xl)', fontWeight: 800, color: 'var(--color-navy-900)', margin: 0, letterSpacing: '-0.03em' }}>
+              {fmt(Number(data.pricePerUnit) * Number(data.quantity))}
+            </p>
+          </div>
+          <div>
+            <p style={{ fontSize: '0.62rem', color: 'var(--color-gray-500)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 2px' }}>Price Intelligence</p>
+            <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-500)', margin: 0 }}>
+              Market pricing recommendation will be provided after submission.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Step 4 — Evidence ────────────────────────────────────────────
+function EvidenceStep({ data, onChange }) {
+  const fileInputRefs = {
+    photos: useRef(), video: useRef(), invoice: useRef(), docs: useRef(),
+  };
+
+  const handleFileChange = (type, files) => {
+    const fileArr = Array.from(files).map(f => ({
+      name: f.name, size: f.size, type: f.type, mockUrl: URL.createObjectURL(f),
+    }));
+
+    if (type === 'photos') {
+      onChange({ ...data, photos: [...(data.photos || []), ...fileArr] });
+    } else if (type === 'video') {
+      onChange({ ...data, video: fileArr[0] || null });
+    } else if (type === 'invoice') {
+      onChange({ ...data, invoice: fileArr[0] || null });
+    } else {
+      onChange({ ...data, documents: [...(data.documents || []), ...fileArr] });
+    }
+  };
+
+  const removeFile = (type, idx) => {
+    if (type === 'photos') {
+      onChange({ ...data, photos: data.photos.filter((_, i) => i !== idx) });
+    } else if (type === 'video') {
+      onChange({ ...data, video: null });
+    } else if (type === 'invoice') {
+      onChange({ ...data, invoice: null });
+    } else {
+      onChange({ ...data, documents: data.documents.filter((_, i) => i !== idx) });
+    }
+  };
+
+  const fmtSize = (b) => b > 1048576 ? `${(b/1048576).toFixed(1)} MB` : `${(b/1024).toFixed(0)} KB`;
+
+  const DropZone = ({ label, subLabel, type, accept, multiple }) => (
+    <div className={styles.uploadSection}>
+      <div>
+        <p className={styles.uploadLabel}>{label}</p>
+        <p className={styles.uploadSubLabel}>{subLabel}</p>
+      </div>
+      <div
+        className={styles.dropZone}
+        onClick={() => fileInputRefs[type].current?.click()}
+        onDragOver={e => { e.preventDefault(); }}
+        onDrop={e => { e.preventDefault(); handleFileChange(type, e.dataTransfer.files); }}
+        role="button"
+        tabIndex={0}
+        aria-label={`Upload ${label}`}
+        onKeyDown={e => { if (e.key === 'Enter') fileInputRefs[type].current?.click(); }}
+      >
+        <div className={styles.dropZoneIcon}>📁</div>
+        <p className={styles.dropZoneText}>
+          Drag & drop files here, or{' '}
+          <span className={styles.dropZoneLink}>browse files</span>
+        </p>
+        <input
+          ref={fileInputRefs[type]} type="file" accept={accept}
+          multiple={multiple} style={{ display: 'none' }}
+          onChange={e => handleFileChange(type, e.target.files)}
+        />
+      </div>
+    </div>
+  );
+
+  const FileList = ({ files, type }) => {
+    if (!files || (Array.isArray(files) && files.length === 0)) return null;
+    const arr = Array.isArray(files) ? files : [files];
+    return (
+      <div className={styles.fileList}>
+        {arr.map((f, i) => (
+          <div key={i} className={styles.fileItem}>
+            <span className={styles.fileIcon}>
+              {f.type?.startsWith('image') ? '🖼' : f.type?.startsWith('video') ? '🎥' : '📄'}
+            </span>
+            <div className={styles.fileInfo}>
+              <div className={styles.fileName}>{f.name}</div>
+              <div className={styles.fileSize}>{fmtSize(f.size)}</div>
+            </div>
+            <button className={styles.fileRemove} onClick={() => removeFile(type, i)} aria-label="Remove file">
+              <X size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className={styles.formCard}>
+      <div>
+        <h2 className={styles.stepHeading}>Supporting Evidence</h2>
+        <p className={styles.stepSubheading}>
+          Upload photos, videos, invoices, and documents to support your listing.
+          Evidence is seller-provided and helps buyers make informed decisions.
+        </p>
+      </div>
+
+      <DropZone label="Product Photos" subLabel="Upload clear photos of the inventory. JPG, PNG, WebP. Max 10MB each." type="photos" accept="image/*" multiple />
+      <FileList files={data.photos} type="photos" />
+
+      <DropZone label="Product Video (optional)" subLabel="Short video walkthrough of the inventory. MP4, MOV. Max 100MB." type="video" accept="video/*" multiple={false} />
+      <FileList files={data.video ? [data.video] : []} type="video" />
+
+      <DropZone label="Purchase Invoice / Proof of Ownership" subLabel="Upload original invoice. PDF, JPG, PNG. Max 10MB." type="invoice" accept=".pdf,image/*" multiple={false} />
+      <FileList files={data.invoice ? [data.invoice] : []} type="invoice" />
+
+      <DropZone label="Supporting Documents (optional)" subLabel="Test reports, certificates, warranty docs, service records. PDF, JPG. Max 10MB each." type="docs" accept=".pdf,image/*" multiple />
+      <FileList files={data.documents} type="docs" />
+
+      <p className={styles.uploadDisclaimer}>
+        All evidence is seller-provided. Dead2Deal does not independently verify authenticity of uploaded documents.
+      </p>
+    </div>
+  );
+}
+
+// ── Step 5 — Review ───────────────────────────────────────────────
+function ReviewStep({ data }) {
+  const total = Number(data.pricePerUnit || 0) * Number(data.quantity || 0);
+  return (
+    <div className={styles.formCard}>
+      <div>
+        <h2 className={styles.stepHeading}>Review Your Listing</h2>
+        <p className={styles.stepSubheading}>Check all details before submitting. You can go back to edit any section.</p>
+      </div>
+
+      <div className={styles.reviewGrid}>
+        <div className={styles.reviewSection}>
+          <p className={styles.reviewSectionTitle}>Product</p>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Name</span><span className={styles.reviewVal}>{data.title || '—'}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>SKU</span><span className={styles.reviewVal}>{data.sku || '—'}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Category</span><span className={styles.reviewVal}>{data.category || '—'}</span></div>
+          {data.brand && <div className={styles.reviewRow}><span className={styles.reviewKey}>Brand</span><span className={styles.reviewVal}>{data.brand}</span></div>}
+          {data.model && <div className={styles.reviewRow}><span className={styles.reviewKey}>Model</span><span className={styles.reviewVal}>{data.model}</span></div>}
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Location</span><span className={styles.reviewVal}>{data.location || '—'}</span></div>
+        </div>
+
+        <div className={styles.reviewSection}>
+          <p className={styles.reviewSectionTitle}>Pricing & Quantity</p>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Quantity</span><span className={styles.reviewVal}>{data.quantity || '—'} {data.unit}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Min. Order</span><span className={styles.reviewVal}>{data.moq || '—'} {data.unit}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Price / Unit</span><span className={styles.reviewVal}>{fmt(data.pricePerUnit)}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Total Value</span><span className={styles.reviewVal} style={{ fontWeight: 800, color: 'var(--color-navy-900)' }}>{fmt(total)}</span></div>
+        </div>
+
+        <div className={styles.reviewSection}>
+          <p className={styles.reviewSectionTitle}>Seller-Declared Condition</p>
+          {data.condition
+            ? <span className={styles.reviewCondBadge}>{data.condition}</span>
+            : <span className={styles.reviewVal}>—</span>
+          }
+          {data.conditionNote && (
+            <div className={styles.reviewRow} style={{ marginTop: 'var(--space-3)' }}>
+              <span className={styles.reviewKey}>Condition Notes</span>
+              <span className={styles.reviewVal}>{data.conditionNote}</span>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.reviewSection}>
+          <p className={styles.reviewSectionTitle}>Evidence</p>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Photos</span><span className={styles.reviewVal}>{data.photos?.length || 0} file(s)</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Video</span><span className={styles.reviewVal}>{data.video ? '1 file' : 'None'}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Invoice</span><span className={styles.reviewVal}>{data.invoice ? '1 file' : 'None'}</span></div>
+          <div className={styles.reviewRow}><span className={styles.reviewKey}>Documents</span><span className={styles.reviewVal}>{data.documents?.length || 0} file(s)</span></div>
+        </div>
+      </div>
+
+      <div style={{ padding: 'var(--space-4)', background: '#f0f9ff', borderRadius: 'var(--radius-lg)', display: 'flex', gap: 'var(--space-2)' }}>
+        <Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#0284c7' }} />
+        <p style={{ fontSize: 'var(--font-size-xs)', color: '#0369a1', margin: 0 }}>
+          After submission, Dead2Deal will generate a mock Inventory Intelligence analysis covering market demand, recommended pricing, buyer segments, and recovery strategy.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Intelligence Result ────────────────────────────────────────────
+function IntelligenceResult({ intel, onViewInventory, onGoInventory }) {
+  const metricClass = (v) => {
+    if (v === 'High')   return styles.intelMetricHigh;
+    if (v === 'Medium') return styles.intelMetricMedium;
+    return styles.intelMetricLow;
+  };
+
+  return (
+    <div className={styles.intelligenceCard}>
+      <div className={styles.intelligenceHeader}>
+        <div className={styles.intelligenceIconWrap}>🧠</div>
+        <div>
+          <p className={styles.intelligenceTitle}>Inventory Intelligence Ready</p>
+          <p className={styles.intelligenceSubtitle}>Structured recommendations generated by Dead2Deal Inventory Engine — not a real-time market feed.</p>
+        </div>
+      </div>
+
+      <div className={styles.intelligenceGrid}>
+        <div className={styles.intelMetric}>
+          <span className={styles.intelMetricLabel}>Market Demand</span>
+          <span className={`${styles.intelMetricValue} ${metricClass(intel.demand)}`}>{intel.demand}</span>
+        </div>
+        <div className={styles.intelMetric}>
+          <span className={styles.intelMetricLabel}>Recommended Price</span>
+          <span className={styles.intelMetricValue} style={{ fontSize: 'var(--font-size-sm)' }}>
+            {fmt(intel.recommendedPriceMin)} – {fmt(intel.recommendedPriceMax)}
+          </span>
+        </div>
+        <div className={styles.intelMetric}>
+          <span className={styles.intelMetricLabel}>Recommended Lot Size</span>
+          <span className={styles.intelMetricValue}>{intel.lotSize}</span>
+        </div>
+        <div className={styles.intelMetric}>
+          <span className={styles.intelMetricLabel}>Recovery Opportunity</span>
+          <span className={`${styles.intelMetricValue} ${metricClass(intel.recoveryOpportunity)}`}>{intel.recoveryOpportunity}</span>
+        </div>
+        <div className={styles.intelMetric}>
+          <span className={styles.intelMetricLabel}>Dead Stock Risk</span>
+          <span className={`${styles.intelMetricValue} ${metricClass(intel.deadStockRisk === 'Low' ? 'High' : intel.deadStockRisk === 'High' ? 'Low' : 'Medium')}`}>{intel.deadStockRisk}</span>
+        </div>
+        <div className={styles.intelMetric}>
+          <span className={styles.intelMetricLabel}>Sales Channel</span>
+          <span className={styles.intelMetricValue} style={{ fontSize: 'var(--font-size-sm)' }}>{intel.salesChannel}</span>
+        </div>
+      </div>
+
+      <div className={styles.intelMetric}>
+        <span className={styles.intelMetricLabel}>Target Buyer Segments</span>
+        <div className={styles.intelSegments} style={{ marginTop: 'var(--space-2)' }}>
+          {intel.buyerSegments.map(s => <span key={s} className={styles.intelSegmentTag}>{s}</span>)}
+        </div>
+      </div>
+
+      <div className={styles.strategyCard}>
+        <span className={styles.strategyLabel}>Recovery Strategy</span>
+        <p className={styles.strategyText}>{intel.recoveryStrategy}</p>
+        <span className={styles.strategyDisclaimer}>{intel.disclaimer}</span>
+      </div>
+
+      <div className={styles.intelligenceActions}>
+        <button className={styles.btnNext} onClick={onViewInventory} id="intel-view-inventory-btn">
+          View in Inventory →
+        </button>
+        <Link to="/marketplace" className={styles.btnBack} style={{ textDecoration: 'none' }}>
+          Browse Marketplace
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// ── Main AddInventoryPage ─────────────────────────────────────────
+export default function AddInventoryPage() {
+  const navigate = useNavigate();
+
+  const [step, setStep] = useState(1);
+  const [phase, setPhase] = useState('form'); // 'form' | 'processing' | 'intelligence' | 'success'
+  const [errors, setErrors] = useState({});
+  const [intelligence, setIntelligence] = useState(null);
+  const [savedId, setSavedId] = useState(null);
+
+  const [form, setForm] = useState({
+    // Step 1
+    title: '', sku: '', category: '', subcategory: '', brand: '', model: '', location: '', description: '',
+    // Step 2
+    condition: '', conditionNote: '',
+    // Step 3
+    quantity: '', unit: 'Units', moq: '', referencePrice: '', pricePerUnit: '', currency: 'INR',
+    // Step 4
+    photos: [], video: null, invoice: null, documents: [],
+  });
+
+  // ── Validation per step ──────────────────────────────────────
+  const validateStep = (s) => {
+    const errs = {};
+    if (s === 1) {
+      if (!form.title.trim())       errs.title       = 'Product name is required.';
+      if (!form.category)           errs.category    = 'Please select a category.';
+      if (!form.description.trim()) errs.description = 'Description is required.';
+      if (!form.location.trim())    errs.location    = 'Location is required.';
+    }
+    if (s === 2) {
+      if (!form.condition) errs.condition = 'Please select a seller-declared condition.';
+    }
+    if (s === 3) {
+      if (!form.quantity || Number(form.quantity) <= 0) errs.quantity    = 'Quantity must be greater than 0.';
+      if (!form.pricePerUnit || Number(form.pricePerUnit) <= 0) errs.pricePerUnit = 'Please enter a valid price.';
+    }
+    return errs;
+  };
+
+  const handleNext = () => {
+    if (step < 5) {
+      const errs = validateStep(step);
+      setErrors(errs);
+      if (Object.keys(errs).length > 0) return;
+      setErrors({});
+      setStep(s => s + 1);
+    }
+  };
+
+  const handleBack = () => {
+    setErrors({});
+    setStep(s => s - 1);
+  };
+
+  // ── Save Draft ───────────────────────────────────────────────
+  const handleSaveDraft = () => {
+    const id = newInventoryId();
+    const item = {
+      id,
+      productId: null,
+      sellerId: 'seller_001',
+      ...form,
+      status: INVENTORY_STATUS.DRAFT,
+      recoveryOpportunity: 'Medium',
+      ageInDays: 0,
+      listedOn: new Date().toISOString().split('T')[0],
+      intelligence: null,
+    };
+    addInventoryItem(item);
+    setSavedId(id);
+    alert('Draft saved successfully. You can continue editing from your Inventory page.');
+    navigate('/inventory');
+  };
+
+  // ── Submit ───────────────────────────────────────────────────
+  const handleSubmit = async () => {
+    const errs = validateStep(5);
+    // No extra validation on review step — just submit
+    setPhase('processing');
+
+    // Simulate processing delay
+    await new Promise(r => setTimeout(r, 2000));
+
+    const intel = generateMockIntelligence(form);
+    setIntelligence(intel);
+
+    // Save to inventory as Active
+    const id = newInventoryId();
+    const item = {
+      id,
+      productId: null,
+      sellerId: 'seller_001',
+      ...form,
+      quantity: Number(form.quantity),
+      moq: Number(form.moq) || 1,
+      pricePerUnit: Number(form.pricePerUnit),
+      referencePrice: Number(form.referencePrice) || null,
+      status: INVENTORY_STATUS.ACTIVE,
+      recoveryOpportunity: intel.recoveryOpportunity,
+      ageInDays: 0,
+      listedOn: new Date().toISOString().split('T')[0],
+      intelligence: intel,
+    };
+    addInventoryItem(item);
+    setSavedId(id);
+
+    setPhase('intelligence');
+  };
+
+  const handleViewInventory = () => {
+    setPhase('success');
+  };
+
+  // ── Render ───────────────────────────────────────────────────
+  return (
+    <DashboardLayout>
+      <div className={styles.pageWrap}>
+
+        <Link to="/inventory" className={styles.backLink}>
+          <ArrowLeft size={14} /> Back to Inventory
+        </Link>
+
+        <div className={styles.pageHeader}>
+          <h1 className={styles.pageTitle}>Add Inventory</h1>
+          <p className={styles.pageSubtitle}>List your surplus or excess inventory on Dead2Deal.</p>
+        </div>
+
+        {/* Processing state */}
+        {phase === 'processing' && (
+          <div className={styles.formCard}>
+            <div className={styles.processingCard}>
+              <div className={styles.processingSpinner} />
+              <h3 className={styles.processingTitle}>Analyzing inventory opportunity…</h3>
+              <p className={styles.processingText}>Dead2Deal Inventory Engine is generating market intelligence for your listing.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Intelligence result */}
+        {phase === 'intelligence' && intelligence && (
+          <IntelligenceResult
+            intel={intelligence}
+            onViewInventory={handleViewInventory}
+            onGoInventory={() => navigate('/inventory')}
+          />
+        )}
+
+        {/* Success state */}
+        {phase === 'success' && (
+          <div className={styles.successCard}>
+            <span className={styles.successIcon}>🎉</span>
+            <h2 className={styles.successTitle}>Listing Created Successfully</h2>
+            <p className={styles.successText}>
+              Your inventory has been listed and is now Active. Verified buyers can discover and make offers on your listing.
+            </p>
+            <div className={styles.successActions}>
+              <Link to="/inventory" className={styles.btnNext} style={{ textDecoration: 'none' }}>
+                View Inventory →
+              </Link>
+              <Link to="/marketplace" className={styles.btnBack} style={{ textDecoration: 'none' }}>
+                Browse Marketplace
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* Form steps */}
+        {phase === 'form' && (
+          <>
+            <StepIndicator current={step} />
+
+            {step === 1 && <ProductStep   data={form} onChange={setForm} errors={errors} />}
+            {step === 2 && <ConditionStep data={form} onChange={setForm} errors={errors} />}
+            {step === 3 && <PricingStep   data={form} onChange={setForm} errors={errors} />}
+            {step === 4 && <EvidenceStep  data={form} onChange={setForm} />}
+            {step === 5 && <ReviewStep    data={form} />}
+
+            {/* Navigation */}
+            <div className={styles.formNav}>
+              <div className={styles.navLeft}>
+                {step > 1 && (
+                  <button className={styles.btnBack} onClick={handleBack} id="form-back-btn">
+                    <ArrowLeft size={14} /> Back
+                  </button>
+                )}
+              </div>
+              <div className={styles.navRight}>
+                <button className={styles.btnDraft} onClick={handleSaveDraft} id="form-draft-btn">
+                  Save Draft
+                </button>
+                {step < 5 ? (
+                  <button className={styles.btnNext} onClick={handleNext} id="form-next-btn">
+                    Continue <ArrowRight size={14} />
+                  </button>
+                ) : (
+                  <button className={styles.btnSubmit} onClick={handleSubmit} id="form-submit-btn">
+                    Submit Listing
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+      </div>
+    </DashboardLayout>
+  );
+}

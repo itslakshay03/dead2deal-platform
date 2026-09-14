@@ -1,0 +1,65 @@
+import React from 'react';
+import { Plus, ExternalLink, Menu } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import NotificationBell from '../../components/notifications/NotificationBell';
+import styles from './DashboardHeader.module.css';
+
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export default function DashboardHeader({ seller, onMenuToggle }) {
+  const navigate = useNavigate();
+  const greeting = getGreeting();
+
+  return (
+    <header className={styles.header}>
+      <div className={styles.left}>
+        <button className={styles.menuBtn} onClick={onMenuToggle} aria-label="Toggle sidebar">
+          <Menu size={20} />
+        </button>
+        <div>
+          <h1 className={styles.greeting}>
+            {greeting}, <span className={styles.sellerHighlight}>{seller?.contactName || seller?.name || 'Seller'}</span> 👋
+          </h1>
+          <p className={styles.subtitle}>
+            Monitor inventory health, recovery opportunities and buyer activity.
+          </p>
+        </div>
+      </div>
+
+      <div className={styles.right}>
+        {/* Notifications */}
+        <NotificationBell />
+
+        {/* View Marketplace */}
+        <button
+          className={styles.outlineBtn}
+          onClick={() => navigate('/marketplace')}
+        >
+          <ExternalLink size={14} />
+          Marketplace
+        </button>
+
+        {/* Add Inventory */}
+        <button className={styles.addBtn} id="add-inventory-btn">
+          <Plus size={16} />
+          Add Inventory
+        </button>
+
+        {/* Seller avatar */}
+        <button
+          className={styles.avatarBtn}
+          style={{ background: seller?.logoColor || '#059669' }}
+          aria-label="Seller account"
+          title={seller?.name}
+        >
+          {seller?.initials || 'SD'}
+        </button>
+      </div>
+    </header>
+  );
+}

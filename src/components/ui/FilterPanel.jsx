@@ -1,0 +1,296 @@
+import React, { useState, useCallback } from 'react';
+import { ChevronDown, ChevronUp, X, SlidersHorizontal } from 'lucide-react';
+import { categories } from '../../data/categories';
+import { LOCATIONS, CONDITIONS } from '../../data/products';
+import styles from './FilterPanel.module.css';
+
+const CONDITION_OPTIONS = [
+  CONDITIONS.NEW_UNUSED,
+  CONDITIONS.OPEN_BOX,
+  CONDITIONS.USED,
+  CONDITIONS.REFURBISHED,
+];
+
+const LOCATION_OPTIONS = LOCATIONS.filter(l => l !== 'All India');
+
+function FilterSection({ title, children, defaultOpen = true }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className={styles.section}>
+      <button
+        className={styles.sectionHeader}
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-controls={`filter-section-${title.replace(/\s+/g, '-').toLowerCase()}`}
+        type="button"
+      >
+        <span className={styles.sectionTitle}>{title}</span>
+        {open
+          ? <ChevronUp size={15} className={styles.chevron} />
+          : <ChevronDown size={15} className={styles.chevron} />
+        }
+      </button>
+      {open && (
+        <div
+          id={`filter-section-${title.replace(/\s+/g, '-').toLowerCase()}`}
+          className={styles.sectionBody}
+        >
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function FilterPanel({ filters, onChange, onApply, onClear, resultCount }) {
+  // Local state mirrors filters until Apply is clicked
+  const [local, setLocal] = useState({ ...filters });
+  const [showMoreCats, setShowMoreCats] = useState(false);
+
+  const displayCats = showMoreCats ? categories : categories.slice(0, 6);
+
+  const handleCategoryToggle = (catName) => {
+    setLocal(prev => {
+      const exists = prev.categories.includes(catName);
+      return {
+        ...prev,
+        categories: exists
+          ? prev.categories.filter(c => c !== catName)
+          : [...prev.categories, catName],
+      };
+    });
+  };
+
+  const handleConditionToggle = (cond) => {
+    setLocal(prev => {
+      const exists = prev.conditions.includes(cond);
+      return {
+        ...prev,
+        conditions: exists
+          ? prev.conditions.filter(c => c !== cond)
+          : [...prev.conditions, cond],
+      };
+    });
+  };
+
+  const handleField = (field, value) => {
+    setLocal(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleApply = () => {
+    onChange(local);
+    onApply && onApply(local);
+  };
+
+  const handleClear = () => {
+    const cleared = {
+      search: '',
+      categories: [],
+      location: 'All India',
+      minPrice: '',
+      maxPrice: '',
+      minQty: '',
+      maxQty: '',
+      conditions: [],
+      verifiedOnly: false,
+    };
+    setLocal(cleared);
+    onChange(cleared);
+    onClear && onClear();
+  };
+
+  const activeCount = [
+    local.categories.length > 0,
+    local.location && local.location !== 'All India',
+    local.minPrice !== '' || local.maxPrice !== '',
+    local.minQty !== '' || local.maxQty !== '',
+    local.conditions.length > 0,
+    local.verifiedOnly,
+  ].filter(Boolean).length;
+
+  return (
+    <aside className={styles.panel} aria-label="Inventory filters">
+      {/* ── Header ── */}
+      <div className={styles.panelHeader}>
+        <div className={styles.headerLeft}>
+          <SlidersHorizontal size={16} className={styles.filterIcon} />
+          <span className={styles.panelTitle}>Filters</span>
+          {activeCount > 0 && (
+            <span className={styles.activeCount}>{activeCount}</span>
+          )}
+        </div>
+        {activeCount > 0 && (
+          <button
+            className={styles.clearAllBtn}
+            onClick={handleClear}
+            type="button"
+            id="filter-clear-all"
+            aria-label="Clear all filters"
+          >
+            <X size={13} /> Clear All
+          </button>
+        )}
+      </div>
+
+      {/* ── Category ── */}
+      <FilterSection title="Category">
+        <div className={styles.checkList}>
+          {displayCats.map(cat => (
+            <label key={cat.id} className={styles.checkItem} htmlFor={`cat-${cat.id}`}>
+              <input
+                id={`cat-${cat.id}`}
+                type="checkbox"
+                className={styles.checkbox}
+                checked={local.categories.includes(cat.name)}
+                onChange={() => handleCategoryToggle(cat.name)}
+              />
+              <span className={styles.checkLabel}>
+                {cat.name}
+                <span className={styles.checkCount}>({cat.listingCount.toLocaleString('en-IN')})</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {categories.length > 6 && (
+          <button
+            className={styles.showMoreBtn}
+            onClick={() => setShowMoreCats(v => !v)}
+            type="button"
+          >
+            {showMoreCats ? '− Show Less' : `+ Show ${categories.length - 6} More`}
+          </button>
+        )}
+      </FilterSection>
+
+      {/* ── Location ── */}
+      <FilterSection title="Location">
+        <select
+          className={styles.select}
+          value={local.location}
+          onChange={e => handleField('location', e.target.value)}
+          id="filter-location"
+          aria-label="Filter by location"
+        >
+          <option value="All India">All India</option>
+          {LOCATION_OPTIONS.map(loc => (
+            <option key={loc} value={loc}>{loc}</option>
+          ))}
+        </select>
+      </FilterSection>
+
+      {/* ── Price Range ── */}
+      <FilterSection title="Price Range (₹)">
+        <div className={styles.rangeRow}>
+          <div className={styles.rangeInputWrap}>
+            <span className={styles.rangePrefix}>₹</span>
+            <input
+              type="number"
+              className={styles.rangeInput}
+              placeholder="Min"
+              value={local.minPrice}
+              onChange={e => handleField('minPrice', e.target.value)}
+              min="0"
+              id="filter-min-price"
+              aria-label="Minimum price"
+            />
+          </div>
+          <span className={styles.rangeSep}>—</span>
+          <div className={styles.rangeInputWrap}>
+            <span className={styles.rangePrefix}>₹</span>
+            <input
+              type="number"
+              className={styles.rangeInput}
+              placeholder="Max"
+              value={local.maxPrice}
+              onChange={e => handleField('maxPrice', e.target.value)}
+              min="0"
+              id="filter-max-price"
+              aria-label="Maximum price"
+            />
+          </div>
+        </div>
+      </FilterSection>
+
+      {/* ── Quantity Range ── */}
+      <FilterSection title="Quantity (units)" defaultOpen={false}>
+        <div className={styles.rangeRow}>
+          <input
+            type="number"
+            className={`${styles.rangeInput} ${styles.rangeInputFull}`}
+            placeholder="Min"
+            value={local.minQty}
+            onChange={e => handleField('minQty', e.target.value)}
+            min="0"
+            id="filter-min-qty"
+            aria-label="Minimum quantity"
+          />
+          <span className={styles.rangeSep}>—</span>
+          <input
+            type="number"
+            className={`${styles.rangeInput} ${styles.rangeInputFull}`}
+            placeholder="Max"
+            value={local.maxQty}
+            onChange={e => handleField('maxQty', e.target.value)}
+            min="0"
+            id="filter-max-qty"
+            aria-label="Maximum quantity"
+          />
+        </div>
+      </FilterSection>
+
+      {/* ── Condition (Seller-Declared) ── */}
+      <FilterSection title="Condition">
+        <p className={styles.conditionNote}>Seller-declared conditions only</p>
+        <div className={styles.checkList}>
+          {CONDITION_OPTIONS.map(cond => (
+            <label key={cond} className={styles.checkItem} htmlFor={`cond-${cond.replace(/\s+/g, '-')}`}>
+              <input
+                id={`cond-${cond.replace(/\s+/g, '-')}`}
+                type="checkbox"
+                className={styles.checkbox}
+                checked={local.conditions.includes(cond)}
+                onChange={() => handleConditionToggle(cond)}
+              />
+              <span className={styles.checkLabel}>{cond}</span>
+            </label>
+          ))}
+        </div>
+      </FilterSection>
+
+      {/* ── Seller Type ── */}
+      <FilterSection title="Seller Type" defaultOpen={false}>
+        <label className={styles.checkItem} htmlFor="filter-verified-only">
+          <input
+            id="filter-verified-only"
+            type="checkbox"
+            className={styles.checkbox}
+            checked={local.verifiedOnly}
+            onChange={e => handleField('verifiedOnly', e.target.checked)}
+          />
+          <span className={styles.checkLabel}>
+            Verified Sellers Only
+            <span className={styles.checkCount}>(KYC Verified)</span>
+          </span>
+        </label>
+      </FilterSection>
+
+      {/* ── Apply Button ── */}
+      <div className={styles.applyWrap}>
+        <button
+          className={styles.applyBtn}
+          onClick={handleApply}
+          type="button"
+          id="filter-apply-btn"
+        >
+          Apply Filters
+          {activeCount > 0 && <span className={styles.applyCount}>({activeCount})</span>}
+        </button>
+        {resultCount !== undefined && (
+          <p className={styles.resultHint}>
+            {resultCount} listing{resultCount !== 1 ? 's' : ''} match
+          </p>
+        )}
+      </div>
+    </aside>
+  );
+}

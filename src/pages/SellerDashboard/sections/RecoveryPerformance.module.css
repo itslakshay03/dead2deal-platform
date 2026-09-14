@@ -1,0 +1,153 @@
+.card {
+  background: var(--color-white);
+  border: 1px solid var(--color-gray-200);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardHeader { }
+
+.cardTitle {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-navy-900);
+  margin: 0 0 2px;
+}
+
+.cardSubtitle {
+  font-size: 0.62rem;
+  color: var(--color-gray-400);
+  font-style: italic;
+  margin: 0;
+}
+
+/* Metrics grid */
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-3);
+}
+
+.metricCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-3);
+  background: var(--color-gray-50);
+  border-radius: var(--radius-xl);
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.metricCard:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.metricIcon { font-size: 1.2rem; line-height: 1; }
+
+.metricValue {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-navy-900);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.metricLabel {
+  font-size: 0.62rem;
+  color: var(--color-gray-500);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+  line-height: var(--line-height-snug);
+}
+
+.metricTrend {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.60rem;
+  font-weight: var(--font-weight-bold);
+  padding: 1px 5px;
+  border-radius: var(--radius-full);
+}
+
+.trendUp   { background: #dcfce7; color: #15803d; }
+.trendDown { background: #fee2e2; color: #b91c1c; }
+
+/* Gauge */
+.gaugeSection {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-gray-100);
+}
+
+.gaugeLabels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.gaugeTitle {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-600);
+}
+
+.gaugeValue {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-extrabold);
+  color: var(--color-emerald-700);
+  letter-spacing: -0.02em;
+}
+
+.gaugeBar {
+  position: relative;
+  height: 10px;
+  background: var(--color-gray-100);
+  border-radius: var(--radius-full);
+  overflow: visible;
+  margin-bottom: var(--space-1);
+}
+
+.gaugeFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-emerald-600), var(--color-emerald-400));
+  border-radius: var(--radius-full);
+  transition: width var(--transition-slow);
+}
+
+.gaugeMarker {
+  position: absolute;
+  top: -3px;
+  transform: translateX(-50%);
+  width: 16px;
+  height: 16px;
+  background: var(--color-white);
+  border: 2.5px solid var(--color-emerald-600);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+
+.gaugeScale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.60rem;
+  color: var(--color-gray-400);
+}
+
+/* Responsive */
+@media (max-width: 1280px) {
+  .metricsGrid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .metricsGrid { grid-template-columns: repeat(2, 1fr); }
+}

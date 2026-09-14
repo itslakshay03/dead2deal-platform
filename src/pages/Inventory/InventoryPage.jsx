@@ -1,0 +1,310 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { Plus, Search, Package } from 'lucide-react';
+import DashboardLayout from '../SellerDashboard/DashboardLayout';
+import {
+  loadInventory, saveInventory, deleteInventoryItem,
+  INVENTORY_STATUS, INVENTORY_CATEGORIES,
+} from '../../data/inventory';
+import styles from './Inventory.module.css';
+
+/* ── Helpers ── */
+const fmt = (n) => {
+  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+  if (n >= 1000)   return `₹${(n / 1000).toFixed(1)}K`;
+  return `₹${n}`;
+};
+
+const totalValue = (item) => (item.pricePerUnit || 0) * (item.quantity || 0);
+
+const ageClass = (days) => {
+  if (days >= 90)  return styles.ageRisk;
+  if (days >= 60)  return styles.ageMedium;
+  return '';
+};
+
+const statusClass = {
+  [INVENTORY_STATUS.ACTIVE]:  styles.statusActive,
+  [INVENTORY_STATUS.DRAFT]:   styles.statusDraft,
+  [INVENTORY_STATUS.AT_RISK]: styles.statusAtRisk,
+  [INVENTORY_STATUS.SOLD]:    styles.statusSold,
+};
+
+const recoveryClass = {
+  High:   styles.recoveryHigh,
+  Medium: styles.recoveryMedium,
+  Low:    styles.recoveryLow,
+};
+
+/* ── Summary card ── */
+function SummaryCard({ label, value, valueClass }) {
+  return (
+    <div className={styles.summaryCard}>
+      <p className={styles.summaryLabel}>{label}</p>
+      <p className={`${styles.summaryValue} ${valueClass || ''}`}>{value}</p>
+    </div>
+  );
+}
+
+/* ── Main page ── */
+export default function InventoryPage() {
+  const [inventory, setInventory] = useState(() => loadInventory());
+  const [search,    setSearch]    = useState('');
+  const [statusFilter, setStatus]    = useState('All');
+  const [condFilter,   setCond]      = useState('All');
+  const [catFilter,    setCat]       = useState('All');
+  const [ageFilter,    setAge]       = useState('All');
+  const [sortBy,       setSort]      = useState('Newest');
+
+  // Reload on window focus (so new listings from /inventory/new appear)
+  useEffect(() => {
+    const onFocus = () => setInventory(loadInventory());
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+
+  /* ── Summary stats ── */
+  const stats = useMemo(() => ({
+    total:   inventory.length,
+    active:  inventory.filter(i => i.status === INVENTORY_STATUS.ACTIVE).length,
+    atRisk:  inventory.filter(i => i.status === INVENTORY_STATUS.AT_RISK).length,
+    drafts:  inventory.filter(i => i.status === INVENTORY_STATUS.DRAFT).length,
+    sold:    inventory.filter(i => i.status === INVENTORY_STATUS.SOLD).length,
+  }), [inventory]);
+
+  /* ── Filtered + sorted ── */
+  const visible = useMemo(() => {
+    let items = [...inventory];
+
+    // Search
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      items = items.filter(i =>
+        i.title.toLowerCase().includes(q) ||
+        (i.sku || '').toLowerCase().includes(q) ||
+        (i.category || '').toLowerCase().includes(q)
+      );
+    }
+
+    // Status
+    if (statusFilter !== 'All') items = items.filter(i => i.status === statusFilter);
+
+    // Condition
+    if (condFilter !== 'All') items = items.filter(i => i.condition === condFilter);
+
+    // Category
+    if (catFilter !== 'All') items = items.filter(i => i.category === catFilter);
+
+    // Age
+    if (ageFilter !== 'All') {
+      items = items.filter(i => {
+        const d = i.ageInDays || 0;
+        if (ageFilter === '<30')    return d < 30;
+        if (ageFilter === '30-90')  return d >= 30 && d < 90;
+        if (ageFilter === '90-180') return d >= 90 && d < 180;
+        if (ageFilter === '180+')   return d >= 180;
+        return true;
+      });
+    }
+
+    // Sort
+    switch (sortBy) {
+      case 'Oldest':         items.sort((a,b) => (a.ageInDays||0) - (b.ageInDays||0)); break;
+      case 'Newest':         items.sort((a,b) => (b.ageInDays||0) - (a.ageInDays||0) ? -1 : 1); break;
+      case 'Highest Value':  items.sort((a,b) => totalValue(b) - totalValue(a)); break;
+      case 'Lowest Value':   items.sort((a,b) => totalValue(a) - totalValue(b)); break;
+      case 'Highest Qty':    items.sort((a,b) => (b.quantity||0) - (a.quantity||0)); break;
+      case 'Highest Risk':   items.sort((a,b) => (b.ageInDays||0) - (a.ageInDays||0)); break;
+      default: break;
+    }
+
+    return items;
+  }, [inventory, search, statusFilter, condFilter, catFilter, ageFilter, sortBy]);
+
+  const handleDelete = (id) => {
+    if (!confirm('Archive this inventory item?')) return;
+    setInventory(deleteInventoryItem(id));
+  };
+
+  const actionLabel = (item) => {
+    if (item.status === INVENTORY_STATUS.DRAFT) return 'Continue Editing';
+    if (item.status === INVENTORY_STATUS.SOLD)  return 'View Details';
+    return 'View Listing';
+  };
+
+  return (
+    <DashboardLayout>
+      <div className={styles.pageWrap}>
+
+        {/* Header */}
+        <div className={styles.pageHeader}>
+          <div className={styles.headerLeft}>
+            <h1 className={styles.pageTitle}>Inventory</h1>
+            <p className={styles.pageSubtitle}>Manage your excess inventory and track recovery opportunities.</p>
+          </div>
+          <div className={styles.headerActions}>
+            <Link to="/inventory/new" className={styles.addBtn} id="add-inventory-btn">
+              <Plus size={16} /> Add Inventory
+            </Link>
+          </div>
+        </div>
+
+        {/* Summary row */}
+        <div className={styles.summaryRow}>
+          <SummaryCard label="Total Items"    value={stats.total} />
+          <SummaryCard label="Active"         value={stats.active} />
+          <SummaryCard label="Drafts"         value={stats.drafts}  valueClass={styles.summaryValueDraft} />
+          <SummaryCard label="At Risk"        value={stats.atRisk}  valueClass={styles.summaryValueRisk} />
+          <SummaryCard label="Sold"           value={stats.sold}    valueClass={styles.summaryValueSold} />
+        </div>
+
+        {/* Controls */}
+        <div className={styles.controlsRow}>
+          <div className={styles.searchWrap}>
+            <Search size={16} className={styles.searchIcon} />
+            <input
+              id="inventory-search"
+              type="text"
+              className={styles.searchInput}
+              placeholder="Search products, SKUs or categories…"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+          </div>
+
+          <select id="filter-status"    className={styles.filterSelect} value={statusFilter} onChange={e => setStatus(e.target.value)}>
+            <option>All</option>
+            <option>{INVENTORY_STATUS.ACTIVE}</option>
+            <option>{INVENTORY_STATUS.DRAFT}</option>
+            <option>{INVENTORY_STATUS.AT_RISK}</option>
+            <option>{INVENTORY_STATUS.SOLD}</option>
+          </select>
+
+          <select id="filter-condition" className={styles.filterSelect} value={condFilter} onChange={e => setCond(e.target.value)}>
+            <option>All</option>
+            <option>New / Unused</option>
+            <option>Open Box</option>
+            <option>Used</option>
+            <option>Refurbished</option>
+          </select>
+
+          <select id="filter-category"  className={styles.filterSelect} value={catFilter} onChange={e => setCat(e.target.value)}>
+            <option>All</option>
+            {INVENTORY_CATEGORIES.slice(0,8).map(c => <option key={c}>{c}</option>)}
+          </select>
+
+          <select id="filter-age"       className={styles.filterSelect} value={ageFilter} onChange={e => setAge(e.target.value)}>
+            <option value="All">All Ages</option>
+            <option value="<30">&lt;30 days</option>
+            <option value="30-90">30–90 days</option>
+            <option value="90-180">90–180 days</option>
+            <option value="180+">180+ days</option>
+          </select>
+
+          <select id="sort-by"          className={styles.filterSelect} value={sortBy} onChange={e => setSort(e.target.value)}>
+            <option>Newest</option>
+            <option>Oldest</option>
+            <option>Highest Value</option>
+            <option>Lowest Value</option>
+            <option>Highest Qty</option>
+            <option>Highest Risk</option>
+          </select>
+        </div>
+
+        {/* Table */}
+        <div className={styles.tableWrap}>
+          <div className={styles.tableHeader}>
+            <p className={styles.tableTitle}>Inventory List</p>
+            <span className={styles.tableCount}>{visible.length} of {inventory.length} items</span>
+          </div>
+
+          {visible.length === 0 ? (
+            <div className={styles.emptyState}>
+              <span className={styles.emptyIcon}>📦</span>
+              <h3 className={styles.emptyTitle}>No inventory found</h3>
+              <p className={styles.emptyText}>
+                {inventory.length === 0
+                  ? 'List your excess inventory to start recovering value.'
+                  : 'No items match your current filters. Try clearing some filters.'}
+              </p>
+              {inventory.length === 0 && (
+                <Link to="/inventory/new" className={styles.addBtn}>
+                  <Plus size={15} /> Add Inventory
+                </Link>
+              )}
+            </div>
+          ) : (
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Quantity</th>
+                  <th>Value</th>
+                  <th>Condition</th>
+                  <th>Age</th>
+                  <th>Status</th>
+                  <th>Recovery</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map(item => (
+                  <tr key={item.id}>
+                    <td>
+                      <div className={styles.productCell}>
+                        <span className={styles.productName}>{item.title}</span>
+                        <span className={styles.productSku}>{item.sku || '—'}</span>
+                      </div>
+                    </td>
+                    <td>{item.quantity?.toLocaleString()} {item.unit}</td>
+                    <td className={styles.valueCell}>{fmt(totalValue(item))}</td>
+                    <td>
+                      <span className={styles.conditionBadge}>{item.condition}</span>
+                    </td>
+                    <td>
+                      <span className={`${styles.ageBadge} ${ageClass(item.ageInDays)}`}>
+                        {item.ageInDays}d
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`${styles.statusBadge} ${statusClass[item.status] || ''}`}>
+                        {item.status}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={recoveryClass[item.recoveryOpportunity] || ''}>
+                        {item.recoveryOpportunity || '—'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className={styles.rowActions}>
+                        {item.productId ? (
+                          <Link to={`/marketplace/${item.productId}`} className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}>
+                            {actionLabel(item)}
+                          </Link>
+                        ) : (
+                          <button className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}
+                            onClick={() => alert('View will open when product is published.')}>
+                            {actionLabel(item)}
+                          </button>
+                        )}
+                        <button
+                          className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
+                          onClick={() => handleDelete(item.id)}
+                          title="Archive"
+                        >
+                          Archive
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+      </div>
+    </DashboardLayout>
+  );
+}

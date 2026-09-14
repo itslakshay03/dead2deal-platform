@@ -1,0 +1,84 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+/* ── Sizes ── */
+.size_sm {
+  padding: 2px 8px;
+  font-size: 0.65rem;
+  gap: 4px;
+}
+
+.size_md {
+  padding: 3px 10px;
+  font-size: var(--font-size-xs);
+  gap: 5px;
+}
+
+.size_lg {
+  padding: 5px 12px;
+  font-size: var(--font-size-sm);
+  gap: 6px;
+}
+
+/* ── Dot indicator ── */
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.size_sm .dot { width: 5px; height: 5px; }
+.size_lg .dot { width: 8px; height: 8px; }
+
+/* ── Label ── */
+.label {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ── "Seller-Declared" sub-label ── */
+.declaredLabel {
+  font-size: 0.6rem;
+  font-weight: var(--font-weight-medium);
+  opacity: 0.70;
+  padding-left: 4px;
+  border-left: 1px solid currentColor;
+  letter-spacing: 0.02em;
+}
+
+/* ── Condition Colour Themes ── */
+
+/* New / Unused — Emerald */
+.condNew {
+  background-color: var(--condition-new-bg);
+  color: var(--condition-new);
+}
+.condNew .dot { background-color: var(--condition-new); }
+
+/* Open Box — Blue */
+.condOpenBox {
+  background-color: var(--condition-openbox-bg);
+  color: var(--condition-openbox);
+}
+.condOpenBox .dot { background-color: var(--condition-openbox); }
+
+/* Used — Amber */
+.condUsed {
+  background-color: var(--condition-used-bg);
+  color: var(--condition-used);
+}
+.condUsed .dot { background-color: var(--condition-used); }
+
+/* Refurbished — Violet */
+.condRefurb {
+  background-color: var(--condition-refurb-bg);
+  color: var(--condition-refurb);
+}
+.condRefurb .dot { background-color: var(--condition-refurb); }
