@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
+import { createInventoryItem, updateInventoryItem as updateInventoryItemApi } from '../../services/inventoryService';
 import {
-  addInventoryItem, updateInventoryItem, loadInventory, newInventoryId, generateMockIntelligence,
+  loadInventory, newInventoryId, generateMockIntelligence,
   INVENTORY_STATUS, INVENTORY_CATEGORIES, UNITS,
 } from '../../data/inventory';
 import styles from './AddInventory.module.css';
@@ -23,6 +24,33 @@ const CONDITIONS_OPTIONS = [
   { value: 'Used',         label: 'Used',         desc: 'Previously used inventory with normal signs of use and wear.' },
   { value: 'Refurbished',  label: 'Refurbished',  desc: 'Previously used inventory that has been restored or reconditioned.' },
 ];
+
+// The API speaks the standard condition vocabulary; the form shows friendlier labels.
+const CONDITION_TO_API = {
+  'New / Unused': 'NEW_UNUSED',
+  'Open Box': 'OPEN_BOX',
+  'Used': 'USED',
+  'Refurbished': 'REFURBISHED',
+};
+
+const toApiPayload = (form, status) => ({
+  title: form.title.trim(),
+  sku: form.sku?.trim() || undefined,
+  category: form.category || 'Uncategorised',
+  description: form.description || undefined,
+  quantity: Number(form.quantity),
+  unitPrice: Number(form.pricePerUnit),
+  originalPrice: form.referencePrice ? Number(form.referencePrice) : undefined,
+  moq: Number(form.moq) || 1,
+  unit: form.unit || 'Units',
+  condition: CONDITION_TO_API[form.condition] || 'USED',
+  status,
+  brand: form.brand || undefined,
+  model: form.model || undefined,
+  locationCity: form.location || undefined,
+  // Only real URLs are sent; local file previews are uploaded in the image step.
+  images: (form.photos || []).filter((photo) => typeof photo === 'string' && /^https?:\/\//.test(photo)),
+});
 
 const fmt = (n) => {
   const num = Number(n);
@@ -517,6 +545,7 @@ export default function AddInventoryPage() {
   const [errors, setErrors] = useState({});
   const [intelligence, setIntelligence] = useState(null);
   const [savedId, setSavedId] = useState(null);
+  const [submitError, setSubmitError] = useState('');
 
   const [form, setForm] = useState({
     // Step 1
@@ -596,85 +625,51 @@ export default function AddInventoryPage() {
   };
 
   // ── Save Draft ───────────────────────────────────────────────
-  const handleSaveDraft = () => {
+  const handleSaveDraft = async () => {
     if (isEditing) {
-      updateInventoryItem(editId, {
-        ...form,
-        quantity: Number(form.quantity) || 0,
-        moq: Number(form.moq) || 1,
-        pricePerUnit: Number(form.pricePerUnit) || 0,
-        status: INVENTORY_STATUS.DRAFT,
-      });
-      alert('Listing updated as Draft.');
-      navigate('/inventory');
+      try {
+        await updateInventoryItemApi(editId, toApiPayload(form, 'DRAFT'));
+        alert('Listing updated as a draft.');
+        navigate('/inventory');
+      } catch (err) {
+        setSubmitError(err?.message || 'The draft could not be saved. Please try again.');
+      }
       return;
     }
-    const id = newInventoryId();
-    const item = {
-      id,
-      productId: null,
-      sellerId: 'seller_001',
-      ...form,
-      status: INVENTORY_STATUS.DRAFT,
-      recoveryOpportunity: 'Medium',
-      ageInDays: 0,
-      listedOn: new Date().toISOString().split('T')[0],
-      intelligence: null,
-    };
-    addInventoryItem(item);
-    setSavedId(id);
-    alert('Draft saved successfully. You can continue editing from your Inventory page.');
-    navigate('/inventory');
+    try {
+      const created = await createInventoryItem(toApiPayload(form, 'DRAFT'));
+      setSavedId(created.id);
+      alert('Draft saved. You can continue editing it from your Inventory page.');
+      navigate('/inventory');
+    } catch (err) {
+      setSubmitError(err?.message || 'The draft could not be saved. Please try again.');
+    }
   };
 
   // ── Submit ───────────────────────────────────────────────────
   const handleSubmit = async () => {
-    // No extra validation on review step — just submit
+    setSubmitError('');
     setPhase('processing');
-
-    // Simulate processing delay
-    await new Promise(r => setTimeout(r, 2000));
 
     const intel = generateMockIntelligence(form);
     setIntelligence(intel);
 
-    if (isEditing) {
-      updateInventoryItem(editId, {
-        ...form,
-        quantity: Number(form.quantity),
-        moq: Number(form.moq) || 1,
-        pricePerUnit: Number(form.pricePerUnit),
-        referencePrice: Number(form.referencePrice) || null,
-        status: INVENTORY_STATUS.ACTIVE,
-        recoveryOpportunity: intel.recoveryOpportunity,
-        intelligence: intel,
-      });
-      setSavedId(editId);
+    try {
+      if (isEditing) {
+        const updated = await updateInventoryItemApi(editId, toApiPayload(form, 'ACTIVE'));
+        setSavedId(updated.id);
+        setPhase('intelligence');
+        return;
+      }
+
+      const created = await createInventoryItem(toApiPayload(form, 'ACTIVE'));
+      setSavedId(created.id);
       setPhase('intelligence');
-      return;
+    } catch (err) {
+      // Never claim success when the API refused the listing.
+      setSubmitError(err?.message || 'The listing could not be saved. Please try again.');
+      setPhase('review');
     }
-
-    // Save new inventory item as Active
-    const id = newInventoryId();
-    const item = {
-      id,
-      productId: null,
-      sellerId: 'seller_001',
-      ...form,
-      quantity: Number(form.quantity),
-      moq: Number(form.moq) || 1,
-      pricePerUnit: Number(form.pricePerUnit),
-      referencePrice: Number(form.referencePrice) || null,
-      status: INVENTORY_STATUS.ACTIVE,
-      recoveryOpportunity: intel.recoveryOpportunity,
-      ageInDays: 0,
-      listedOn: new Date().toISOString().split('T')[0],
-      intelligence: intel,
-    };
-    addInventoryItem(item);
-    setSavedId(id);
-
-    setPhase('intelligence');
   };
 
   const handleViewInventory = () => {
@@ -689,6 +684,15 @@ export default function AddInventoryPage() {
         <Link to="/inventory" className={styles.backLink}>
           <ArrowLeft size={14} /> Back to Inventory
         </Link>
+
+        {submitError && (
+          <div role="alert" style={{
+            background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b',
+            borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14,
+          }}>
+            <strong>Your listing was not saved.</strong> {submitError}
+          </div>
+        )}
 
         <div className={styles.pageHeader}>
           <h1 className={styles.pageTitle}>{isEditing ? 'Edit Inventory' : 'Add Inventory'}</h1>
