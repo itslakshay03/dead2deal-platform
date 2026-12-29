@@ -1,61 +1,81 @@
-// Dead2Deal — Mock Auth Service
-// Phase 5 prototype: Frontend-only. No real passwords stored.
-// Designed so real backend API calls can replace these functions later.
+/**
+ * Dead2Deal Authentication Service (Phase 19)
+ * 
+ * Integrates the React frontend with the Dead2Deal Express API & JWT authentication backend.
+ * Provides normalized user profiles, role mapping, and session persistence.
+ */
+
+import { apiClient } from './apiClient.js';
 
 const STORAGE_KEY = 'dead2deal_auth';
 
-/* ── Mock user accounts ─────────────────────────────────────────
-   For demo purposes: two pre-seeded accounts.
-   Replace this with real API calls in Phase 6+.
-──────────────────────────────────────────────────────────────── */
-const MOCK_ACCOUNTS = [
-  {
-    id: 'user_001',
-    name: 'Raj Mehta',
-    company: 'KSB India Pvt. Ltd.',
-    email: 'raj@ksbindia.com',
-    phone: '+91 98765 43210',
-    role: 'seller',
-    category: 'Industrial Machinery',
-    location: 'Noida, UP',
-    verified: true,
-    avatarColor: '#059669',
-    initials: 'RM',
-    memberSince: 'Mar 2023',
-    // password: 'seller123'  (NOT stored — comparison done below)
-  },
-  {
-    id: 'user_002',
-    name: 'Priya Sharma',
-    company: 'BuildRight Infra Ltd.',
-    email: 'priya@buildright.in',
-    phone: '+91 87654 32109',
-    role: 'buyer',
-    category: 'Construction & Infrastructure',
-    location: 'Mumbai, MH',
-    verified: true,
-    avatarColor: '#0284c7',
-    initials: 'PS',
-    memberSince: 'Jun 2023',
-    // password: 'buyer123'
-  },
-];
+/**
+ * Normalizes backend user payloads to match existing Dead2Deal UI expectations.
+ * Zero passwords or sensitive hashes are ever stored or exposed.
+ */
+export function normalizeUser(backendUser) {
+  if (!backendUser) return null;
 
-// Simulated password map — never stored in real DB as plaintext
-const MOCK_PASSWORDS = {
-  'raj@ksbindia.com':   'seller123',
-  'priya@buildright.in': 'buyer123',
-};
+  const rawRole = (backendUser.role || '').toUpperCase();
+  const normalizedRole = rawRole.toLowerCase(); // 'seller', 'buyer', 'admin'
 
-/* ── Session helpers ── */
-function saveSession(user) {
-  // Only store non-sensitive user info
-  const sessionData = { ...user };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionData));
+  const companyName = backendUser.company
+    ? (typeof backendUser.company === 'object' ? backendUser.company.name : backendUser.company)
+    : '';
+
+  const initials = (backendUser.name || 'User')
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'U';
+
+  const avatarColor =
+    rawRole === 'SELLER'
+      ? '#059669'
+      : rawRole === 'ADMIN'
+      ? '#0f172a'
+      : '#0284c7';
+
+  return {
+    id: backendUser.id,
+    email: backendUser.email,
+    name: backendUser.name,
+    phone: backendUser.phone || '',
+    role: normalizedRole,
+    rawRole: rawRole,
+    company: companyName,
+    companyDetails: typeof backendUser.company === 'object' ? backendUser.company : null,
+    status: backendUser.status || 'ACTIVE',
+    verified: true,
+    initials,
+    avatarColor,
+    memberSince: backendUser.createdAt
+      ? new Date(backendUser.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+      : 'Jan 2024',
+  };
 }
 
-function clearSession() {
-  localStorage.removeItem(STORAGE_KEY);
+/* ── Local session helpers ── */
+export function saveSession(user) {
+  try {
+    const sessionData = normalizeUser(user);
+    if (sessionData) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessionData));
+    }
+  } catch (err) {
+    console.warn('Failed to save session to localStorage:', err);
+  }
+}
+
+export function clearSession() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    apiClient.clearTokens();
+  } catch (err) {
+    console.warn('Failed to clear session:', err);
+  }
 }
 
 export function getStoredSession() {
@@ -67,68 +87,116 @@ export function getStoredSession() {
   }
 }
 
-/* ── Auth operations ─────────────────────────────────────────────
-   All return { success, user?, error? }
-   Swap these for real fetch() calls when backend is ready.
-──────────────────────────────────────────────────────────────── */
+/* ── Authentication Operations ── */
 
-export async function loginWithEmail(email, password) {
-  // Simulate network delay
-  await new Promise(r => setTimeout(r, 800));
+/**
+ * Signs in a user (BUYER or SELLER) via standard /login.
+ * Administrator accounts are prevented from logging in through this endpoint.
+ */
+export async function loginWithEmail(email, password, portal = 'user') {
+  try {
+    const response = await apiClient.login({
+      email,
+      password,
+      portal: portal === 'admin' ? 'admin' : undefined,
+    });
 
-  const account = MOCK_ACCOUNTS.find(
-    a => a.email.toLowerCase() === email.toLowerCase()
-  );
-
-  if (!account) {
-    return { success: false, error: 'Invalid email or password.' };
+    const user = normalizeUser(response.user);
+    saveSession(user);
+    return { success: true, user };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message || 'Invalid email or password.',
+      status: err.status,
+    };
   }
-
-  if (MOCK_PASSWORDS[account.email] !== password) {
-    return { success: false, error: 'Invalid email or password.' };
-  }
-
-  saveSession(account);
-  return { success: true, user: account };
 }
 
+/**
+ * Signs in an administrator via dedicated /admin-login portal.
+ */
+export async function loginAdmin(email, password) {
+  try {
+    const response = await apiClient.login({
+      email,
+      password,
+      portal: 'admin',
+    });
+
+    const user = normalizeUser(response.user);
+    saveSession(user);
+    return { success: true, user };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message || 'Access denied. Invalid administrator credentials.',
+      status: err.status,
+    };
+  }
+}
+
+/**
+ * Registers a new BUYER or SELLER account with backend API.
+ */
 export async function registerUser(formData) {
-  // Simulate network delay
-  await new Promise(r => setTimeout(r, 1000));
+  try {
+    const roleUpper = (formData.role || 'buyer').toUpperCase();
 
-  // Mock: always succeeds for prototype
-  // In production: POST to /api/auth/register
-  const newUser = {
-    id: `user_${Date.now()}`,
-    name: formData.name,
-    company: formData.company,
-    email: formData.email,
-    phone: formData.phone,
-    role: formData.role,
-    category: formData.category,
-    location: formData.location,
-    verified: false,
-    avatarColor: formData.role === 'seller' ? '#059669' : '#0284c7',
-    initials: formData.name
-      .split(' ')
-      .map(w => w[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2),
-    memberSince: new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }),
-  };
+    const payload = {
+      email: formData.email,
+      password: formData.password,
+      name: formData.name,
+      phone: formData.phone || undefined,
+      role: roleUpper,
+      companyName: formData.company || undefined,
+      companyCity: formData.location || undefined,
+    };
 
-  saveSession(newUser);
-  return { success: true, user: newUser };
+    const response = await apiClient.register(payload);
+    const user = normalizeUser(response.user);
+    saveSession(user);
+    return { success: true, user };
+  } catch (err) {
+    return {
+      success: false,
+      error: err.message || 'Registration failed. Please try again.',
+      status: err.status,
+    };
+  }
+}
+
+/**
+ * Fetches the currently authenticated profile from GET /api/auth/me.
+ */
+export async function getCurrentUser() {
+  try {
+    if (!apiClient.hasTokens()) {
+      return null;
+    }
+    const response = await apiClient.getMe();
+    const user = normalizeUser(response.user);
+    saveSession(user);
+    return user;
+  } catch {
+    clearSession();
+    return null;
+  }
+}
+
+/**
+ * Logs out user, revokes refresh token on backend, and clears local tokens.
+ */
+export async function logout() {
+  try {
+    await apiClient.logout();
+  } finally {
+    clearSession();
+  }
 }
 
 export async function sendPasswordReset(email) {
-  // Simulate network delay
-  await new Promise(r => setTimeout(r, 700));
-  // Mock: always returns success (never reveal if email exists)
+  // Password reset placeholder
+  await new Promise((r) => setTimeout(r, 600));
   return { success: true };
-}
-
-export function logout() {
-  clearSession();
 }

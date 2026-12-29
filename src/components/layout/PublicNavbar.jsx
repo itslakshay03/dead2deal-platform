@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Search, ChevronDown, Menu, X, Package, LayoutDashboard, ShoppingBag } from 'lucide-react';
+import {
+  Search, ChevronDown, Menu, X, Package, LayoutDashboard,
+  ShoppingBag, Heart, ShoppingCart, HelpCircle, FileText,
+  Truck, ShieldCheck, House, User
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCommerce } from '../../context/CommerceContext';
 import ProfileDropdown from '../auth/ProfileDropdown';
 import NotificationBell from '../notifications/NotificationBell';
 import styles from './PublicNavbar.module.css';
@@ -21,17 +26,33 @@ const Dead2DealLogo = () => (
 export default function PublicNavbar({ variant = 'default' }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
-  const [category, setCategory] = useState('All Categories');
+  const [activeDropdown, setActiveDropdown] = useState(null); // 'buyers' | 'sellers' | 'resources' | null
+
+  const dropdownRef = useRef(null);
   const navigate = useNavigate();
-  const { isAuthenticated, isSeller, isBuyer } = useAuth();
+  const { isAuthenticated, isSeller, isBuyer, isAdmin, role } = useAuth();
+  const { cartUniqueCount, wishlistCount } = useCommerce();
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setActiveDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const navLinks = [
-    { label: 'Buy Inventory', to: '/marketplace' },
-    { label: 'Sell Inventory', to: isSeller ? '/dashboard' : '/signup' },
-    { label: 'Categories', to: '/marketplace' },
-    { label: 'For Businesses', to: '/' },
-    { label: 'How It Works', to: '/' },
-    { label: 'Resources', to: '/' },
+    { label: 'Home', to: '/', end: true },
+    ...(!isAuthenticated ? [{ label: 'Buy Inventory', to: '/marketplace' }] : []),
+    ...(!isBuyer ? [{ label: 'Sell Inventory', to: isSeller ? '/dashboard' : '/signup' }] : []),
+    ...(!isAuthenticated ? [{ label: 'Categories', to: '/marketplace' }] : []),
+    { label: 'How It Works', to: '/how-it-works' },
+    { label: 'Resources', to: '/resources' },
+    { label: 'About Us', to: '/about' },
+    { label: 'Contact', to: '/contact' },
   ];
 
   const handleSearch = (e) => {
@@ -41,7 +62,12 @@ export default function PublicNavbar({ variant = 'default' }) {
     }
   };
 
+  const toggleDropdown = (name) => {
+    setActiveDropdown((prev) => (prev === name ? null : name));
+  };
+
   return (
+    <>
     <header className={`${styles.navbar} ${variant === 'marketplace' ? styles.navbarMarketplace : ''}`}>
       <div className={styles.navInner}>
         {/* Logo */}
@@ -50,28 +76,10 @@ export default function PublicNavbar({ variant = 'default' }) {
         {/* Marketplace variant: center search bar */}
         {variant === 'marketplace' && (
           <form className={styles.searchBar} onSubmit={handleSearch}>
-            <select
-              className={styles.categorySelect}
-              value={category}
-              onChange={e => setCategory(e.target.value)}
-              aria-label="Select category"
-            >
-              <option>All Categories</option>
-              <option>Industrial Machinery</option>
-              <option>Electrical &amp; Electronics</option>
-              <option>Metals &amp; Raw Materials</option>
-              <option>Chemicals &amp; Polymers</option>
-              <option>Packaging Materials</option>
-              <option>Automotive Components</option>
-              <option>Furniture &amp; Office Equipment</option>
-              <option>Pharmaceuticals</option>
-              <option>Textiles &amp; Apparel</option>
-              <option>Food &amp; Beverages</option>
-            </select>
             <input
               type="text"
               className={styles.searchInput}
-              placeholder="Search products, companies, or keywords..."
+              placeholder="Search products, machinery, or keywords..."
               value={searchValue}
               onChange={e => setSearchValue(e.target.value)}
               aria-label="Search inventory"
@@ -89,8 +97,9 @@ export default function PublicNavbar({ variant = 'default' }) {
               <NavLink
                 key={link.label}
                 to={link.to}
+                end={link.end}
                 className={({ isActive }) =>
-                  `${styles.navLink} ${isActive && link.to !== '/' ? styles.navLinkActive : ''}`
+                  `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
                 }
               >
                 {link.label}
@@ -100,18 +109,136 @@ export default function PublicNavbar({ variant = 'default' }) {
         )}
 
         {/* Right actions */}
-        <div className={styles.navActions}>
+        <div className={styles.navActions} ref={dropdownRef}>
           {variant === 'marketplace' && (
+            <div className={styles.dropdownsGroup}>
+              <Link to="/" className={styles.marketplaceHomeLink} aria-label="Return to home page">
+                <House size={15} />
+                <span>Home</span>
+              </Link>
+
+              {!isAuthenticated && (
+                <>
+                  {/* For Buyers Dropdown */}
+                  <div className={styles.popoverWrap}>
+                    <button
+                      className={styles.dropdownLink}
+                      onClick={() => toggleDropdown('buyers')}
+                      aria-expanded={activeDropdown === 'buyers'}
+                      type="button"
+                    >
+                      For Buyers <ChevronDown size={14} />
+                    </button>
+                    {activeDropdown === 'buyers' && (
+                      <div className={styles.popoverMenu}>
+                        <Link to="/marketplace" onClick={() => setActiveDropdown(null)}>
+                          <ShoppingBag size={15} /> Browse Marketplace
+                        </Link>
+                        <Link to="/orders" onClick={() => setActiveDropdown(null)}>
+                          <Truck size={15} /> My Purchase Orders
+                        </Link>
+                        <Link to="/offers" onClick={() => setActiveDropdown(null)}>
+                          <Package size={15} /> My RFQs &amp; Offers
+                        </Link>
+                        <Link to="/demand" onClick={() => setActiveDropdown(null)}>
+                          <Search size={15} /> Find Inventory / Demand
+                        </Link>
+                        <Link to="/how-it-works" onClick={() => setActiveDropdown(null)}>
+                          <HelpCircle size={15} /> Buyer Workflow Guide
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* For Sellers Dropdown */}
+                  <div className={styles.popoverWrap}>
+                    <button
+                      className={styles.dropdownLink}
+                      onClick={() => toggleDropdown('sellers')}
+                      aria-expanded={activeDropdown === 'sellers'}
+                      type="button"
+                    >
+                      For Sellers <ChevronDown size={14} />
+                    </button>
+                    {activeDropdown === 'sellers' && (
+                      <div className={styles.popoverMenu}>
+                        <Link to="/signup" onClick={() => setActiveDropdown(null)}>
+                          <LayoutDashboard size={15} /> Seller Dashboard
+                        </Link>
+                        <Link to="/inventory" onClick={() => setActiveDropdown(null)}>
+                          <Package size={15} /> Manage Inventory
+                        </Link>
+                        <Link to="/inventory/new" onClick={() => setActiveDropdown(null)}>
+                          <Package size={15} /> Add Surplus Listing
+                        </Link>
+                        <Link to="/orders" onClick={() => setActiveDropdown(null)}>
+                          <Truck size={15} /> Customer Orders
+                        </Link>
+                        <Link to="/resources" onClick={() => setActiveDropdown(null)}>
+                          <FileText size={15} /> Seller Recovery Guides
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* Resources Dropdown */}
+              <div className={styles.popoverWrap}>
+                <button
+                  className={styles.dropdownLink}
+                  onClick={() => toggleDropdown('resources')}
+                  aria-expanded={activeDropdown === 'resources'}
+                  type="button"
+                >
+                  Resources <ChevronDown size={14} />
+                </button>
+                {activeDropdown === 'resources' && (
+                  <div className={styles.popoverMenu}>
+                    <Link to="/resources" onClick={() => setActiveDropdown(null)}>
+                      <FileText size={15} /> Guides &amp; Handbooks
+                    </Link>
+                    <Link to="/how-it-works" onClick={() => setActiveDropdown(null)}>
+                      <HelpCircle size={15} /> How It Works
+                    </Link>
+                    <Link to="/faq" onClick={() => setActiveDropdown(null)}>
+                      <HelpCircle size={15} /> FAQ &amp; Escrow Help
+                    </Link>
+                    <Link to="/contact" onClick={() => setActiveDropdown(null)}>
+                      <ShieldCheck size={15} /> Contact Operations
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Commerce quick icons are buyer-facing controls. */}
+          {isBuyer && (
             <>
-              <button className={styles.dropdownLink} aria-label="For Buyers menu">
-                For Buyers <ChevronDown size={14} />
-              </button>
-              <button className={styles.dropdownLink} aria-label="For Sellers menu">
-                For Sellers <ChevronDown size={14} />
-              </button>
-              <button className={styles.dropdownLink} aria-label="Resources menu">
-                Resources <ChevronDown size={14} />
-              </button>
+              <Link
+                to="/wishlist"
+                className={styles.iconNavBtn}
+                title="Saved Wishlist"
+                aria-label={`Wishlist (${wishlistCount} items)`}
+              >
+                <Heart size={18} />
+                {wishlistCount > 0 && (
+                  <span className={styles.iconBadge}>{wishlistCount}</span>
+                )}
+              </Link>
+
+              <Link
+                to="/cart"
+                className={styles.iconNavBtn}
+                title="Shopping Cart"
+                aria-label={`Cart (${cartUniqueCount} items)`}
+              >
+                <ShoppingCart size={18} />
+                {cartUniqueCount > 0 && (
+                  <span className={styles.iconBadgeEmerald}>{cartUniqueCount}</span>
+                )}
+              </Link>
             </>
           )}
 
@@ -126,17 +253,13 @@ export default function PublicNavbar({ variant = 'default' }) {
               )}
               {isBuyer && (
                 <>
-                  <Link to="/marketplace" className={styles.loginBtn} id="nav-marketplace-btn"
+                  <Link to="/orders" className={styles.loginBtn} id="nav-my-orders-btn"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <ShoppingBag size={14} /> Marketplace
+                    Orders
                   </Link>
                   <Link to="/offers" className={styles.loginBtn} id="nav-my-offers-btn"
                     style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    My Offers
-                  </Link>
-                  <Link to="/demand" className={styles.loginBtn} id="nav-demand-btn"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    Find Inventory
+                    Offers
                   </Link>
                 </>
               )}
@@ -176,18 +299,34 @@ export default function PublicNavbar({ variant = 'default' }) {
             </Link>
           ))}
           <div className={styles.mobileDivider} />
+          {isBuyer && (
+            <>
+              <Link to="/cart" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+                Cart ({cartUniqueCount})
+              </Link>
+              <Link to="/wishlist" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+                Wishlist ({wishlistCount})
+              </Link>
+            </>
+          )}
+          <Link to="/faq" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+            FAQ &amp; Support
+          </Link>
+          <div className={styles.mobileDivider} />
           {isAuthenticated ? (
             <>
-              {isSeller && (
+              {isSeller ? (
                 <Link to="/dashboard" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
-                  Dashboard
+                  Seller Dashboard
+                </Link>
+              ) : (
+                <Link to="/orders" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+                  My Purchase Orders
                 </Link>
               )}
-              {isBuyer && (
-                <Link to="/marketplace" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
-                  Marketplace
-                </Link>
-              )}
+              <Link to="/profile" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+                My Profile
+              </Link>
             </>
           ) : (
             <>
@@ -198,5 +337,7 @@ export default function PublicNavbar({ variant = 'default' }) {
         </div>
       )}
     </header>
+    <div className={styles.navbarSpacer} aria-hidden="true" />
+    </>
   );
 }

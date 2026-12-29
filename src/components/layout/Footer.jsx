@@ -1,9 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Package, Mail, Phone, MapPin, Link2, X as XIcon } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import styles from './Footer.module.css';
 
 export default function Footer() {
+  const { isSeller, isBuyer } = useAuth();
+
   return (
     <footer className={styles.footer}>
       <div className={styles.footerTop}>
@@ -45,33 +48,33 @@ export default function Footer() {
             <div className={styles.linksCol}>
               <h4 className={styles.colTitle}>Platform</h4>
               <ul className={styles.linkList}>
-                <li><Link to="/marketplace" className={styles.footerLink}>Browse Inventory</Link></li>
-                <li><Link to="/dashboard" className={styles.footerLink}>Sell Inventory</Link></li>
-                <li><Link to="/marketplace" className={styles.footerLink}>All Categories</Link></li>
-                <li><Link to="/" className={styles.footerLink}>For Buyers</Link></li>
-                <li><Link to="/" className={styles.footerLink}>For Sellers</Link></li>
+                {!isSeller && <li><Link to="/marketplace" className={styles.footerLink}>Browse Inventory</Link></li>}
+                {!isBuyer && <li><Link to="/dashboard" className={styles.footerLink}>Sell Inventory</Link></li>}
+                {!isSeller && <li><Link to="/cart" className={styles.footerLink}>Procurement Cart</Link></li>}
+                {!isSeller && <li><Link to="/wishlist" className={styles.footerLink}>Saved Watchlist</Link></li>}
+                <li><Link to="/orders" className={styles.footerLink}>Order Tracking</Link></li>
               </ul>
             </div>
 
             <div className={styles.linksCol}>
               <h4 className={styles.colTitle}>Company</h4>
               <ul className={styles.linkList}>
-                <li><Link to="/" className={styles.footerLink}>About Us</Link></li>
-                <li><Link to="/" className={styles.footerLink}>How It Works</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Pricing</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Blog</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Contact Us</Link></li>
+                <li><Link to="/about" className={styles.footerLink}>About Us</Link></li>
+                <li><Link to="/how-it-works" className={styles.footerLink}>How It Works</Link></li>
+                <li><Link to="/resources" className={styles.footerLink}>Knowledge Hub</Link></li>
+                <li><Link to="/faq" className={styles.footerLink}>FAQ &amp; Escrow</Link></li>
+                <li><Link to="/contact" className={styles.footerLink}>Contact Operations</Link></li>
               </ul>
             </div>
 
             <div className={styles.linksCol}>
               <h4 className={styles.colTitle}>Legal</h4>
               <ul className={styles.linkList}>
-                <li><Link to="/" className={styles.footerLink}>Privacy Policy</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Terms of Service</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Cookie Policy</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Seller Agreement</Link></li>
-                <li><Link to="/" className={styles.footerLink}>Buyer Agreement</Link></li>
+                <li><Link to="/privacy" className={styles.footerLink}>Privacy Policy</Link></li>
+                <li><Link to="/terms" className={styles.footerLink}>Terms of Service</Link></li>
+                <li><Link to="/privacy#commercial-confidentiality" className={styles.footerLink}>Data Protection</Link></li>
+                {!isBuyer && <li><Link to="/terms#seller-terms" className={styles.footerLink}>Seller Terms</Link></li>}
+                {!isSeller && <li><Link to="/terms#buyer-terms" className={styles.footerLink}>Buyer Terms</Link></li>}
               </ul>
             </div>
           </div>

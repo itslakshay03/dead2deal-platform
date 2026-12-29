@@ -1,0 +1,352 @@
+// Dead2Deal B2B Marketplace — Prisma Database Schema
+// Phase 21: PostgreSQL Production Database Schema with Optimized Indexing & Persistence
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums ──────────────────────────────────────────────────────────
+
+enum Role {
+  BUYER
+  SELLER
+  ADMIN
+}
+
+enum Status {
+  ACTIVE
+  PENDING
+  SUSPENDED
+}
+
+// Standard condition terminology only: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED
+enum Condition {
+  NEW_UNUSED
+  OPEN_BOX
+  USED
+  REFURBISHED
+}
+
+enum ItemStatus {
+  ACTIVE
+  DRAFT
+  AT_RISK
+  SOLD
+}
+
+enum RFQStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  NEGOTIATING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum OfferStatus {
+  SUBMITTED
+  COUNTER_OFFER
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum OrderStatus {
+  PROCESSING
+  IN_TRANSIT
+  DELIVERED
+  COMPLETED
+  CANCELLED
+}
+
+enum EscrowStatus {
+  ESCROW_PENDING
+  ESCROW_SECURED
+  PAYOUT_PENDING
+  PAYOUT_RELEASED
+}
+
+enum AssetType {
+  PRODUCT_IMAGE
+  COMPANY_GST
+  COMPANY_PAN
+  COMPANY_COI
+  BANK_CHEQUE
+  INSPECTION_DOC
+}
+
+enum AssetAccess {
+  PUBLIC
+  PRIVATE
+}
+
+// ── Models ─────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  firstName    String?
+  lastName     String?
+  phone        String?
+  role         Role     @default(BUYER)
+  status       Status   @default(ACTIVE)
+  companyId    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relationships
+  company        Company?        @relation("CompanyMembers", fields: [companyId], references: [id], onDelete: SetNull)
+  refreshTokens  RefreshToken[]
+  inventoryItems InventoryItem[] @relation("SellerInventory")
+  buyerRfqs      RFQ[]           @relation("BuyerRFQs")
+  sellerRfqs     RFQ[]           @relation("SellerRFQs")
+  offersSent     Offer[]         @relation("SenderOffers")
+  buyerOrders    Order[]         @relation("BuyerOrders")
+  sellerOrders   Order[]         @relation("SellerOrders")
+  notifications  Notification[]
+  adminAuditLogs AuditLog[]      @relation("AdminAuditLogs")
+  cartItems      CartItem[]
+  wishlistItems  WishlistItem[]
+  assets         Asset[]         @relation("UploaderAssets")
+
+  @@index([role])
+}
+
+model Company {
+  id               String   @id @default(cuid())
+  companyName      String
+  gstin            String?  @unique
+  pan              String?
+  businessType     String?
+  billingAddress   String?
+  warehouseAddress String?
+  city             String?
+  state            String?
+  isVerified       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  members        User[]          @relation("CompanyMembers")
+  inventoryItems InventoryItem[] @relation("CompanyInventory")
+
+  @@index([companyName])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model InventoryItem {
+  id                String     @id @default(cuid())
+  sellerId          String
+  seller            User       @relation("SellerInventory", fields: [sellerId], references: [id], onDelete: Restrict)
+  companyId         String?
+  company           Company?   @relation("CompanyInventory", fields: [companyId], references: [id], onDelete: SetNull)
+  productName       String
+  title             String?
+  sku               String?
+  category          String
+  description       String?
+  quantity          Int        @default(1)
+  unitPrice         Decimal    @db.Decimal(14, 2)
+  originalPrice     Decimal?   @db.Decimal(14, 2)
+  listingPrice      Decimal?   @db.Decimal(14, 2)
+  minPrice          Decimal?   @db.Decimal(14, 2)
+  unit              String?    @default("Units")
+  moq               Int        @default(1)
+  condition         Condition  @default(NEW_UNUSED)
+  status            ItemStatus @default(ACTIVE)
+  warehouseLocation String?
+  locationCity      String?
+  locationState     String?
+  brand             String?
+  model             String?
+  images            Json?
+  intelligence      Json?
+  listedAt          DateTime   @default(now())
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  rfqs          RFQ[]
+  orders        Order[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  assets        Asset[]        @relation("InventoryItemAssets")
+
+  @@unique([sellerId, sku])
+  @@index([sellerId])
+  @@index([companyId])
+  @@index([status])
+  @@index([category])
+  @@index([condition])
+  @@index([createdAt])
+}
+
+model CartItem {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  quantity        Int
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([userId, inventoryItemId])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+
+  @@unique([userId, inventoryItemId])
+  @@index([userId])
+}
+
+model RFQ {
+  id              String        @id @default(cuid())
+  buyerId         String
+  buyer           User          @relation("BuyerRFQs", fields: [buyerId], references: [id], onDelete: Restrict)
+  sellerId        String
+  seller          User          @relation("SellerRFQs", fields: [sellerId], references: [id], onDelete: Restrict)
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  quantity        Int
+  requestedPrice  Decimal       @db.Decimal(14, 2)
+  status          RFQStatus     @default(SUBMITTED)
+  notes           String?
+  message         String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  offers Offer[]
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([inventoryItemId])
+  @@index([status])
+}
+
+model Offer {
+  id        String      @id @default(cuid())
+  rfqId     String
+  rfq       RFQ         @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User        @relation("SenderOffers", fields: [senderId], references: [id], onDelete: Restrict)
+  amount    Decimal     @db.Decimal(14, 2)
+  quantity  Int
+  message   String?
+  status    OfferStatus @default(SUBMITTED)
+  actor     String?
+  history   Json?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  orders Order[]
+
+  @@index([rfqId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+model Order {
+  id                String        @id @default(cuid())
+  buyerId           String
+  buyer             User          @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Restrict)
+  sellerId          String
+  seller            User          @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: Restrict)
+  inventoryItemId   String
+  inventoryItem     InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+  quantity          Int
+  totalAmount       Decimal       @db.Decimal(14, 2)
+  status            OrderStatus   @default(PROCESSING)
+  escrowStatus      EscrowStatus  @default(ESCROW_PENDING)
+  fulfillmentStatus String?
+  trackingNumber    String?
+  carrier           String?
+  shippingAddress   String?
+  offerId           String?       @unique
+  offer             Offer?        @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([status])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  readAt    DateTime?
+  isRead    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([readAt])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  adminUserId String
+  adminUser   User     @relation("AdminAuditLogs", fields: [adminUserId], references: [id], onDelete: Restrict)
+  action      String
+  entityType  String
+  entityId    String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([adminUserId])
+  @@index([action])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([createdAt])
+}
+
+model Asset {
+  id              String      @id @default(cuid())
+  originalName    String
+  mimeType        String
+  sizeBytes       Int
+  publicId        String      @unique
+  secureUrl       String
+  assetType       AssetType   @default(PRODUCT_IMAGE)
+  accessLevel     AssetAccess @default(PUBLIC)
+  uploaderId      String
+  uploader        User        @relation("UploaderAssets", fields: [uploaderId], references: [id], onDelete: Cascade)
+  companyId       String?
+  inventoryItemId String?
+  inventoryItem   InventoryItem? @relation("InventoryItemAssets", fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([uploaderId])
+  @@index([companyId])
+  @@index([inventoryItemId])
+  @@index([assetType])
+  @@index([accessLevel])
+}

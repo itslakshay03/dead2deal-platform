@@ -17,25 +17,32 @@ const fmtINR = n =>
     : `₹${Number(n).toLocaleString('en-IN')}`;
 
 const STATUS_CLASS = {
-  [OFFER_STATUS.PENDING]:     styles.statusPending,
-  [OFFER_STATUS.VIEWED]:      styles.statusViewed,
-  [OFFER_STATUS.SENT]:        styles.statusNegotiating,
-  [OFFER_STATUS.NEGOTIATING]: styles.statusNegotiating,
-  [OFFER_STATUS.COUNTERED]:   styles.statusCountered,
-  [OFFER_STATUS.ACCEPTED]:    styles.statusAccepted,
-  [OFFER_STATUS.REJECTED]:    styles.statusRejected,
-  [OFFER_STATUS.EXPIRED]:     styles.statusExpired,
+  [OFFER_STATUS.SUBMITTED]:      styles.statusPending,
+  [OFFER_STATUS.PENDING]:        styles.statusPending,
+  [OFFER_STATUS.UNDER_REVIEW]:   styles.statusViewed,
+  [OFFER_STATUS.VIEWED]:         styles.statusViewed,
+  [OFFER_STATUS.SENT]:           styles.statusNegotiating,
+  [OFFER_STATUS.OFFER_RECEIVED]: styles.statusCountered,
+  [OFFER_STATUS.NEGOTIATING]:    styles.statusNegotiating,
+  [OFFER_STATUS.COUNTERED]:      styles.statusCountered,
+  [OFFER_STATUS.ACCEPTED]:       styles.statusAccepted,
+  [OFFER_STATUS.REJECTED]:       styles.statusRejected,
+  [OFFER_STATUS.EXPIRED]:        styles.statusExpired,
 };
 
 const SELLER_TABS = ['All', 'RFQs', 'Offers', 'New', 'Negotiating', 'Accepted', 'Rejected', 'Expired'];
-const BUYER_TABS  = ['All', 'RFQs', 'Offers', 'Pending', 'Accepted', 'Rejected', 'Expired'];
+const BUYER_TABS  = ['All', 'RFQs', 'Offers', 'Submitted', 'Under Review', 'Negotiating', 'Accepted', 'Rejected', 'Expired'];
 
 function tabFilter(offers, tab, isSeller) {
   if (tab === 'All') return offers;
   if (tab === 'RFQs') return offers.filter(o => o.type === 'RFQ');
   if (tab === 'Offers') return offers.filter(o => o.type === 'Offer');
-  if (tab === 'New' || tab === 'Pending') return offers.filter(o => o.status === OFFER_STATUS.PENDING);
-  if (tab === 'Negotiating') return offers.filter(o => o.status === OFFER_STATUS.NEGOTIATING);
+  if (tab === 'New' || tab === 'Pending' || tab === 'Submitted')
+    return offers.filter(o => o.status === 'Submitted' || o.status === 'Pending');
+  if (tab === 'Under Review' || tab === 'Viewed')
+    return offers.filter(o => o.status === 'Under Review' || o.status === 'Viewed');
+  if (tab === 'Negotiating' || tab === 'Sent' || tab === 'Offer Received' || tab === 'Countered')
+    return offers.filter(o => ['Negotiating', 'Sent', 'Countered', 'Offer Received'].includes(o.status));
   if (tab === 'Accepted') return offers.filter(o => o.status === OFFER_STATUS.ACCEPTED);
   if (tab === 'Rejected') return offers.filter(o => o.status === OFFER_STATUS.REJECTED);
   if (tab === 'Expired') return offers.filter(o => o.status === OFFER_STATUS.EXPIRED);
@@ -82,7 +89,8 @@ function OffersTable({ offers, isSeller }) {
             {isSeller ? <th>Buyer</th> : <th>Seller</th>}
             <th>Product</th>
             <th>Quantity</th>
-            <th>{isSeller ? 'Offered / Target Price' : 'Your Price / Target'}</th>
+            <th>Buyer Message</th>
+            <th>{isSeller ? 'Pricing & Offers' : 'Your Price / Target'}</th>
             <th>Submitted</th>
             <th>Status</th>
             <th>Action</th>
@@ -94,6 +102,13 @@ function OffersTable({ offers, isSeller }) {
             const price = offer.offerPrice ?? offer.targetPrice;
             const daysLeft = getDaysRemaining(offer.expiresAt);
             const sc = STATUS_CLASS[offer.status] || styles.statusPending;
+
+            // Find seller responses and counter offers from history
+            const sellerHistory = offer.history?.filter(h => h.actor === 'seller');
+            const latestSellerOffer = sellerHistory?.length ? sellerHistory[sellerHistory.length - 1].price : null;
+            const counterHistory = offer.history?.filter(h => h.action?.includes('Counter'));
+            const latestCounter = counterHistory?.length ? counterHistory[counterHistory.length - 1].price : null;
+            const msgSnippet = offer.message || offer.history?.[0]?.message || 'RFQ inquiry received.';
 
             return (
               <tr key={offer.id}>
@@ -138,14 +153,47 @@ function OffersTable({ offers, isSeller }) {
                   </span>
                 </td>
 
-                {/* Price */}
+                {/* Buyer Message */}
                 <td>
-                  <span className={styles.priceCell}>
-                    {price != null ? fmtINR(price) : '—'}
-                    {price != null && (
-                      <span className={styles.priceSub}> / unit</span>
+                  <div
+                    style={{
+                      maxWidth: 180,
+                      fontSize: '0.75rem',
+                      color: 'var(--color-gray-600)',
+                      fontStyle: 'italic',
+                      lineHeight: 1.3,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                    }}
+                    title={msgSnippet}
+                  >
+                    "{msgSnippet}"
+                  </div>
+                </td>
+
+                {/* Price / Seller Offer / Counter Offer */}
+                <td>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <span className={styles.priceCell}>
+                      <span style={{ fontSize: '0.65rem', color: 'var(--color-gray-400)', textTransform: 'uppercase', marginRight: 4 }}>
+                        Req:
+                      </span>
+                      {price != null ? fmtINR(price) : '—'}
+                    </span>
+                    {latestSellerOffer && latestSellerOffer !== price && (
+                      <span style={{ fontSize: '0.70rem', color: '#059669', fontWeight: 600 }}>
+                        Offer: {fmtINR(latestSellerOffer)}
+                      </span>
                     )}
-                  </span>
+                    {latestCounter && latestCounter !== latestSellerOffer && (
+                      <span style={{ fontSize: '0.70rem', color: '#d97706', fontWeight: 600 }}>
+                        Counter: {fmtINR(latestCounter)}
+                      </span>
+                    )}
+                  </div>
                 </td>
 
                 {/* Submitted */}

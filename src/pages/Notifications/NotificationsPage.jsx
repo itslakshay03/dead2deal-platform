@@ -5,10 +5,14 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { TYPE_META, relativeTime } from '../../data/notifications';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
+import PublicNavbar from '../../components/layout/PublicNavbar';
+import Footer from '../../components/layout/Footer';
 import styles from './Notifications.module.css';
 
 // ── Filter config ──────────────────────────────────────────────────
-const FILTERS = ['All', 'Unread', 'Read', 'Transactions', 'Inventory', 'Intelligence', 'System'];
+const SELLER_FILTERS = ['All', 'Unread', 'Read', 'Transactions', 'Inventory', 'Intelligence', 'System'];
+const BUYER_FILTERS  = ['All', 'Unread', 'Read', 'Transactions', 'Inventory', 'System'];
+
 const SORT_OPTIONS = [
   { label: 'Newest first', value: 'newest' },
   { label: 'Oldest first', value: 'oldest' },
@@ -26,16 +30,26 @@ function categoryClass(category, styleMap) {
 
 export default function NotificationsPage() {
   const { user } = useAuth();
+  const isSeller = user?.role === 'seller';
+  const isBuyer  = !isSeller;
+
   const { notifications, unreadCount, markRead, markUnread, markAllRead } = useNotifications();
   const navigate = useNavigate();
 
-  const [search,      setSearch]      = useState('');
-  const [activeFilter, setFilter]     = useState('All');
-  const [sort,         setSort]       = useState('newest');
+  const [search,       setSearch]      = useState('');
+  const [activeFilter, setFilter]      = useState('All');
+  const [sort,         setSort]        = useState('newest');
+
+  const availableFilters = isBuyer ? BUYER_FILTERS : SELLER_FILTERS;
 
   // ── Filtered + sorted list ─────────────────────────────────────
   const filtered = useMemo(() => {
     let list = [...notifications];
+
+    // Absolute AI Rule: Buyer UI must never show Intelligence category
+    if (isBuyer) {
+      list = list.filter(n => n.category !== 'Intelligence');
+    }
 
     // Filter
     if (activeFilter === 'Unread') list = list.filter(n => !n.read);
@@ -63,20 +77,38 @@ export default function NotificationsPage() {
     });
 
     return list;
-  }, [notifications, activeFilter, search, sort]);
+  }, [notifications, activeFilter, search, sort, isBuyer]);
 
   // ── Summary counts ─────────────────────────────────────────────
-  const counts = useMemo(() => ({
-    unread:       notifications.filter(n => !n.read).length,
-    transactions: notifications.filter(n => n.category === 'Transactions').length,
-    inventory:    notifications.filter(n => n.category === 'Inventory').length,
-    intelligence: notifications.filter(n => n.category === 'Intelligence').length,
-  }), [notifications]);
+  const counts = useMemo(() => {
+    const base = isBuyer ? notifications.filter(n => n.category !== 'Intelligence') : notifications;
+    return {
+      unread:       base.filter(n => !n.read).length,
+      transactions: base.filter(n => n.category === 'Transactions').length,
+      inventory:    base.filter(n => n.category === 'Inventory').length,
+      system:       base.filter(n => n.category === 'System').length,
+      intelligence: isBuyer ? 0 : base.filter(n => n.category === 'Intelligence').length,
+    };
+  }, [notifications, isBuyer]);
 
   function handleAction(notif) {
     markRead(notif.id);
     if (notif.actionPath) navigate(notif.actionPath);
   }
+
+  const summaryCards = isBuyer
+    ? [
+        { label: 'Unread',       count: counts.unread,       filter: 'Unread',       accent: true },
+        { label: 'Transactions', count: counts.transactions, filter: 'Transactions'  },
+        { label: 'Inventory',    count: counts.inventory,    filter: 'Inventory'     },
+        { label: 'System',       count: counts.system,       filter: 'System'        },
+      ]
+    : [
+        { label: 'Unread',       count: counts.unread,       filter: 'Unread',       accent: true },
+        { label: 'Transactions', count: counts.transactions, filter: 'Transactions'  },
+        { label: 'Inventory',    count: counts.inventory,    filter: 'Inventory'     },
+        { label: 'Intelligence', count: counts.intelligence, filter: 'Intelligence'  },
+      ];
 
   const content = (
     <div className={styles.pageContent}>
@@ -84,17 +116,12 @@ export default function NotificationsPage() {
       {/* ── Page header ── */}
       <div className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Notifications</h1>
-        <p className={styles.pageSubtitle}>Stay updated on your Dead2Deal activity.</p>
+        <p className={styles.pageSubtitle}>Stay updated on your Dead2Deal activity and orders.</p>
       </div>
 
       {/* ── Summary KPI row ── */}
       <div className={styles.summaryRow}>
-        {[
-          { label: 'Unread',       count: counts.unread,       filter: 'Unread',       accent: true },
-          { label: 'Transactions', count: counts.transactions, filter: 'Transactions'  },
-          { label: 'Inventory',    count: counts.inventory,    filter: 'Inventory'     },
-          { label: 'Intelligence', count: counts.intelligence, filter: 'Intelligence'  },
-        ].map(({ label, count, filter, accent }) => (
+        {summaryCards.map(({ label, count, filter, accent }) => (
           <div
             key={label}
             className={`${styles.summaryCard} ${activeFilter === filter ? styles.summaryCardActive : ''}`}
@@ -127,21 +154,24 @@ export default function NotificationsPage() {
 
         {/* Category filters */}
         <div className={styles.filterGroup} role="group" aria-label="Notification filters">
-          {FILTERS.map(f => (
+          {availableFilters.map(f => (
             <button
               key={f}
-              id={`filter-${f.toLowerCase().replace(' ', '-')}`}
               className={`${styles.filterBtn} ${activeFilter === f ? styles.filterBtnActive : ''}`}
               onClick={() => setFilter(f)}
-              aria-pressed={activeFilter === f}
+              type="button"
+              id={`filter-${f.toLowerCase()}`}
             >
               {f}
+              {f === 'Unread' && counts.unread > 0 && (
+                <span className={styles.unreadBadge}>{counts.unread}</span>
+              )}
             </button>
           ))}
         </div>
 
-        {/* Sort + Mark all */}
-        <div className={styles.controlsRight}>
+        {/* Sort + Mark all read */}
+        <div className={styles.rightControls}>
           <select
             id="notif-sort"
             className={styles.sortSelect}
@@ -154,11 +184,12 @@ export default function NotificationsPage() {
             ))}
           </select>
 
-          {unreadCount > 0 && (
+          {counts.unread > 0 && (
             <button
-              id="mark-all-read-page-btn"
               className={styles.markAllBtn}
               onClick={markAllRead}
+              type="button"
+              id="mark-all-read"
             >
               Mark all as read
             </button>
@@ -170,93 +201,95 @@ export default function NotificationsPage() {
       {filtered.length === 0 ? (
         <div className={styles.emptyState}>
           <span className={styles.emptyIcon}>🔔</span>
-          <p className={styles.emptyTitle}>No notifications yet</p>
+          <p className={styles.emptyTitle}>No notifications found</p>
           <p className={styles.emptyText}>
-            Important activity from your Dead2Deal account will appear here.
+            {search
+              ? 'Try different search keywords.'
+              : activeFilter !== 'All'
+              ? `No ${activeFilter.toLowerCase()} notifications at this time.`
+              : 'You have no notifications yet.'}
           </p>
-          <div className={styles.emptyBtnRow}>
-            {user?.role === 'seller'
-              ? <Link to="/dashboard" className={styles.emptyBtn}>View Dashboard</Link>
-              : <Link to="/marketplace" className={styles.emptyBtn}>Explore Marketplace</Link>
-            }
-          </div>
+          {(search || activeFilter !== 'All') && (
+            <button
+              className={styles.emptyResetBtn}
+              onClick={() => { setSearch(''); setFilter('All'); }}
+              type="button"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
-        <div role="list" aria-label="Notification list">
+        <div className={styles.notifList} role="feed" aria-label="Notifications feed">
           {filtered.map(notif => {
-            const meta = TYPE_META[notif.type] || { icon: '🔔', color: '#6b7280' };
+            const meta = TYPE_META[notif.type] || { icon: 'ℹ️', color: '#6b7280', label: notif.type };
+            const catCls = categoryClass(notif.category, styles);
+
             return (
               <div
                 key={notif.id}
-                role="listitem"
-                className={[
-                  styles.notifCard,
-                  notif.read ? styles.notifCardRead : styles.notifCardUnread,
-                ].join(' ')}
+                className={`${styles.notifItem} ${!notif.read ? styles.notifItemUnread : ''}`}
+                id={`notif-${notif.id}`}
               >
-                {/* Icon */}
+                {/* Type icon */}
                 <div
                   className={styles.notifIconWrap}
-                  style={{ background: `${meta.color}18` }}
+                  style={{ background: `${meta.color}18`, borderColor: `${meta.color}40` }}
                   aria-hidden="true"
                 >
-                  {meta.icon}
+                  <span className={styles.notifEmoji}>{meta.icon}</span>
                 </div>
 
-                {/* Body */}
-                <div className={styles.notifBody}>
-
-                  {/* Top row */}
-                  <div className={styles.notifTop}>
-                    <p className={styles.notifTitle}>{notif.title}</p>
+                {/* Content */}
+                <div className={styles.notifContent}>
+                  <div className={styles.notifHeader}>
                     <div className={styles.notifMeta}>
-                      <span className={`${styles.categoryTag} ${categoryClass(notif.category, styles)}`}>
+                      <span className={`${styles.categoryTag} ${catCls}`}>
                         {notif.category}
                       </span>
-                      <span className={styles.notifTime}>{relativeTime(notif.timestamp)}</span>
+                      <span className={styles.notifTime}>
+                        {relativeTime(notif.timestamp)}
+                      </span>
                     </div>
+
+                    {/* Meta company/product chip */}
+                    {notif.meta?.company && (
+                      <span className={styles.companyChip}>
+                        {notif.meta.company}
+                      </span>
+                    )}
                   </div>
 
-                  {/* Description */}
+                  <p className={styles.notifTitle}>{notif.title}</p>
                   <p className={styles.notifDesc}>{notif.description}</p>
 
-                  {/* Meta pills */}
-                  {notif.meta && Object.keys(notif.meta).length > 0 && (
-                    <div className={styles.notifMeta2}>
-                      {notif.meta.company   && <span className={styles.metaPill}>{notif.meta.company}</span>}
-                      {notif.meta.product   && <span className={styles.metaPill}>{notif.meta.product}</span>}
-                      {notif.meta.matchScore && <span className={styles.metaPill}>Match: {notif.meta.matchScore}%</span>}
-                      {notif.meta.quantity  && <span className={styles.metaPill}>{notif.meta.quantity} units</span>}
-                    </div>
-                  )}
-
-                  {/* Actions */}
+                  {/* Actions row */}
                   <div className={styles.notifActions}>
                     {notif.actionLabel && notif.actionPath && (
                       <button
-                        id={`action-${notif.id}`}
                         className={styles.actionBtn}
                         onClick={() => handleAction(notif)}
-                        aria-label={`${notif.actionLabel} — ${notif.title}`}
+                        type="button"
+                        id={`action-${notif.id}`}
                       >
-                        {notif.actionLabel} →
+                        {notif.actionLabel} &rarr;
                       </button>
                     )}
 
                     {notif.read ? (
                       <button
-                        className={styles.readToggleBtn}
+                        className={styles.toggleReadBtn}
                         onClick={() => markUnread(notif.id)}
-                        aria-label="Mark as unread"
+                        type="button"
                         id={`unread-${notif.id}`}
                       >
                         Mark as unread
                       </button>
                     ) : (
                       <button
-                        className={styles.readToggleBtn}
+                        className={styles.toggleReadBtn}
                         onClick={() => markRead(notif.id)}
-                        aria-label="Mark as read"
+                        type="button"
                         id={`read-${notif.id}`}
                       >
                         Mark as read
@@ -275,15 +308,19 @@ export default function NotificationsPage() {
     </div>
   );
 
-  // ── Layout: sellers get DashboardLayout, buyers get plain wrapper ──
-  if (user?.role === 'seller') {
+  // ── Layout: sellers get DashboardLayout, buyers get PublicNavbar + Footer ──
+  if (isSeller) {
     return <DashboardLayout>{content}</DashboardLayout>;
   }
 
-  // Buyer: simple page with public navbar already mounted by router
+  // Buyer: standard container with PublicNavbar and Footer
   return (
-    <div style={{ background: 'var(--color-gray-50)', minHeight: '100vh', paddingTop: 80 }}>
-      {content}
+    <div style={{ background: 'var(--color-gray-50)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <PublicNavbar />
+      <main style={{ maxWidth: 1100, width: '100%', margin: '0 auto', padding: '2rem 1.5rem', flex: 1 }}>
+        {content}
+      </main>
+      <Footer />
     </div>
   );
 }

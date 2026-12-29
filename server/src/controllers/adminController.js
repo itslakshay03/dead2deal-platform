@@ -1,0 +1,657 @@
+import { db } from '../config/db.js';
+import userRepository from '../repositories/userRepository.js';
+import inventoryRepository from '../repositories/inventoryRepository.js';
+import rfqRepository from '../repositories/rfqRepository.js';
+import offerRepository from '../repositories/offerRepository.js';
+import orderRepository from '../repositories/orderRepository.js';
+import notificationRepository from '../repositories/notificationRepository.js';
+import auditLogRepository from '../repositories/auditLogRepository.js';
+
+function sanitizeUser(user) {
+  if (!user) return null;
+  const { password, passwordHash, ...safe } = user;
+  return safe;
+}
+
+function parsePagination(query) {
+  const page = Math.max(1, parseInt(query.page, 10) || 1);
+  const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+}
+
+export const adminController = {
+  // ── 1. Dashboard ──────────────────────────────────────────────────
+  async getDashboard(req, res, next) {
+    try {
+      const [
+        totalUsers,
+        totalBuyers,
+        totalSellers,
+        activeSellers,
+        activeInventory,
+        totalRFQs,
+        totalOffers,
+        totalOrders,
+      ] = await Promise.all([
+        db.user.count(),
+        db.user.count({ where: { role: 'BUYER' } }),
+        db.user.count({ where: { role: 'SELLER' } }),
+        db.user.count({ where: { role: 'SELLER', status: 'ACTIVE' } }),
+        db.inventoryItem.count({ where: { status: 'ACTIVE' } }),
+        db.rfq.count(),
+        db.offer.count(),
+        db.order.count(),
+      ]);
+
+      // Calculate order statuses and transaction value
+      let ordersList = [];
+      try {
+        ordersList = await db.order.findMany({ take: 200 });
+      } catch {
+        ordersList = [];
+      }
+
+      let activeOrders = 0;
+      let completedOrders = 0;
+      let transactionValue = 0;
+
+      for (const ord of ordersList) {
+        if (ord.status === 'PROCESSING' || ord.status === 'IN_TRANSIT') {
+          activeOrders++;
+        } else if (ord.status === 'COMPLETED' || ord.status === 'DELIVERED') {
+          completedOrders++;
+        }
+        transactionValue += Number(ord.totalAmount) || 0;
+      }
+
+      // Open RFQs & Active Negotiations
+      let openRFQs = 0;
+      try {
+        const rfqs = await db.rfq.findMany({ take: 100 });
+        openRFQs = rfqs.filter((r) => ['SUBMITTED', 'UNDER_REVIEW', 'NEGOTIATING'].includes(r.status)).length;
+      } catch {
+        openRFQs = 0;
+      }
+
+      let activeNegotiations = 0;
+      try {
+        const offers = await db.offer.findMany({ take: 100 });
+        activeNegotiations = offers.filter((o) => ['SUBMITTED', 'COUNTER_OFFER'].includes(o.status)).length;
+      } catch {
+        activeNegotiations = 0;
+      }
+
+      // Recent data
+      const [recentUsersRaw, recentRFQs, recentOrders, recentAuditLogs] = await Promise.all([
+        db.user.findMany({ skip: 0, take: 5, include: { company: true } }).catch(() => []),
+        db.rfq.findMany({ skip: 0, take: 5 }).catch(() => []),
+        db.order.findMany({ skip: 0, take: 5 }).catch(() => []),
+        auditLogRepository.findMany({ skip: 0, limit: 5 }).then((r) => r.items).catch(() => []),
+      ]);
+
+      const recentUsers = (recentUsersRaw || []).map(sanitizeUser);
+
+      return res.status(200).json({
+        success: true,
+        metrics: {
+          totalUsers,
+          totalBuyers,
+          totalSellers,
+          activeSellers,
+          activeInventory,
+          totalRFQs,
+          openRFQs,
+          totalOffers,
+          activeNegotiations,
+          totalOrders,
+          activeOrders,
+          completedOrders,
+          transactionValue: Math.round(transactionValue * 100) / 100,
+        },
+        recentUsers,
+        recentRFQs: recentRFQs || [],
+        recentOrders: recentOrders || [],
+        recentAuditLogs: recentAuditLogs || [],
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 2. Users Management ───────────────────────────────────────────
+  async getUsers(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { role, status, search } = req.query;
+
+      const { items, total } = await userRepository.findUsersAdmin({
+        role: role || undefined,
+        status: status || undefined,
+        search: search || undefined,
+        skip,
+        limit,
+      });
+
+      return res.status(200).json({
+        success: true,
+        items,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getUser(req, res, next) {
+    try {
+      const { id } = req.params;
+      const user = await userRepository.findUserByIdAdmin(id);
+      if (!user) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+      return res.status(200).json({ success: true, user });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateUserStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (!status || !['ACTIVE', 'SUSPENDED'].includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Status must be ACTIVE or SUSPENDED',
+        });
+      }
+
+      const existing = await userRepository.findById(id);
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+
+      const updated = await userRepository.updateStatus(id, status);
+
+      // Record audit log
+      const action = status === 'SUSPENDED' ? 'USER_SUSPENDED' : 'USER_REACTIVATED';
+      await auditLogRepository.create({
+        adminUserId: req.user.id,
+        action,
+        entityType: 'USER',
+        entityId: id,
+        metadata: {
+          previousStatus: existing.status,
+          newStatus: status,
+          targetUserEmail: existing.email,
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `User status updated to ${status}`,
+        user: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 3. Buyer Management ───────────────────────────────────────────
+  async getBuyers(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { search, status } = req.query;
+
+      const { items, total } = await userRepository.findUsersAdmin({
+        role: 'BUYER',
+        status: status || undefined,
+        search: search || undefined,
+        skip,
+        limit,
+      });
+
+      // Enhance items with activity counts
+      const enriched = await Promise.all(
+        items.map(async (buyer) => {
+          const [rfqCount, orderCount] = await Promise.all([
+            db.rfq.count({ where: { buyerId: buyer.id } }).catch(() => 0),
+            db.order.count({ where: { buyerId: buyer.id } }).catch(() => 0),
+          ]);
+          return {
+            ...buyer,
+            rfqCount,
+            orderCount,
+          };
+        })
+      );
+
+      return res.status(200).json({
+        success: true,
+        items: enriched,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 4. Seller Management ──────────────────────────────────────────
+  async getSellers(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { search, status } = req.query;
+
+      const { items, total } = await userRepository.findUsersAdmin({
+        role: 'SELLER',
+        status: status || undefined,
+        search: search || undefined,
+        skip,
+        limit,
+      });
+
+      // Enrich with inventory & activity metrics
+      const enriched = await Promise.all(
+        items.map(async (seller) => {
+          const [inventoryCount, rfqCount, orderCount] = await Promise.all([
+            db.inventoryItem.count({ where: { sellerId: seller.id } }).catch(() => 0),
+            db.rfq.count({ where: { sellerId: seller.id } }).catch(() => 0),
+            db.order.count({ where: { sellerId: seller.id } }).catch(() => 0),
+          ]);
+          return {
+            ...seller,
+            inventoryCount,
+            rfqCount,
+            orderCount,
+          };
+        })
+      );
+
+      return res.status(200).json({
+        success: true,
+        items: enriched,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getSeller(req, res, next) {
+    try {
+      const { id } = req.params;
+      const seller = await userRepository.findUserByIdAdmin(id);
+      if (!seller || seller.role !== 'SELLER') {
+        return res.status(404).json({ success: false, message: 'Seller not found' });
+      }
+      return res.status(200).json({ success: true, seller });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateSellerStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      if (!status || !['ACTIVE', 'SUSPENDED'].includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Status must be ACTIVE or SUSPENDED',
+        });
+      }
+
+      const existing = await userRepository.findById(id);
+      if (!existing || existing.role !== 'SELLER') {
+        return res.status(404).json({ success: false, message: 'Seller not found' });
+      }
+
+      const updated = await userRepository.updateStatus(id, status);
+
+      const action = status === 'SUSPENDED' ? 'SELLER_SUSPENDED' : 'SELLER_REACTIVATED';
+      await auditLogRepository.create({
+        adminUserId: req.user.id,
+        action,
+        entityType: 'SELLER',
+        entityId: id,
+        metadata: {
+          previousStatus: existing.status,
+          newStatus: status,
+          sellerEmail: existing.email,
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `Seller status updated to ${status}`,
+        seller: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 5. Inventory Moderation ───────────────────────────────────────
+  async getInventory(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { search, category, condition, status, sellerId } = req.query;
+
+      const { items, total } = await inventoryRepository.findSellerInventory({
+        sellerId: sellerId || undefined,
+        status: status || undefined,
+        category: category || undefined,
+        condition: condition || undefined,
+        search: search || undefined,
+        skip,
+        limit,
+      });
+
+      return res.status(200).json({
+        success: true,
+        items,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getInventoryItem(req, res, next) {
+    try {
+      const { id } = req.params;
+      const item = await inventoryRepository.findById(id, { includeSeller: true });
+      if (!item) {
+        return res.status(404).json({ success: false, message: 'Inventory item not found' });
+      }
+      if (item.seller) {
+        item.seller = sanitizeUser(item.seller);
+      }
+      return res.status(200).json({ success: true, item });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateInventoryStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      const validStatuses = ['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD'];
+      if (!status || !validStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: `Status must be one of: ${validStatuses.join(', ')}`,
+        });
+      }
+
+      const existing = await inventoryRepository.findById(id, { includeSeller: false });
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'Inventory item not found' });
+      }
+
+      const updated = await inventoryRepository.updateStatus(id, status);
+
+      let action = 'INVENTORY_STATUS_CHANGED';
+      if (status === 'ACTIVE' && existing.status !== 'ACTIVE') {
+        action = 'LISTING_PUBLISHED';
+      } else if (status === 'DRAFT' && existing.status === 'ACTIVE') {
+        action = 'LISTING_UNPUBLISHED';
+      }
+
+      await auditLogRepository.create({
+        adminUserId: req.user.id,
+        action,
+        entityType: 'INVENTORY_ITEM',
+        entityId: id,
+        metadata: {
+          previousStatus: existing.status,
+          newStatus: status,
+          title: existing.title || existing.productName,
+          sellerId: existing.sellerId,
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: `Inventory status updated to ${status}`,
+        item: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 6. RFQ Operations ─────────────────────────────────────────────
+  async getRFQs(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { buyerId, sellerId, status, search } = req.query;
+
+      const { rfqs, total } = await rfqRepository.findMany({
+        buyerId: buyerId || undefined,
+        sellerId: sellerId || undefined,
+        status: status || undefined,
+        skip,
+        limit,
+      });
+
+      return res.status(200).json({
+        success: true,
+        items: rfqs,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getRFQ(req, res, next) {
+    try {
+      const { id } = req.params;
+      const rfq = await rfqRepository.findById(id, { includeRelations: true });
+      if (!rfq) {
+        return res.status(404).json({ success: false, message: 'RFQ not found' });
+      }
+
+      if (rfq.buyer) rfq.buyer = sanitizeUser(rfq.buyer);
+      if (rfq.seller) rfq.seller = sanitizeUser(rfq.seller);
+
+      return res.status(200).json({ success: true, rfq });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 7. Offer Operations ───────────────────────────────────────────
+  async getOffers(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { rfqId, senderId, status } = req.query;
+
+      const { offers, total } = await offerRepository.findMany({
+        rfqId: rfqId || undefined,
+        senderId: senderId || undefined,
+        status: status || undefined,
+        skip,
+        limit,
+      });
+
+      return res.status(200).json({
+        success: true,
+        items: offers,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getOffer(req, res, next) {
+    try {
+      const { id } = req.params;
+      const offer = await offerRepository.findById(id, { includeRelations: true });
+      if (!offer) {
+        return res.status(404).json({ success: false, message: 'Offer not found' });
+      }
+      if (offer.sender) offer.sender = sanitizeUser(offer.sender);
+      return res.status(200).json({ success: true, offer });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 8. Order Operations ───────────────────────────────────────────
+  async getOrders(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { buyerId, sellerId, status } = req.query;
+
+      const { orders, total } = await orderRepository.findMany({
+        buyerId: buyerId || undefined,
+        sellerId: sellerId || undefined,
+        status: status || undefined,
+        skip,
+        limit,
+      });
+
+      return res.status(200).json({
+        success: true,
+        items: orders,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getOrder(req, res, next) {
+    try {
+      const { id } = req.params;
+      const order = await orderRepository.findById(id, { includeRelations: true });
+      if (!order) {
+        return res.status(404).json({ success: false, message: 'Order not found' });
+      }
+      if (order.buyer) order.buyer = sanitizeUser(order.buyer);
+      if (order.seller) order.seller = sanitizeUser(order.seller);
+      return res.status(200).json({ success: true, order });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateOrderStatus(req, res, next) {
+    try {
+      const { id } = req.params;
+      const { status, escrowStatus, fulfillmentStatus, trackingNumber, carrier } = req.body;
+
+      const existing = await orderRepository.findById(id, { includeRelations: false });
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'Order not found' });
+      }
+
+      const updatePayload = {};
+      if (status) updatePayload.status = status;
+      if (escrowStatus) updatePayload.escrowStatus = escrowStatus;
+      if (fulfillmentStatus) updatePayload.fulfillmentStatus = fulfillmentStatus;
+      if (trackingNumber !== undefined) updatePayload.trackingNumber = trackingNumber;
+      if (carrier !== undefined) updatePayload.carrier = carrier;
+
+      const updated = await orderRepository.updateStatus(id, updatePayload);
+
+      await auditLogRepository.create({
+        adminUserId: req.user.id,
+        action: 'ORDER_STATUS_CHANGED',
+        entityType: 'ORDER',
+        entityId: id,
+        metadata: {
+          previousStatus: existing.status,
+          newStatus: status || existing.status,
+          escrowStatus: escrowStatus || existing.escrowStatus,
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        message: 'Order updated successfully',
+        order: updated,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 9. Notifications ──────────────────────────────────────────────
+  async getNotifications(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { items, total } = await notificationRepository.findManyAdmin({ skip, limit });
+
+      return res.status(200).json({
+        success: true,
+        items,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── 10. Audit Logs ────────────────────────────────────────────────
+  async getAuditLogs(req, res, next) {
+    try {
+      const { page, limit, skip } = parsePagination(req.query);
+      const { action, entityType, adminUserId, entityId } = req.query;
+
+      const { items, total } = await auditLogRepository.findMany({
+        action: action || undefined,
+        entityType: entityType || undefined,
+        adminUserId: adminUserId || undefined,
+        entityId: entityId || undefined,
+        skip,
+        limit,
+      });
+
+      return res.status(200).json({
+        success: true,
+        items,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+};
+
+export default adminController;

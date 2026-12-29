@@ -31,7 +31,8 @@ export default function LoginPage() {
   // If already authenticated, redirect immediately
   React.useEffect(() => {
     if (isAuthenticated) {
-      navigate(from || (role === 'seller' ? '/dashboard' : '/marketplace'), { replace: true });
+      const defaultDest = role === 'admin' ? '/admin' : (role === 'seller' ? '/dashboard' : '/marketplace');
+      navigate(from || defaultDest, { replace: true });
     }
   }, [isAuthenticated, role, navigate, from]);
 
@@ -52,7 +53,8 @@ export default function LoginPage() {
     }
 
     // Redirect based on role
-    const dest = from || (result.user.role === 'seller' ? '/dashboard' : '/marketplace');
+    const defaultDest = result.user.role === 'admin' ? '/admin' : (result.user.role === 'seller' ? '/dashboard' : '/marketplace');
+    const dest = from || defaultDest;
     navigate(dest, { replace: true });
   };
 

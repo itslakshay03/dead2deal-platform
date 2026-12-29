@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ZoomIn, PlayCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ZoomIn, PlayCircle, ChevronLeft, ChevronRight, Heart } from 'lucide-react';
 import styles from './ImageGallery.module.css';
 
 /**
@@ -8,19 +8,25 @@ import styles from './ImageGallery.module.css';
  * Duplicates thumbnails when fewer than 4 images exist, which is
  * realistic behaviour for a prototype / MVP marketplace.
  */
-export default function ImageGallery({ images = [], hasVideo = false, productTitle = '' }) {
+export default function ImageGallery({
+  images = [],
+  hasVideo = false,
+  productTitle = '',
+  condition = '',
+  wishlisted = false,
+  onWishlistToggle,
+}) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [zoomed, setZoomed] = useState(false);
 
-  // Always show at least 4 thumbs (repeat source images cyclically)
-  const thumbCount = Math.max(4, images.length);
-  const thumbImages = Array.from({ length: thumbCount }, (_, i) => images[i % images.length]);
+  useEffect(() => {
+    setActiveIdx(0);
+    setZoomed(false);
+  }, [productTitle]);
 
-  // Add a "video" thumb at position 3 if hasVideo
-  const thumbItems = thumbImages.map((src, i) => ({
-    src,
-    isVideo: hasVideo && i === 3,
-  }));
+  const safeImages = images.length ? images : ['https://images.unsplash.com/photo-1553413077-190dd305871c?w=800&q=60'];
+  const thumbItems = safeImages.map((src) => ({ src, isVideo: false }));
+  if (hasVideo) thumbItems.push({ src: safeImages[0], isVideo: true });
 
   const handlePrev = () => setActiveIdx(i => (i === 0 ? thumbItems.length - 1 : i - 1));
   const handleNext = () => setActiveIdx(i => (i === thumbItems.length - 1 ? 0 : i + 1));
@@ -40,6 +46,18 @@ export default function ImageGallery({ images = [], hasVideo = false, productTit
               e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=800&q=60';
             }}
           />
+          {condition && <span className={styles.conditionBadge}>{condition}</span>}
+          {onWishlistToggle && (
+            <button
+              className={`${styles.wishlistBtn} ${wishlisted ? styles.wishlistActive : ''}`}
+              onClick={onWishlistToggle}
+              aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+              aria-pressed={wishlisted}
+              type="button"
+            >
+              <Heart size={19} fill={wishlisted ? 'currentColor' : 'none'} />
+            </button>
+          )}
           {/* Navigation arrows */}
           <button
             className={`${styles.navBtn} ${styles.navBtnLeft}`}

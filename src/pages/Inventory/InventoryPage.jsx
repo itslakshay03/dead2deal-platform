@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import { Plus, Search, Package } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import {
-  loadInventory, saveInventory, deleteInventoryItem,
+  loadInventory, saveInventory, deleteInventoryItem, updateInventoryItem,
   INVENTORY_STATUS, INVENTORY_CATEGORIES,
 } from '../../data/inventory';
+import { loadOffers } from '../../data/offers';
 import styles from './Inventory.module.css';
 
 /* ── Helpers ── */
@@ -110,7 +111,7 @@ export default function InventoryPage() {
     // Sort
     switch (sortBy) {
       case 'Oldest':         items.sort((a,b) => (a.ageInDays||0) - (b.ageInDays||0)); break;
-      case 'Newest':         items.sort((a,b) => (b.ageInDays||0) - (a.ageInDays||0) ? -1 : 1); break;
+      case 'Newest':         items.sort((a,b) => new Date(b.listedOn||0) - new Date(a.listedOn||0)); break;
       case 'Highest Value':  items.sort((a,b) => totalValue(b) - totalValue(a)); break;
       case 'Lowest Value':   items.sort((a,b) => totalValue(a) - totalValue(b)); break;
       case 'Highest Qty':    items.sort((a,b) => (b.quantity||0) - (a.quantity||0)); break;
@@ -120,6 +121,21 @@ export default function InventoryPage() {
 
     return items;
   }, [inventory, search, statusFilter, condFilter, catFilter, ageFilter, sortBy]);
+
+  const offers = useMemo(() => loadOffers(), []);
+
+  const getOffersCount = (item) => {
+    return offers.filter(o =>
+      o.productId === item.productId ||
+      o.productId === item.id ||
+      (o.productTitle && item.title && o.productTitle.toLowerCase() === item.title.toLowerCase())
+    ).length;
+  };
+
+  const handleStatusChange = (id, newStatus) => {
+    const updated = updateInventoryItem(id, { status: newStatus });
+    setInventory(updated);
+  };
 
   const handleDelete = (id) => {
     if (!confirm('Archive this inventory item?')) return;
@@ -267,9 +283,17 @@ export default function InventoryPage() {
                       </span>
                     </td>
                     <td>
-                      <span className={`${styles.statusBadge} ${statusClass[item.status] || ''}`}>
-                        {item.status}
-                      </span>
+                      <select
+                        className={styles.statusSelect}
+                        value={item.status}
+                        onChange={(e) => handleStatusChange(item.id, e.target.value)}
+                        title="Click to change status"
+                      >
+                        <option value={INVENTORY_STATUS.ACTIVE}>{INVENTORY_STATUS.ACTIVE}</option>
+                        <option value={INVENTORY_STATUS.AT_RISK}>{INVENTORY_STATUS.AT_RISK}</option>
+                        <option value={INVENTORY_STATUS.DRAFT}>{INVENTORY_STATUS.DRAFT}</option>
+                        <option value={INVENTORY_STATUS.SOLD}>{INVENTORY_STATUS.SOLD}</option>
+                      </select>
                     </td>
                     <td>
                       <span className={recoveryClass[item.recoveryOpportunity] || ''}>
@@ -283,10 +307,26 @@ export default function InventoryPage() {
                             {actionLabel(item)}
                           </Link>
                         ) : (
-                          <button className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}
-                            onClick={() => alert('View will open when product is published.')}>
+                          <Link to={`/inventory/edit/${item.id}`} className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}>
                             {actionLabel(item)}
-                          </button>
+                          </Link>
+                        )}
+                        <Link
+                          to={`/inventory/edit/${item.id}`}
+                          className={styles.actionBtn}
+                          id={`edit-inv-${item.id}`}
+                          title="Edit inventory listing"
+                        >
+                          Edit
+                        </Link>
+                        {getOffersCount(item) > 0 && (
+                          <Link
+                            to="/offers"
+                            className={`${styles.actionBtn} ${styles.actionBtnOffers}`}
+                            title="View incoming RFQs & Offers"
+                          >
+                            Offers ({getOffersCount(item)})
+                          </Link>
                         )}
                         <button
                           className={`${styles.actionBtn} ${styles.actionBtnDelete}`}

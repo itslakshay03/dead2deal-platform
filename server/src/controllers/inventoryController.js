@@ -1,0 +1,192 @@
+import { inventoryRepository } from '../repositories/inventoryRepository.js';
+import { inventorySchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
+
+function normalizeInventoryMoney(item) {
+  if (!item) return item;
+  return {
+    ...item,
+    unitPrice: Number(item.unitPrice),
+    originalPrice: item.originalPrice == null ? null : Number(item.originalPrice),
+    listingPrice: item.listingPrice == null ? null : Number(item.listingPrice),
+    minPrice: item.minPrice == null ? null : Number(item.minPrice),
+  };
+}
+
+export async function getSellerInventory(req, res, next) {
+  try {
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
+    const skip = (page - 1) * limit;
+
+    // Strict ownership: sellers only see their own inventory
+    const sellerId = req.user.role === 'ADMIN' && req.query.sellerId ? req.query.sellerId : req.user.id;
+
+    const { items, total } = await inventoryRepository.findSellerInventory({
+      sellerId,
+      status: req.query.status,
+      category: req.query.category,
+      condition: req.query.condition,
+      search: req.query.search,
+      skip,
+      limit,
+    });
+
+    const totalPages = Math.ceil(total / limit) || 1;
+
+    res.status(200).json({
+      success: true,
+      items: items.map(normalizeInventoryMoney),
+      total,
+      page,
+      limit,
+      totalPages,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getInventoryItemById(req, res, next) {
+  try {
+    const { id } = req.params;
+    const item = await inventoryRepository.findById(id, { includeSeller: true });
+
+    if (!item) {
+      return res.status(404).json({
+        success: false,
+        message: 'Inventory item not found.',
+      });
+    }
+
+    // Ownership check: seller can only view their own inventory (unless ADMIN)
+    if (req.user.role !== 'ADMIN' && item.sellerId !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. You do not have permission to view another seller’s private inventory.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      item: normalizeInventoryMoney(item),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createInventoryItem(req, res, next) {
+  try {
+    const validatedData = inventorySchema.parse(req.body);
+
+    const newItem = await inventoryRepository.create({
+      ...validatedData,
+      sellerId: req.user.id,
+      companyId: req.user.companyId || null,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Inventory item created successfully.',
+      item: normalizeInventoryMoney(newItem),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateInventoryItem(req, res, next) {
+  try {
+    const { id } = req.params;
+    const existing = await inventoryRepository.findById(id, { includeSeller: false });
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Inventory item not found.',
+      });
+    }
+
+    // Strict ownership verification
+    if (existing.sellerId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. You cannot modify an inventory item belonging to another seller.',
+      });
+    }
+
+    const validatedData = inventorySchema.partial().parse(req.body);
+
+    const updated = await inventoryRepository.update(id, validatedData);
+
+    res.status(200).json({
+      success: true,
+      message: 'Inventory item updated successfully.',
+      item: normalizeInventoryMoney(updated),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateInventoryStatus(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { status } = inventoryStatusSchema.parse(req.body);
+
+    const existing = await inventoryRepository.findById(id, { includeSeller: false });
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Inventory item not found.',
+      });
+    }
+
+    if (existing.sellerId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. You cannot modify an inventory item belonging to another seller.',
+      });
+    }
+
+    const updated = await inventoryRepository.updateStatus(id, status);
+
+    res.status(200).json({
+      success: true,
+      message: `Inventory status updated to ${status}.`,
+      item: normalizeInventoryMoney(updated),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteInventoryItem(req, res, next) {
+  try {
+    const { id } = req.params;
+    const existing = await inventoryRepository.findById(id, { includeSeller: false });
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: 'Inventory item not found.',
+      });
+    }
+
+    if (existing.sellerId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. You cannot delete an inventory item belonging to another seller.',
+      });
+    }
+
+    await inventoryRepository.delete(id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Inventory item deleted successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}

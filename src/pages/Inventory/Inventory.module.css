@@ -320,6 +320,37 @@
 
 .actionBtnDelete:hover { border-color: #fca5a5; color: #b91c1c; }
 
+.actionBtnOffers {
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  background: #eff6ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.actionBtnOffers:hover {
+  background: #dbeafe;
+  border-color: #2563eb;
+}
+
+.statusSelect {
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  border: 1.5px solid var(--color-gray-300);
+  background-color: var(--color-white);
+  color: var(--color-gray-800);
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--transition-fast);
+}
+
+.statusSelect:focus {
+  border-color: var(--color-emerald-500);
+}
+
 /* ── Empty state ── */
 .emptyState {
   padding: var(--space-16) var(--space-8);

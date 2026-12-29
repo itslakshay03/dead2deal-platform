@@ -1,0 +1,193 @@
+import { db } from '../config/db.js';
+
+export const offerRepository = {
+  async findMany({ rfqId, senderId, status, skip = 0, limit = 20 } = {}) {
+    const where = {
+      ...(rfqId ? { rfqId } : {}),
+      ...(senderId ? { senderId } : {}),
+      ...(status ? { status } : {}),
+    };
+
+    const [offers, total] = await Promise.all([
+      db.offer.findMany({
+        where,
+        skip,
+        take: limit,
+      }),
+      db.offer.count({ where }),
+    ]);
+
+    return { offers, total };
+  },
+
+  async findById(id, { includeRelations = true } = {}) {
+    return await db.offer.findUnique({
+      where: { id },
+      include: includeRelations
+        ? {
+            rfq: true,
+            sender: true,
+          }
+        : undefined,
+    });
+  },
+
+  async create(data) {
+    return await db.offer.create({
+      data: {
+        rfqId: data.rfqId,
+        senderId: data.senderId,
+        amount: Number(data.amount),
+        quantity: Number(data.quantity),
+        message: data.message || '',
+        status: data.status || 'SUBMITTED',
+        actor: data.actor || 'seller',
+      },
+    });
+  },
+
+  async counterOffer(id, { price, quantity, message, actor, senderId, history }) {
+    return await db.offer.update({
+      where: { id },
+      data: {
+        amount: Number(price),
+        quantity: quantity !== undefined ? Number(quantity) : undefined,
+        status: 'COUNTER_OFFER',
+        senderId,
+        actor,
+        history,
+      },
+    });
+  },
+
+  /**
+   * Transactional offer acceptance:
+   * 1. Updates offer status to ACCEPTED
+   * 2. Updates RFQ status to ACCEPTED
+   * 3. Creates Order linked to offerId (idempotent / prevents duplicates)
+   * 4. Deducts inventory quantity
+   * 5. Sends notifications to buyer and seller
+   */
+  async acceptOfferWithOrderTransaction({ offerId, userId, role }) {
+    return await db.$transaction(async (tx) => {
+      const offer = await tx.offer.findUnique({
+        where: { id: offerId },
+        include: { rfq: true },
+      });
+
+      if (!offer) {
+        const err = new Error('Offer not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const rfq = offer.rfq;
+      const isParty =
+        role === 'ADMIN' ||
+        (rfq && (rfq.buyerId === userId || rfq.sellerId === userId));
+
+      if (!isParty) {
+        const err = new Error('Forbidden. You are not a party to this offer.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      // Check for existing order to avoid duplicates
+      let existingOrder = await tx.order.findUnique({
+        where: { offerId: offer.id },
+      });
+
+      if (offer.status === 'ACCEPTED' && existingOrder) {
+        return { offer, order: existingOrder, alreadyProcessed: true };
+      }
+
+      // Update offer
+      const updatedOffer = await tx.offer.update({
+        where: { id: offer.id },
+        data: { status: 'ACCEPTED' },
+      });
+
+      // Update RFQ
+      if (rfq) {
+        await tx.rfq.update({
+          where: { id: rfq.id },
+          data: { status: 'ACCEPTED' },
+        });
+      }
+
+      // Create Order if not already created
+      if (!existingOrder) {
+        const buyerId = rfq ? rfq.buyerId : userId;
+        const sellerId = rfq ? rfq.sellerId : userId;
+        const inventoryItemId = rfq ? rfq.inventoryItemId : null;
+
+        existingOrder = await tx.order.create({
+          data: {
+            buyerId,
+            sellerId,
+            inventoryItemId,
+            quantity: offer.quantity,
+            totalAmount: offer.amount * offer.quantity,
+            status: 'PROCESSING',
+            escrowStatus: 'ESCROW_SECURED',
+            shippingAddress: '',
+            offerId: offer.id,
+          },
+        });
+
+        // Decrement inventory stock
+        if (inventoryItemId) {
+          const item = await tx.inventoryItem.findUnique({ where: { id: inventoryItemId } });
+          if (item) {
+            const newQty = Math.max(0, item.quantity - offer.quantity);
+            await tx.inventoryItem.update({
+              where: { id: inventoryItemId },
+              data: {
+                quantity: newQty,
+                status: newQty === 0 ? 'SOLD' : item.status,
+              },
+            });
+          }
+        }
+
+        // Notify parties
+        if (rfq) {
+          await tx.notification.create({
+            data: {
+              userId: rfq.buyerId,
+              type: 'OFFER_ACCEPTED',
+              title: 'Deal Accepted!',
+              message: `Offer on RFQ #${rfq.id.slice(0, 8)} has been accepted. Order #${existingOrder.id.slice(0, 8)} generated.`,
+            },
+          });
+
+          await tx.notification.create({
+            data: {
+              userId: rfq.sellerId,
+              type: 'DEAL_ACCEPTED',
+              title: 'Deal Confirmed!',
+              message: `Deal confirmed for ₹${offer.amount}/unit. Order #${existingOrder.id.slice(0, 8)} ready for processing.`,
+            },
+          });
+        }
+      }
+
+      return { offer: updatedOffer, order: existingOrder, alreadyProcessed: false };
+    });
+  },
+
+  async updateStatus(id, status) {
+    return await db.offer.update({
+      where: { id },
+      data: { status },
+    });
+  },
+
+  async delete(id) {
+    return await db.offer.delete({
+      where: { id },
+    });
+  },
+};
+
+export default offerRepository;

@@ -1,0 +1,25 @@
+import { Router } from 'express';
+import {
+  getSellerInventory,
+  getInventoryItemById,
+  createInventoryItem,
+  updateInventoryItem,
+  updateInventoryStatus,
+  deleteInventoryItem,
+} from '../controllers/inventoryController.js';
+import { requireAuth, requireRole } from '../middleware/authMiddleware.js';
+
+const router = Router();
+
+// Seller inventory management requires authenticated SELLER or ADMIN
+router.use(requireAuth);
+router.use(requireRole('SELLER', 'ADMIN'));
+
+router.get('/', getSellerInventory);
+router.get('/:id', getInventoryItemById);
+router.post('/', createInventoryItem);
+router.put('/:id', updateInventoryItem);
+router.patch('/:id/status', updateInventoryStatus);
+router.delete('/:id', deleteInventoryItem);
+
+export default router;

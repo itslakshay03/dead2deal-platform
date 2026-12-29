@@ -1,868 +1,342 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ChevronRight, ShieldCheck, MapPin, Package, Calendar, Tag,
-  FileText, Camera, Video, Receipt, FolderOpen,
-  TrendingUp, TrendingDown, Minus, BarChart2,
-  Bookmark, BookmarkCheck, Share2, CheckCircle,
-  AlertCircle, Copy, ExternalLink, ArrowLeft,
-  Users, Layers, DollarSign, Activity,
+  BadgeCheck, Box, Check, ChevronRight, CircleCheck,
+  FileCheck2, FileText, LogIn, MapPin,
+  Minus, Package, Plus, ShieldCheck, ShoppingCart, Star, Tag, UserRound,
+  X, Zap,
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import ImageGallery from '../../components/ui/ImageGallery';
-import ConditionBadge from '../../components/ui/ConditionBadge';
-import ProductCard from '../../components/ui/ProductCard';
 import RFQModal from '../../components/ui/RFQModal';
 import OfferModal from '../../components/ui/OfferModal';
-import { getProductById, products, sortProducts } from '../../data/products';
-import { getSellerById, formatMemberSince } from '../../data/sellers';
+import { getProductById } from '../../data/products';
+import { getSellerById } from '../../data/sellers';
+import { useAuth } from '../../context/AuthContext';
+import { useCommerce } from '../../context/CommerceContext';
 import styles from './ProductDetailPage.module.css';
 
-/* ── Helpers ──────────────────────────────────────────────── */
-const formatINR = (n) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+const formatINR = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
 
-const formatDate = (dateStr) => {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-};
+const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', {
+  day: 'numeric', month: 'short', year: 'numeric',
+});
 
-// Derive demand level display from marketIntelligence
-const demandMeta = {
-  'Very High': { label: 'Very High', color: 'var(--color-emerald-600)', bg: 'var(--color-emerald-50)', icon: 'up', bars: 4 },
-  'High':      { label: 'High',      color: '#059669',                  bg: '#ecfdf5',               icon: 'up', bars: 3 },
-  'Moderate':  { label: 'Moderate',  color: '#d97706',                  bg: '#fffbeb',               icon: 'mid', bars: 2 },
-  'Low':       { label: 'Low',       color: '#dc2626',                  bg: '#fef2f2',               icon: 'down', bars: 1 },
-};
+const TABS = [
+  ['specifications', 'Specifications'],
+  ['media', 'Photos & Videos'],
+  ['seller', 'Seller Information'],
+  ['shipping', 'Shipping & Delivery'],
+  ['reviews', 'Reviews'],
+];
 
-// Derive dead stock risk from demand
-const getRiskLevel = (demand) => {
-  const map = { 'Very High': 'Low', 'High': 'Low', 'Moderate': 'Medium', 'Low': 'High' };
-  return map[demand] || 'Medium';
-};
-
-const riskColor = { Low: 'var(--color-emerald-600)', Medium: '#d97706', High: '#dc2626' };
-const riskBg   = { Low: '#ecfdf5', Medium: '#fffbeb', High: '#fef2f2' };
-
-// Derive recovery opportunity from demand
-const getRecoveryOpp = (demand) => {
-  const map = { 'Very High': 'Excellent', 'High': 'Good', 'Moderate': 'Fair', 'Low': 'Limited' };
-  return map[demand] || 'Fair';
-};
-
-const recoveryColor = { Excellent: 'var(--color-emerald-600)', Good: '#059669', Fair: '#d97706', Limited: '#dc2626' };
-
-// Demand trend label — derive from listing freshness
-const getDemandTrend = (listedOn, demand) => {
-  const daysAgo = Math.floor((Date.now() - new Date(listedOn)) / 86400000);
-  if (demand === 'Very High' || demand === 'High') return daysAgo < 30 ? 'Increasing' : 'Stable';
-  return daysAgo < 30 ? 'Stable' : 'Declining';
-};
-
-/* ── Sub-components ───────────────────────────────────────── */
-
-// Demand bar indicator
-function DemandBars({ bars }) {
-  return (
-    <span className={styles.demandBars}>
-      {[1,2,3,4].map(i => (
-        <span key={i} className={`${styles.bar} ${i <= bars ? styles.barFilled : styles.barEmpty}`} />
-      ))}
-    </span>
-  );
-}
-
-// Trend icon
-function TrendIcon({ trend }) {
-  if (trend === 'Increasing') return <TrendingUp size={14} style={{ color: 'var(--color-emerald-600)' }} />;
-  if (trend === 'Declining') return <TrendingDown size={14} style={{ color: '#dc2626' }} />;
-  return <Minus size={14} style={{ color: '#d97706' }} />;
-}
-
-// Star rating display
-function StarRating({ value }) {
-  return (
-    <span className={styles.stars} aria-label={`Rating: ${value} out of 5`}>
-      {[1,2,3,4,5].map(i => (
-        <span key={i} className={i <= Math.round(value) ? styles.starFilled : styles.starEmpty}>
-          ★
-        </span>
-      ))}
-      <span className={styles.ratingValue}>{value.toFixed(1)}</span>
-    </span>
-  );
-}
-
-// "Why Buy This?" bullet points derived from product data
-function WhyBuyList({ product, seller }) {
-  const points = [];
-  if (product.condition === 'New / Unused') points.push('Product is in original, unused condition');
-  if (product.condition === 'Refurbished') points.push('Professionally refurbished — ready for immediate use');
-  if (seller?.verified) points.push('Verified business identity (KYC verified on Dead2Deal)');
-  if (product.evidenceFiles?.invoiceAvailable) points.push('Original invoice / purchase documentation available');
-  if ((product.evidenceFiles?.photos || 0) > 0) points.push(`${product.evidenceFiles.photos} supporting photos provided by seller`);
-  if (product.marketIntelligence?.demand === 'High' || product.marketIntelligence?.demand === 'Very High')
-    points.push('High market demand — act quickly to secure inventory');
-  if (product.moq) points.push(`Flexible MOQ starting from ${product.moq} units`);
-
-  return (
-    <ul className={styles.whyList}>
-      {points.map((p, i) => (
-        <li key={i} className={styles.whyItem}>
-          <CheckCircle size={14} className={styles.whyIcon} />
-          {p}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/* ── Not Found ───────────────────────────────────────────── */
 function ProductNotFound() {
-  const navigate = useNavigate();
   return (
     <div className={styles.page}>
       <PublicNavbar variant="marketplace" />
-      <div className={styles.notFound}>
-        <div className={styles.notFoundIcon}>📦</div>
-        <h1 className={styles.notFoundTitle}>Listing Not Found</h1>
-        <p className={styles.notFoundDesc}>
-          This listing may have been removed, expired, or the ID is incorrect.
-        </p>
-        <button className={styles.notFoundBtn} onClick={() => navigate('/marketplace')} type="button">
-          <ArrowLeft size={16} /> Back to Marketplace
-        </button>
-      </div>
+      <main className={styles.notFound}>
+        <Package size={52} />
+        <h1>Listing Not Found</h1>
+        <p>This listing may have been removed, expired, or the link is incorrect.</p>
+        <Link to="/marketplace">Back to Marketplace</Link>
+      </main>
       <Footer />
     </div>
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   MAIN PRODUCT DETAIL PAGE
-══════════════════════════════════════════════════════════ */
+function Rating({ value }) {
+  if (!value) return null;
+  return (
+    <span className={styles.rating} aria-label={`Seller rating ${value} out of 5`}>
+      <span className={styles.stars} aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star key={star} size={13} fill={star <= Math.round(value) ? 'currentColor' : 'none'} />
+        ))}
+      </span>
+      <span>{value.toFixed(1)}</span>
+    </span>
+  );
+}
+
+function LoginPrompt({ productId, onClose }) {
+  return (
+    <div className={styles.modalBackdrop} onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="login-required-title">
+      <div className={styles.loginModal} onClick={(event) => event.stopPropagation()}>
+        <button type="button" className={styles.modalClose} onClick={onClose} aria-label="Close">
+          <X size={17} />
+        </button>
+        <span className={styles.loginIcon}><LogIn size={25} /></span>
+        <h2 id="login-required-title">Login Required</h2>
+        <p>Please sign in with a buyer account to continue this procurement.</p>
+        <div className={styles.loginActions}>
+          <button type="button" onClick={onClose}>Cancel</button>
+          <Link to="/login" state={{ from: { pathname: `/marketplace/${productId}` } }}>Login</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-
   const product = useMemo(() => getProductById(id), [id]);
-  const seller  = useMemo(() => product ? getSellerById(product.sellerId) : null, [product]);
+  const seller = useMemo(() => product ? getSellerById(product.sellerId) : null, [product]);
+  const { isBuyer } = useAuth();
+  const { addToCart, toggleCart, isInCart, toggleWishlist, isInWishlist } = useCommerce();
 
-  // Related products — same category, excluding current
-  const related = useMemo(() => {
-    if (!product) return [];
-    return sortProducts(
-      products.filter(p => p.category === product.category && p.id !== product.id && p.status === 'Live'),
-      'relevance'
-    ).slice(0, 4);
-  }, [product]);
-
-  // ── State ──
-  const [rfqOpen,   setRfqOpen]   = useState(false);
+  const [selectedQty, setSelectedQty] = useState(product?.moq || 1);
+  const [activeTab, setActiveTab] = useState('specifications');
+  const [rfqOpen, setRfqOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
-  const [saved,     setSaved]     = useState(false);
-  const [shared,    setShared]    = useState(false);
-  const [activeTab, setActiveTab] = useState('description');
+  const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
-  // Scroll to top on mount
-  useEffect(() => { window.scrollTo(0, 0); }, [id]);
+  useEffect(() => {
+    setSelectedQty(product?.moq || 1);
+    setActiveTab('specifications');
+    window.scrollTo(0, 0);
+  }, [id, product]);
 
   if (!product) return <ProductNotFound />;
 
-  const mi     = product.marketIntelligence;
-  const dm     = demandMeta[mi?.demand] || demandMeta['Moderate'];
-  const risk   = getRiskLevel(mi?.demand);
-  const recOpp = getRecoveryOpp(mi?.demand);
-  const trend  = getDemandTrend(product.listedOn, mi?.demand);
+  const inCart = isInCart(product.id);
+  const inWishlist = isInWishlist(product.id);
+  const evidence = product.evidenceFiles || {};
+  const mediaCount = (evidence.photos || product.images?.length || 0) + (evidence.videos || 0);
+  const selectedTotal = product.pricePerUnit * selectedQty;
+  const lotValue = product.pricePerUnit * product.quantity;
 
-  const totalEvidence =
-    (product.evidenceFiles?.photos || 0) +
-    (product.evidenceFiles?.videos || 0) +
-    (product.evidenceFiles?.invoiceAvailable ? 1 : 0) +
-    (product.evidenceFiles?.otherDocuments ? 1 : 0);
-
-  const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.href).catch(() => {});
-    setShared(true);
-    setTimeout(() => setShared(false), 2500);
+  const requireBuyer = (action) => {
+    if (!isBuyer) {
+      setShowLoginPrompt(true);
+      return;
+    }
+    action();
   };
+
+  const handleBuyNow = () => requireBuyer(() => {
+    addToCart(product, selectedQty);
+    navigate('/cart');
+  });
+
+  const highlights = [
+    evidence.invoiceAvailable && 'Original invoice available',
+    evidence.photos > 0 && `${evidence.photos} seller-provided photos`,
+    product.condition && `${product.condition} — seller-declared`,
+    product.quantity && `${formatINR(product.quantity)} units available`,
+    evidence.videos > 0 && `${evidence.videos} seller-provided video${evidence.videos === 1 ? '' : 's'}`,
+    product.moq && `MOQ starting from ${formatINR(product.moq)} units`,
+  ].filter(Boolean).slice(0, 6);
+
+  const attributes = [
+    { icon: Box, value: product.brand || product.category, label: product.brand ? 'Brand' : 'Category' },
+    { icon: Tag, value: product.model || product.subcategory, label: product.model ? 'Model' : 'Type' },
+    { icon: Package, value: `${formatINR(product.quantity)} units`, label: 'Available' },
+    { icon: MapPin, value: product.location?.display || 'Not specified', label: 'Location' },
+  ];
+
+  const specRows = [
+    ['Brand', product.brand],
+    ['Model', product.model],
+    ['Year of Manufacture', product.yearOfManufacture],
+    ['Category', product.category],
+    ['Subcategory', product.subcategory],
+    ['Condition (Seller-Declared)', product.condition],
+    ['Available Quantity', `${formatINR(product.quantity)} units`],
+    ['Minimum Order Quantity', `${formatINR(product.moq)} units`],
+    ['Price Per Unit', `₹${formatINR(product.pricePerUnit)}`],
+    ['Location', product.location?.display],
+    ['Listing Date', formatDate(product.listedOn)],
+    ['Active Offers', Number.isFinite(product.offers) ? product.offers : null],
+  ].filter(([, value]) => value !== undefined && value !== null && value !== '');
 
   return (
     <div className={styles.page}>
       <PublicNavbar variant="marketplace" />
 
-      {/* ═══════════════════════════════════════
-          BREADCRUMB + PAGE ACTIONS
-      ═══════════════════════════════════════ */}
-      <div className={styles.topBar}>
-        <div className={styles.topBarInner}>
-          <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <Link to="/" className={styles.bcLink}>Home</Link>
-            <ChevronRight size={13} className={styles.bcSep} aria-hidden="true" />
-            <Link to="/marketplace" className={styles.bcLink}>Marketplace</Link>
-            <ChevronRight size={13} className={styles.bcSep} aria-hidden="true" />
-            <span className={styles.bcLink}>{product.category}</span>
-            <ChevronRight size={13} className={styles.bcSep} aria-hidden="true" />
-            <span className={styles.bcCurrent}>{product.title}</span>
-          </nav>
+      <main className={styles.main}>
+        <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+          <Link to="/">Home</Link><ChevronRight size={14} />
+          <Link to="/marketplace">Marketplace</Link><ChevronRight size={14} />
+          <Link to={`/marketplace?category=${encodeURIComponent(product.category)}`}>{product.category}</Link>
+          {product.subcategory && <><ChevronRight size={14} /><span>{product.subcategory}</span></>}
+          <ChevronRight size={14} /><strong>{product.title}</strong>
+        </nav>
 
-          <div className={styles.pageActions}>
-            <button
-              className={`${styles.actionBtn} ${saved ? styles.actionBtnActive : ''}`}
-              onClick={() => setSaved(s => !s)}
-              aria-pressed={saved}
-              aria-label={saved ? 'Remove from saved' : 'Save listing'}
-              id="save-listing-btn"
-              type="button"
-            >
-              {saved ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
-              {saved ? 'Saved' : 'Save'}
-            </button>
-            <button
-              className={`${styles.actionBtn} ${shared ? styles.actionBtnSuccess : ''}`}
-              onClick={handleShare}
-              aria-label="Copy link to share"
-              id="share-listing-btn"
-              type="button"
-            >
-              {shared ? <CheckCircle size={15} /> : <Share2 size={15} />}
-              {shared ? 'Copied!' : 'Share'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══════════════════════════════════════
-          MAIN 3-COLUMN GRID
-      ═══════════════════════════════════════ */}
-      <div className={styles.mainContainer}>
-        <div className={styles.mainGrid}>
-
-          {/* ── Column 1: Image Gallery ── */}
-          <div className={styles.galleryCol}>
+        <div className={styles.productLayout}>
+          <section className={styles.galleryColumn} aria-label="Product gallery">
             <ImageGallery
               images={product.images}
-              hasVideo={product.evidenceFiles?.videos > 0}
+              hasVideo={evidence.videos > 0}
               productTitle={product.title}
+              condition={product.condition}
+              wishlisted={inWishlist}
+              onWishlistToggle={() => requireBuyer(() => toggleWishlist(product))}
             />
-          </div>
+          </section>
 
-          {/* ── Column 2: Product Info & CTAs ── */}
-          <div className={styles.infoCol}>
-            {/* Status badges */}
-            <div className={styles.infoBadges}>
-              {seller?.verified && (
-                <span className={styles.verifiedBadge}>
-                  <ShieldCheck size={12} strokeWidth={2.5} /> Verified Seller
-                </span>
-              )}
-              {product.featured && (
-                <span className={styles.featuredBadge}>Featured</span>
-              )}
-              <span className={`${styles.statusBadge} ${product.status === 'Live' ? styles.statusLive : ''}`}>
-                {product.status}
-              </span>
+          <section className={styles.productInfo}>
+            <div className={styles.badges}>
+              {seller?.verified && <span className={styles.verifiedBadge}><BadgeCheck size={15} /> Verified Seller</span>}
+              {product.featured && <span className={styles.featuredBadge}>Featured</span>}
             </div>
-
-            {/* Title */}
-            <h1 className={styles.productTitle}>{product.title}</h1>
-
-            {/* Category + Subcategory */}
-            <p className={styles.productMeta}>
-              <Link to={`/marketplace?category=${encodeURIComponent(product.category)}`} className={styles.categoryLink}>
-                {product.category}
-              </Link>
-              {product.subcategory && (
-                <><span className={styles.metaSep}>›</span>{product.subcategory}</>
-              )}
-            </p>
-
-            {/* Short description */}
-            <p className={styles.shortDesc}>{product.description}</p>
-
-            {/* ── Seller Info Card ── */}
-            <div className={styles.sellerCard}>
-              <div
-                className={styles.sellerAvatar}
-                style={{ background: seller?.logoColor || 'var(--color-emerald-600)' }}
-                aria-hidden="true"
-              >
-                {seller?.logoInitials || '??'}
-              </div>
-              <div className={styles.sellerInfo}>
-                <div className={styles.sellerTop}>
-                  <span className={styles.sellerName}>{seller?.companyName || 'Unknown Seller'}</span>
-                  {seller?.verified && (
-                    <span className={styles.sellerVerified}>
-                      <ShieldCheck size={11} /> Verified
-                    </span>
-                  )}
-                </div>
-                <span className={styles.sellerMeta}>
-                  {seller?.businessType} &nbsp;·&nbsp;
-                  <MapPin size={11} style={{ display: 'inline', verticalAlign: 'middle' }} />{' '}
-                  {seller?.location?.display || product.location?.display}
-                </span>
-                {seller?.rating && <StarRating value={seller.rating} />}
-              </div>
-              <Link
-                to={`/marketplace?seller=${product.sellerId}`}
-                className={styles.viewSellerBtn}
-                id="view-seller-btn"
-              >
-                View Profile
-                <ExternalLink size={12} />
-              </Link>
+            <h1>{product.title}</h1>
+            <div className={styles.categoryLine}>
+              <Link to={`/marketplace?category=${encodeURIComponent(product.category)}`}>{product.category}</Link>
+              {product.subcategory && <><ChevronRight size={15} /><span>{product.subcategory}</span></>}
             </div>
+            <p className={styles.description}>{product.description}</p>
 
-            {/* ── Price Block ── */}
-            <div className={styles.priceBlock}>
-              <div className={styles.priceMain}>
-                <span className={styles.priceLabel}>Price</span>
-                <span className={styles.priceValue}>₹{formatINR(product.pricePerUnit)}</span>
-                <span className={styles.priceUnit}>per unit</span>
-              </div>
-              <div className={styles.priceSubs}>
-                <div className={styles.priceSub}>
-                  <Package size={13} />
-                  <span>Available: <strong>{product.quantity.toLocaleString('en-IN')} units</strong></span>
-                </div>
-                <div className={styles.priceSub}>
-                  <Layers size={13} />
-                  <span>MOQ: <strong>{product.moq} units</strong></span>
-                </div>
-                <div className={styles.priceSub}>
-                  <MapPin size={13} />
-                  <span>Location: <strong>{product.location?.display}</strong></span>
-                </div>
-                <div className={styles.priceSub}>
-                  <Calendar size={13} />
-                  <span>Listed: <strong>{formatDate(product.listedOn)}</strong></span>
-                </div>
-              </div>
-            </div>
-
-            {/* ── CTA Buttons ── */}
-            <div className={styles.ctaRow}>
-              <button
-                className={styles.btnRFQ}
-                onClick={() => setRfqOpen(true)}
-                id="send-rfq-primary-btn"
-                type="button"
-              >
-                <FileText size={16} />
-                Send RFQ
-              </button>
-              <button
-                className={styles.btnOffer}
-                onClick={() => setOfferOpen(true)}
-                id="make-offer-primary-btn"
-                type="button"
-              >
-                <Tag size={16} />
-                Make an Offer
-              </button>
-            </div>
-            <div style={{ marginTop: '0.625rem', textAlign: 'center' }}>
-              <Link
-                to={`/offers/rfq/new/${product.id}`}
-                style={{ fontSize: '0.8125rem', color: '#059669', fontWeight: 600, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                id="open-full-rfq-page-link"
-              >
-                Or open dedicated full-page RFQ form ↗
-              </Link>
-            </div>
-
-            {/* ── Why Buy This? ── */}
-            <div className={styles.whyBuySection}>
-              <h3 className={styles.sectionHeading}>Why Buy This?</h3>
-              <WhyBuyList product={product} seller={seller} />
-            </div>
-          </div>
-
-          {/* ── Column 3: Right Panel ── */}
-          <div className={styles.rightPanel}>
-
-            {/* ── Seller-Declared Condition ── */}
-            <section className={styles.panel} aria-labelledby="condition-heading">
-              <h3 id="condition-heading" className={styles.panelTitle}>Seller-Declared Condition</h3>
-              <ConditionBadge condition={product.condition} size="lg" showLabel={false} />
-              <p className={styles.conditionNote}>{product.conditionNote}</p>
-              <div className={styles.conditionDisclaimer}>
-                <AlertCircle size={11} className={styles.disclaimerIcon} />
-                Condition declared by seller and supported by uploaded evidence. Dead2Deal does not physically inspect inventory.
-              </div>
-            </section>
-
-            {/* ── Evidence Files ── */}
-            <section className={styles.panel} aria-labelledby="evidence-heading">
-              <h3 id="evidence-heading" className={styles.panelTitle}>Seller-Provided Evidence</h3>
-              <p className={styles.evidenceNote}>
-                {totalEvidence} document{totalEvidence !== 1 ? 's' : ''} available for buyer review
-              </p>
-              <div className={styles.evidenceGrid}>
-                {product.evidenceFiles?.photos > 0 && (
-                  <div className={styles.evidenceItem} role="listitem">
-                    <Camera size={18} className={styles.evidenceIcon} aria-hidden="true" />
-                    <span className={styles.evidenceCount}>{product.evidenceFiles.photos}</span>
-                    <span className={styles.evidenceLabel}>Photos</span>
-                  </div>
-                )}
-                {product.evidenceFiles?.videos > 0 && (
-                  <div className={styles.evidenceItem} role="listitem">
-                    <Video size={18} className={styles.evidenceIcon} aria-hidden="true" />
-                    <span className={styles.evidenceCount}>{product.evidenceFiles.videos}</span>
-                    <span className={styles.evidenceLabel}>Videos</span>
-                  </div>
-                )}
-                {product.evidenceFiles?.invoiceAvailable && (
-                  <div className={styles.evidenceItem} role="listitem">
-                    <Receipt size={18} className={styles.evidenceIcon} aria-hidden="true" />
-                    <span className={styles.evidenceCount}>✓</span>
-                    <span className={styles.evidenceLabel}>Invoice</span>
-                  </div>
-                )}
-                {product.evidenceFiles?.otherDocuments && (
-                  <div className={styles.evidenceItem} role="listitem">
-                    <FolderOpen size={18} className={styles.evidenceIcon} aria-hidden="true" />
-                    <span className={styles.evidenceCount}>✓</span>
-                    <span className={styles.evidenceLabel}>Other Docs</span>
-                  </div>
-                )}
-              </div>
-              <button className={styles.evidenceBtn} type="button" id="request-evidence-btn">
-                Request Evidence Access
-              </button>
-            </section>
-
-            {/* ── Key Details ── */}
-            <section className={styles.panel} aria-labelledby="key-details-heading">
-              <h3 id="key-details-heading" className={styles.panelTitle}>Key Details</h3>
-              <dl className={styles.detailsList}>
-                <div className={styles.detailRow}>
-                  <dt>Quantity</dt>
-                  <dd>{product.quantity.toLocaleString('en-IN')} units</dd>
-                </div>
-                <div className={styles.detailRow}>
-                  <dt>MOQ</dt>
-                  <dd>{product.moq} units</dd>
-                </div>
-                <div className={styles.detailRow}>
-                  <dt>Location</dt>
-                  <dd>{product.location?.display}</dd>
-                </div>
-                {product.brand && (
-                  <div className={styles.detailRow}>
-                    <dt>Brand</dt>
-                    <dd>{product.brand}</dd>
-                  </div>
-                )}
-                {product.model && (
-                  <div className={styles.detailRow}>
-                    <dt>Model</dt>
-                    <dd>{product.model}</dd>
-                  </div>
-                )}
-                {product.yearOfManufacture && (
-                  <div className={styles.detailRow}>
-                    <dt>Year</dt>
-                    <dd>{product.yearOfManufacture}</dd>
-                  </div>
-                )}
-                <div className={styles.detailRow}>
-                  <dt>Category</dt>
-                  <dd>{product.category}</dd>
-                </div>
-                <div className={styles.detailRow}>
-                  <dt>Listed On</dt>
-                  <dd>{formatDate(product.listedOn)}</dd>
-                </div>
-                {product.offers > 0 && (
-                  <div className={styles.detailRow}>
-                    <dt>Offers</dt>
-                    <dd>{product.offers} active</dd>
-                  </div>
-                )}
-              </dl>
-            </section>
-
-            {/* ── Market Intelligence ── */}
-            <section className={`${styles.panel} ${styles.intelligencePanel}`} aria-labelledby="intelligence-heading">
-              <div className={styles.intelligenceHeader}>
-                <Activity size={16} className={styles.intelligenceIcon} />
-                <h3 id="intelligence-heading" className={styles.panelTitleWhite}>
-                  Inventory Intelligence
-                </h3>
-              </div>
-              <p className={styles.intelligenceSubtitle}>
-                Decision support powered by Dead2Deal Inventory Engine.
-                Not a real-time market feed.
-              </p>
-
-              {/* Demand Card */}
-              <div className={styles.intelCard}>
-                <div className={styles.intelCardTop}>
-                  <span className={styles.intelLabel}>
-                    <BarChart2 size={13} /> Market Demand
-                  </span>
-                  <span
-                    className={styles.intelBadge}
-                    style={{ background: dm.bg, color: dm.color }}
-                  >
-                    <DemandBars bars={dm.bars} />
-                    {dm.label}
-                  </span>
-                </div>
-                <div className={styles.intelMeta}>
-                  <span>Trend: </span>
-                  <TrendIcon trend={trend} />
-                  <strong style={{ marginLeft: 4 }}>{trend}</strong>
-                </div>
-              </div>
-
-              {/* Price Range Card */}
-              {mi?.marketPriceRange && (
-                <div className={styles.intelCard}>
-                  <span className={styles.intelLabel}>
-                    <DollarSign size={13} /> Recommended Price
-                  </span>
-                  <p className={styles.intelValue}>
-                    ₹{formatINR(mi.marketPriceRange.min)} – ₹{formatINR(mi.marketPriceRange.max)}
-                  </p>
-                  <p className={styles.intelExplain}>
-                    Based on comparable inventory, market demand signals and active buyer enquiries.
-                  </p>
-                </div>
-              )}
-
-              {/* Buyer Segments */}
-              {mi?.potentialBuyerSegments && (
-                <div className={styles.intelCard}>
-                  <span className={styles.intelLabel}>
-                    <Users size={13} /> Potential Buyer Segments
-                  </span>
-                  <div className={styles.segmentTags}>
-                    {mi.potentialBuyerSegments.map(s => (
-                      <span key={s} className={styles.segmentTag}>{s}</span>
-                    ))}
-                  </div>
-                  <p className={styles.intelExplain}>
-                    Strong demand detected among these buyer types based on inventory type and quantity.
-                  </p>
-                </div>
-              )}
-
-              {/* Lot Size */}
-              {mi?.recommendedLotSize && (
-                <div className={styles.intelCard}>
-                  <span className={styles.intelLabel}>
-                    <Package size={13} /> Recommended Lot Size
-                  </span>
-                  <p className={styles.intelValue}>
-                    {mi.recommendedLotSize.min}–{mi.recommendedLotSize.max} units
-                  </p>
-                  <p className={styles.intelExplain}>
-                    Smaller bulk lots may increase the number of potential buyers and speed of recovery.
-                  </p>
-                </div>
-              )}
-
-              {/* Sales Channels */}
-              {mi?.bestSalesChannels && (
-                <div className={styles.intelCard}>
-                  <span className={styles.intelLabel}>
-                    <ExternalLink size={13} /> Best Sales Channels
-                  </span>
-                  <div className={styles.segmentTags}>
-                    {mi.bestSalesChannels.map(c => (
-                      <span key={c} className={`${styles.segmentTag} ${styles.channelTag}`}>{c}</span>
-                    ))}
-                  </div>
-                  <p className={styles.intelExplain}>
-                    Suitable for bulk business buyers based on current demand signals for this category.
-                  </p>
-                </div>
-              )}
-
-              {/* Risk + Recovery */}
-              <div className={styles.riskRow}>
-                <div className={styles.riskCard}>
-                  <span className={styles.riskLabel}>Dead Stock Risk</span>
-                  <span
-                    className={styles.riskBadge}
-                    style={{ background: riskBg[risk], color: riskColor[risk] }}
-                  >
-                    {risk}
-                  </span>
-                </div>
-                <div className={styles.riskCard}>
-                  <span className={styles.riskLabel}>Recovery Opportunity</span>
-                  <span
-                    className={styles.riskBadge}
-                    style={{ background: recoveryColor[recOpp] + '18', color: recoveryColor[recOpp] }}
-                  >
-                    {recOpp}
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            {/* ── Seller Summary Card ── */}
-            {seller && (
-              <section className={styles.panel} aria-labelledby="seller-summary-heading">
-                <h3 id="seller-summary-heading" className={styles.panelTitle}>About the Seller</h3>
-                <div className={styles.sellerSummaryHead}>
-                  <div
-                    className={styles.sellerSummaryAvatar}
-                    style={{ background: seller.logoColor }}
-                    aria-hidden="true"
-                  >
-                    {seller.logoInitials}
-                  </div>
-                  <div>
-                    <p className={styles.sellerSummaryName}>{seller.companyName}</p>
-                    {seller.verified && (
-                      <span className={styles.sellerSummaryVerified}>
-                        <ShieldCheck size={11} /> Verified Business · KYC
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <p className={styles.sellerSummaryDesc}>{seller.description}</p>
-                <dl className={styles.sellerStats}>
-                  <div className={styles.sellerStatItem}>
-                    <dt>Member Since</dt>
-                    <dd>{formatMemberSince(seller.memberSince)}</dd>
-                  </div>
-                  <div className={styles.sellerStatItem}>
-                    <dt>Active Listings</dt>
-                    <dd>{seller.totalListings}</dd>
-                  </div>
-                  {seller.responseRate && (
-                    <div className={styles.sellerStatItem}>
-                      <dt>Response Rate</dt>
-                      <dd>{seller.responseRate}</dd>
-                    </div>
-                  )}
-                  {seller.avgResponseTime && (
-                    <div className={styles.sellerStatItem}>
-                      <dt>Avg Response</dt>
-                      <dd>{seller.avgResponseTime}</dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-            )}
-          </div>
-        </div>
-
-        {/* ═════════════════════════════════════════
-            PRODUCT DESCRIPTION & SPECS (full width)
-        ═════════════════════════════════════════ */}
-        <div className={styles.fullWidthSection}>
-          {/* Tabs */}
-          <div className={styles.tabs} role="tablist" aria-label="Product information">
-            {['description', 'specifications', 'trust'].map(tab => (
-              <button
-                key={tab}
-                role="tab"
-                aria-selected={activeTab === tab}
-                className={`${styles.tab} ${activeTab === tab ? styles.tabActive : ''}`}
-                onClick={() => setActiveTab(tab)}
-                type="button"
-                id={`tab-${tab}`}
-              >
-                {tab === 'description' && 'Product Description'}
-                {tab === 'specifications' && 'Specifications'}
-                {tab === 'trust' && 'Trust & Transparency'}
-              </button>
-            ))}
-          </div>
-
-          {/* Tab Panels */}
-          <div className={styles.tabContent} role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
-            {activeTab === 'description' && (
-              <div className={styles.descriptionTab}>
-                <p className={styles.descFull}>{product.description}</p>
-                <p className={styles.descFull}>
-                  This listing is available for immediate B2B purchase. Buyer to arrange inspection
-                  and logistics. Seller can provide additional documentation upon request via RFQ.
-                </p>
-                <div className={styles.descHighlights}>
-                  <div className={styles.descHighlight}>
-                    <span className={styles.descHighlightTitle}>Category</span>
-                    <span>{product.category} › {product.subcategory}</span>
-                  </div>
-                  {product.brand && (
-                    <div className={styles.descHighlight}>
-                      <span className={styles.descHighlightTitle}>Brand</span>
-                      <span>{product.brand}</span>
-                    </div>
-                  )}
-                  <div className={styles.descHighlight}>
-                    <span className={styles.descHighlightTitle}>Condition</span>
-                    <span>Seller-Declared — {product.condition}</span>
-                  </div>
-                  <div className={styles.descHighlight}>
-                    <span className={styles.descHighlightTitle}>Location</span>
-                    <span>{product.location?.display}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'specifications' && (
-              <div className={styles.specsTab}>
-                <table className={styles.specsTable}>
-                  <tbody>
-                    {product.brand && (
-                      <tr>
-                        <td className={styles.specKey}>Brand</td>
-                        <td className={styles.specVal}>{product.brand}</td>
-                      </tr>
-                    )}
-                    {product.model && (
-                      <tr>
-                        <td className={styles.specKey}>Model</td>
-                        <td className={styles.specVal}>{product.model}</td>
-                      </tr>
-                    )}
-                    {product.yearOfManufacture && (
-                      <tr>
-                        <td className={styles.specKey}>Year of Manufacture</td>
-                        <td className={styles.specVal}>{product.yearOfManufacture}</td>
-                      </tr>
-                    )}
-                    <tr>
-                      <td className={styles.specKey}>Category</td>
-                      <td className={styles.specVal}>{product.category}</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Subcategory</td>
-                      <td className={styles.specVal}>{product.subcategory}</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Available Quantity</td>
-                      <td className={styles.specVal}>{product.quantity.toLocaleString('en-IN')} units</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Minimum Order Quantity</td>
-                      <td className={styles.specVal}>{product.moq} units</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Price Per Unit</td>
-                      <td className={styles.specVal}>₹{formatINR(product.pricePerUnit)}</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Condition (Seller-Declared)</td>
-                      <td className={styles.specVal}>{product.condition}</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Location</td>
-                      <td className={styles.specVal}>{product.location?.display}</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Listing Date</td>
-                      <td className={styles.specVal}>{formatDate(product.listedOn)}</td>
-                    </tr>
-                    <tr>
-                      <td className={styles.specKey}>Evidence Available</td>
-                      <td className={styles.specVal}>{totalEvidence} documents</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {activeTab === 'trust' && (
-              <div className={styles.trustTab}>
-                <div className={styles.trustGrid}>
-                  <div className={styles.trustCard}>
-                    <ShieldCheck size={24} className={styles.trustCardIcon} aria-hidden="true" />
-                    <h4 className={styles.trustCardTitle}>Seller-Declared Condition</h4>
-                    <p className={styles.trustCardDesc}>
-                      Product condition is declared by the seller and supported by uploaded photos,
-                      videos and documents. Dead2Deal does not physically inspect inventory.
-                      Buyers are encouraged to request and review evidence before purchasing.
-                    </p>
-                  </div>
-                  <div className={styles.trustCard}>
-                    <FileText size={24} className={styles.trustCardIcon} aria-hidden="true" />
-                    <h4 className={styles.trustCardTitle}>Seller-Provided Evidence</h4>
-                    <p className={styles.trustCardDesc}>
-                      Sellers are required to upload supporting evidence including photos, invoices,
-                      and other documents. Buyers can request access to this evidence through the
-                      platform before committing to a purchase.
-                    </p>
-                  </div>
-                  <div className={styles.trustCard}>
-                    <CheckCircle size={24} className={styles.trustCardIcon} aria-hidden="true" />
-                    <h4 className={styles.trustCardTitle}>Verified Business Identity</h4>
-                    <p className={styles.trustCardDesc}>
-                      {seller?.verified
-                        ? `${seller.companyName} has been KYC-verified by Dead2Deal. Business identity, GSTIN and contact details have been validated.`
-                        : 'This seller has not yet completed KYC verification. We recommend additional due diligence before purchasing.'}
-                    </p>
-                  </div>
-                  <div className={styles.trustCard}>
-                    <Activity size={24} className={styles.trustCardIcon} aria-hidden="true" />
-                    <h4 className={styles.trustCardTitle}>Secure B2B Workflow</h4>
-                    <p className={styles.trustCardDesc}>
-                      All transactions on Dead2Deal go through a structured workflow including
-                      RFQ, negotiation, and a secure payment/escrow process. Buyer and seller
-                      interests are protected throughout the transaction.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ═════════════════════════════════════════
-            RELATED INVENTORY
-        ═════════════════════════════════════════ */}
-        {related.length > 0 && (
-          <div className={styles.relatedSection}>
-            <div className={styles.relatedHeader}>
-              <h2 className={styles.relatedTitle}>Similar Inventory</h2>
-              <Link to={`/marketplace?category=${encodeURIComponent(product.category)}`} className={styles.relatedViewAll}>
-                View all {product.category} <ChevronRight size={14} />
-              </Link>
-            </div>
-            <div className={styles.relatedGrid}>
-              {related.map((p, idx) => (
-                <div key={p.id} className="anim-fadeInUp" style={{ animationDelay: `${idx * 60}ms` }}>
-                  <ProductCard product={p} />
+            <div className={styles.attributeGrid}>
+              {attributes.map(({ icon: Icon, value, label }) => (
+                <div className={styles.attribute} key={label}>
+                  <span><Icon size={19} /></span>
+                  <strong title={String(value)}>{value}</strong>
+                  <small>{label}</small>
                 </div>
               ))}
             </div>
-          </div>
-        )}
-      </div>
 
-      {/* ── Mobile Sticky CTA Bar ── */}
-      <div className={styles.mobileCTABar} role="region" aria-label="Buy actions">
-        <div className={styles.mobileCTAPrice}>
-          <span className={styles.mobilePriceVal}>₹{formatINR(product.pricePerUnit)}</span>
-          <span className={styles.mobilePriceUnit}>/unit</span>
+            <div className={styles.highlightsCard}>
+              <h2>Key Highlights</h2>
+              <div className={styles.highlightGrid}>
+                {highlights.map((highlight) => (
+                  <div key={highlight}><CircleCheck size={17} /><span>{highlight}</span></div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <aside className={styles.sidebar}>
+            <section className={`${styles.sideCard} ${styles.procurementCard}`}>
+              <span className={styles.eyebrow}>Price</span>
+              <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} <small>per unit</small></div>
+              <div className={styles.lotValue}>
+                <span>Total Estimated Lot Value ({formatINR(product.quantity)} units)</span>
+                <strong>₹{formatINR(lotValue)}</strong>
+              </div>
+
+              <div className={styles.quantityRow}>
+                <label>Quantity (Units)</label>
+                <div className={styles.stepper}>
+                  <button type="button" onClick={() => setSelectedQty((qty) => Math.max(product.moq || 1, qty - 1))} disabled={selectedQty <= (product.moq || 1)} aria-label="Decrease quantity"><Minus size={15} /></button>
+                  <output>{formatINR(selectedQty)}</output>
+                  <button type="button" onClick={() => setSelectedQty((qty) => Math.min(product.quantity, qty + 1))} disabled={selectedQty >= product.quantity} aria-label="Increase quantity"><Plus size={15} /></button>
+                </div>
+              </div>
+              <p className={styles.moqText}>Minimum Order Quantity: {formatINR(product.moq || 1)} units</p>
+
+              <button type="button" className={styles.buyButton} onClick={handleBuyNow} id="buy-now-primary-btn">
+                <Zap size={18} fill="currentColor" />
+                <span>Buy Now (₹{formatINR(selectedTotal)})<small>{formatINR(selectedQty)} Units</small></span>
+              </button>
+              <button type="button" className={`${styles.cartButton} ${inCart ? styles.activeButton : ''}`} onClick={() => requireBuyer(() => toggleCart(product, selectedQty))} id="add-to-cart-btn">
+                {inCart ? <Check size={18} /> : <ShoppingCart size={18} />}
+                {inCart ? 'Remove from Cart' : 'Add to Cart'}
+              </button>
+              <div className={styles.secondaryActions}>
+                <button type="button" onClick={() => setRfqOpen(true)} id="send-rfq-primary-btn"><FileText size={17} /> Send RFQ</button>
+                <button type="button" onClick={() => setOfferOpen(true)} id="make-offer-primary-btn"><Tag size={17} /> Make an Offer</button>
+              </div>
+            </section>
+
+            {seller && (
+              <section className={styles.sideCard}>
+                <h2>Seller Information</h2>
+                <div className={styles.sellerHeader}>
+                  <span className={styles.sellerAvatar} style={{ background: seller.logoColor }}>{seller.logoInitials}</span>
+                  <div>
+                    <strong>{seller.companyName}</strong>
+                    {seller.verified && <span className={styles.sellerVerified}><BadgeCheck size={13} /> Verified Business</span>}
+                    <Rating value={seller.rating} />
+                  </div>
+                </div>
+                <p className={styles.sellerLocation}><MapPin size={14} /> {seller.location?.display || product.location?.display}</p>
+                <div className={styles.sellerActions}>
+                  <Link to={`/sellers/${product.sellerId}`}><UserRound size={15} /> View Profile</Link>
+                </div>
+              </section>
+            )}
+
+            <section className={styles.sideCard}>
+              <h2>Trust &amp; Transparency</h2>
+              <div className={styles.trustList}>
+                {seller?.verified && <div><span><ShieldCheck size={18} /></span><p><strong>KYC Verified</strong><small>Business identity verified on Dead2Deal</small></p></div>}
+                {evidence.invoiceAvailable && <div><span><FileCheck2 size={18} /></span><p><strong>Invoice Available</strong><small>Seller-provided purchase documentation</small></p></div>}
+                {(evidence.photos > 0 || evidence.videos > 0) && <div><span><Package size={18} /></span><p><strong>Seller-Supported</strong><small>{mediaCount} seller-provided media item{mediaCount === 1 ? '' : 's'}</small></p></div>}
+              </div>
+              <p className={styles.disclaimer}>Product condition is seller-declared. Buyers should review the supplied evidence before purchasing.</p>
+            </section>
+          </aside>
         </div>
-        <div className={styles.mobileCTABtns}>
-          <button className={styles.mobileBtnRFQ} onClick={() => setRfqOpen(true)} id="mobile-rfq-btn" type="button">
-            Send RFQ
-          </button>
-          <button className={styles.mobileBtnOffer} onClick={() => setOfferOpen(true)} id="mobile-offer-btn" type="button">
-            Make Offer
-          </button>
-        </div>
+
+        <section className={styles.detailsSection}>
+          <div className={styles.tabs} role="tablist" aria-label="Product information">
+            {TABS.map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={activeTab === key} className={activeTab === key ? styles.activeTab : ''} onClick={() => setActiveTab(key)}>
+                {label}{key === 'media' && mediaCount > 0 ? ` (${mediaCount})` : ''}
+              </button>
+            ))}
+          </div>
+          <div className={styles.tabPanel} role="tabpanel">
+            {activeTab === 'specifications' && (
+              <div>
+                <h2>Product Specifications</h2>
+                <dl className={styles.specGrid}>
+                  {specRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                </dl>
+              </div>
+            )}
+            {activeTab === 'media' && (
+              <div>
+                <h2>Photos &amp; Videos</h2>
+                <div className={styles.mediaSummary}>
+                  {evidence.photos > 0 && <span><Package size={18} /> {evidence.photos} seller-provided photo{evidence.photos === 1 ? '' : 's'}</span>}
+                  {evidence.videos > 0 && <span><FileText size={18} /> {evidence.videos} seller-provided video{evidence.videos === 1 ? '' : 's'}</span>}
+                  {!mediaCount && <p>No seller-provided media is listed for this product.</p>}
+                </div>
+              </div>
+            )}
+            {activeTab === 'seller' && seller && (
+              <div>
+                <h2>{seller.companyName}</h2>
+                <p className={styles.tabDescription}>{seller.description}</p>
+                <dl className={styles.sellerFacts}>
+                  <div><dt>Business Type</dt><dd>{seller.businessType}</dd></div>
+                  <div><dt>Location</dt><dd>{seller.location?.display}</dd></div>
+                  <div><dt>Active Listings</dt><dd>{seller.totalListings}</dd></div>
+                  <div><dt>Response Rate</dt><dd>{seller.responseRate}</dd></div>
+                </dl>
+              </div>
+            )}
+            {activeTab === 'shipping' && (
+              <div>
+                <h2>Shipping &amp; Delivery</h2>
+                <p className={styles.tabDescription}>Inventory location: <strong>{product.location?.display}</strong>. Delivery terms are not specified for this listing; confirm logistics and dispatch details with the seller through an RFQ.</p>
+              </div>
+            )}
+            {activeTab === 'reviews' && (
+              <div>
+                <h2>Reviews</h2>
+                {seller?.rating ? <p className={styles.tabDescription}>Seller rating: <strong>{seller.rating.toFixed(1)} out of 5</strong>. Individual review details are not available for this listing.</p> : <p className={styles.tabDescription}>No seller rating is available.</p>}
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+
+      <div className={styles.mobileBar}>
+        <div><strong>₹{formatINR(product.pricePerUnit)}</strong><small>/ unit</small></div>
+        <button type="button" onClick={() => setRfqOpen(true)}>Send RFQ</button>
+        <button type="button" onClick={handleBuyNow}>Buy Now</button>
       </div>
 
       <Footer />
-
-      {/* ── Modals ── */}
-      <RFQModal   isOpen={rfqOpen}   onClose={() => setRfqOpen(false)}   product={product} />
+      <RFQModal isOpen={rfqOpen} onClose={() => setRfqOpen(false)} product={product} />
       <OfferModal isOpen={offerOpen} onClose={() => setOfferOpen(false)} product={product} />
+      {showLoginPrompt && <LoginPrompt productId={product.id} onClose={() => setShowLoginPrompt(false)} />}
     </div>
   );
 }

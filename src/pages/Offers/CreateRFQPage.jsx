@@ -2,15 +2,19 @@ import React, { useState, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Send, CheckCircle, Package, Building2, User,
-  Mail, Phone, MessageSquare, Calendar, DollarSign, Info,
+  MessageSquare, Calendar, DollarSign, Info, ShieldCheck,
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import { createOfferFromModal, addOffer } from '../../data/offers';
+import { getProductById as getStaticProductById } from '../../data/products';
+import { sellers } from '../../data/sellers';
+import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationsContext';
 import { NOTIF_TYPE } from '../../data/notifications';
+import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './CreateRFQ.module.css';
 
-// ── Product lookup from localStorage sources ─────────────────────
+// ── Product lookup from localStorage and static catalog ────────────
 function getProductById(id) {
   try {
     const mpRaw = localStorage.getItem('dead2deal_products');
@@ -24,6 +28,20 @@ function getProductById(id) {
       if (found) return found;
     }
   } catch { /* ignore */ }
+
+  const staticProd = getStaticProductById(id);
+  if (staticProd) {
+    const s = sellers.find(sel => sel.id === staticProd.sellerId);
+    return {
+      ...staticProd,
+      availableQty: staticProd.quantity,
+      listedPrice: staticProd.pricePerUnit,
+      seller: s?.companyName || 'Verified Enterprise',
+      sellerId: staticProd.sellerId,
+      location: staticProd.location?.display || 'India',
+    };
+  }
+
   return null;
 }
 
@@ -46,6 +64,7 @@ const fmtINR = (n) =>
 export default function CreateRFQPage() {
   const { productId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { triggerWorkflowNotif, addNotification } = useNotifications();
 
   const product = useMemo(
@@ -57,13 +76,11 @@ export default function CreateRFQPage() {
   const [submittedId, setSubmittedId] = useState(null);
   const [form, setForm] = useState({
     quantity:      product.moq || 1,
-    targetPrice:   '',
+    targetPrice:   product.listedPrice || '',
     deliveryDate:  '',
     message:       '',
-    companyName:   '',
-    contactPerson: '',
-    email:         '',
-    phone:         '',
+    companyName:   user?.company || '',
+    contactPerson: user?.name || '',
     gst:           '',
   });
   const [errors, setErrors] = useState({});
@@ -91,10 +108,11 @@ export default function CreateRFQPage() {
       e.companyName = 'Company name is required.';
     if (!form.contactPerson.trim())
       e.contactPerson = 'Contact person name is required.';
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      e.email = 'Valid business email is required.';
-    if (!form.phone.trim())
-      e.phone = 'Contact number is required.';
+    // Anti-circumvention: block contact info in messages
+    if (form.message) {
+      const guard = checkContactGuard(form.message);
+      if (guard.blocked) e.message = guard.reason;
+    }
     return e;
   };
 
@@ -323,12 +341,18 @@ export default function CreateRFQPage() {
                   </label>
                   <textarea
                     id="rfq-message"
-                    className={styles.textarea}
+                    className={`${styles.textarea} ${errors.message ? styles.inputError : ''}`}
                     value={form.message}
                     onChange={e => handleChange('message', e.target.value)}
                     placeholder="Include packaging requirements, certifications, inspection access, part numbers, technical specs…"
                     rows={4}
                   />
+                  {errors.message && (
+                    <span className={styles.error}>
+                      <ShieldCheck size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                      {errors.message}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -390,41 +414,13 @@ export default function CreateRFQPage() {
                   </div>
                 </div>
 
-                <div className={styles.formRow}>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label} htmlFor="rfq-email">
-                      Business Email <span className={styles.req}>*</span>
-                    </label>
-                    <div className={styles.inputAddon}>
-                      <Mail size={14} className={styles.addonIcon} />
-                      <input
-                        id="rfq-email"
-                        type="email"
-                        className={`${styles.input} ${styles.inputWithAddon} ${errors.email ? styles.inputError : ''}`}
-                        value={form.email}
-                        onChange={e => handleChange('email', e.target.value)}
-                        placeholder="you@yourcompany.com"
-                      />
-                    </div>
-                    {errors.email && <span className={styles.error}>{errors.email}</span>}
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label} htmlFor="rfq-phone">
-                      Contact Number <span className={styles.req}>*</span>
-                    </label>
-                    <div className={styles.inputAddon}>
-                      <Phone size={14} className={styles.addonIcon} />
-                      <input
-                        id="rfq-phone"
-                        type="tel"
-                        className={`${styles.input} ${styles.inputWithAddon} ${errors.phone ? styles.inputError : ''}`}
-                        value={form.phone}
-                        onChange={e => handleChange('phone', e.target.value)}
-                        placeholder="+91 98765 43210"
-                      />
-                    </div>
-                    {errors.phone && <span className={styles.error}>{errors.phone}</span>}
-                  </div>
+                {/* Platform communication notice — replaces removed email/phone fields */}
+                <div className={styles.platformNotice}>
+                  <ShieldCheck size={14} />
+                  <span>
+                    Your contact details are securely linked to your Dead2Deal account.
+                    All communication with the seller happens through the platform.
+                  </span>
                 </div>
               </div>
 

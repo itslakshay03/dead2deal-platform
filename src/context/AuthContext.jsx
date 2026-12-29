@@ -1,33 +1,89 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   loginWithEmail,
+  loginAdmin as authLoginAdmin,
   registerUser,
   sendPasswordReset,
   logout as authLogout,
   getStoredSession,
+  getCurrentUser,
+  clearSession,
 } from '../services/authService';
+import { apiClient } from '../services/apiClient';
 
 /* ── Context ── */
 const AuthContext = createContext(null);
 
 /* ── Provider ── */
 export function AuthProvider({ children }) {
-  const [user, setUser]               = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading]     = useState(true); // true while reading localStorage
+  const [user, setUser] = useState(() => getStoredSession());
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getStoredSession() && apiClient.hasTokens()));
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Rehydrate session on mount
+  // Rehydrate & verify session with backend on mount
   useEffect(() => {
-    const stored = getStoredSession();
-    if (stored) {
-      setUser(stored);
-      setIsAuthenticated(true);
+    let isMounted = true;
+
+    async function rehydrateSession() {
+      if (!apiClient.hasTokens()) {
+        if (isMounted) {
+          clearSession();
+          setUser(null);
+          setIsAuthenticated(false);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const verifiedUser = await getCurrentUser();
+        if (isMounted) {
+          if (verifiedUser) {
+            setUser(verifiedUser);
+            setIsAuthenticated(true);
+          } else {
+            setUser(null);
+            setIsAuthenticated(false);
+          }
+        }
+      } catch (err) {
+        console.warn('Session verification warning:', err.message);
+        if (isMounted) {
+          // If offline network error, keep cached session if available
+          if (err.isNetworkError && getStoredSession()) {
+            setUser(getStoredSession());
+            setIsAuthenticated(true);
+          } else {
+            clearSession();
+            setUser(null);
+            setIsAuthenticated(false);
+          }
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
     }
-    setIsLoading(false);
+
+    rehydrateSession();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const login = useCallback(async (email, password) => {
-    const result = await loginWithEmail(email, password);
+    const result = await loginWithEmail(email, password, 'user');
+    if (result.success) {
+      setUser(result.user);
+      setIsAuthenticated(true);
+    }
+    return result;
+  }, []);
+
+  const loginAdmin = useCallback(async (email, password) => {
+    const result = await authLoginAdmin(email, password);
     if (result.success) {
       setUser(result.user);
       setIsAuthenticated(true);
@@ -48,8 +104,8 @@ export function AuthProvider({ children }) {
     return sendPasswordReset(email);
   }, []);
 
-  const logout = useCallback(() => {
-    authLogout();
+  const logout = useCallback(async () => {
+    await authLogout();
     setUser(null);
     setIsAuthenticated(false);
   }, []);
@@ -59,9 +115,12 @@ export function AuthProvider({ children }) {
     isAuthenticated,
     isLoading,
     role: user?.role || null,
+    rawRole: user?.rawRole || null,
     isSeller: user?.role === 'seller',
-    isBuyer:  user?.role === 'buyer',
+    isBuyer: user?.role === 'buyer',
+    isAdmin: user?.role === 'admin',
     login,
+    loginAdmin,
     register,
     forgotPassword,
     logout,

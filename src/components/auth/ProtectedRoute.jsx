@@ -30,12 +30,15 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    const loginPath = requiredRole === 'admin' ? '/admin-login' : '/login';
+    return <Navigate to={loginPath} state={{ from: location }} replace />;
   }
 
-  if (requiredRole && role !== requiredRole) {
+  if (requiredRole && role?.toLowerCase() !== requiredRole?.toLowerCase()) {
     // Authenticated but wrong role — send to their home
-    return <Navigate to={role === 'seller' ? '/dashboard' : '/marketplace'} replace />;
+    const userRole = role?.toLowerCase();
+    const home = userRole === 'admin' ? '/admin' : (userRole === 'seller' ? '/dashboard' : '/marketplace');
+    return <Navigate to={home} replace />;
   }
 
   return children;

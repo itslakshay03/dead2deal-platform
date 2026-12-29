@@ -1,0 +1,75 @@
+import { db } from '../config/db.js';
+
+export const orderRepository = {
+  async findMany({ buyerId, sellerId, status, skip = 0, limit = 20 } = {}) {
+    const where = {
+      ...(buyerId ? { buyerId } : {}),
+      ...(sellerId ? { sellerId } : {}),
+      ...(status ? { status } : {}),
+    };
+
+    const [orders, total] = await Promise.all([
+      db.order.findMany({
+        where,
+        skip,
+        take: limit,
+      }),
+      db.order.count({ where }),
+    ]);
+
+    return { orders, total };
+  },
+
+  async findById(id, { includeRelations = true } = {}) {
+    return await db.order.findUnique({
+      where: { id },
+      include: includeRelations
+        ? {
+            inventoryItem: true,
+            buyer: true,
+            seller: true,
+          }
+        : undefined,
+    });
+  },
+
+  async findByOfferId(offerId) {
+    return await db.order.findUnique({
+      where: { offerId },
+    });
+  },
+
+  async create(data) {
+    return await db.order.create({
+      data: {
+        buyerId: data.buyerId,
+        sellerId: data.sellerId,
+        inventoryItemId: data.inventoryItemId,
+        quantity: Number(data.quantity),
+        totalAmount: Number(data.totalAmount),
+        status: data.status || 'PROCESSING',
+        escrowStatus: data.escrowStatus || 'ESCROW_SECURED',
+        shippingAddress: data.shippingAddress || '',
+        offerId: data.offerId || null,
+        fulfillmentStatus: data.fulfillmentStatus || null,
+        carrier: data.carrier || null,
+        trackingNumber: data.trackingNumber || null,
+      },
+    });
+  },
+
+  async updateStatus(id, updateData) {
+    return await db.order.update({
+      where: { id },
+      data: updateData,
+    });
+  },
+
+  async delete(id) {
+    return await db.order.delete({
+      where: { id },
+    });
+  },
+};
+
+export default orderRepository;

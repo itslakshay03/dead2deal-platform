@@ -1,0 +1,290 @@
+import { registerSchema, loginSchema, refreshTokenSchema } from '../validators/authValidator.js';
+import { hashPassword, comparePassword } from '../utils/password.js';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+} from '../utils/jwt.js';
+import { userRepository } from '../repositories/userRepository.js';
+
+/**
+ * Register a new BUYER or SELLER.
+ * ADMIN registration is strictly disallowed.
+ */
+export async function register(req, res, next) {
+  try {
+    const validatedData = registerSchema.parse(req.body);
+
+    // Extra safeguard against ADMIN registration
+    if (validatedData.role === 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        message: 'Public registration for ADMIN role is strictly forbidden.',
+      });
+    }
+
+    // Check existing email
+    const existingUser = await userRepository.findByEmail(validatedData.email);
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email address already exists. Please sign in or use another email.',
+      });
+    }
+
+    // Create Company if details provided
+    let company = null;
+    if (validatedData.companyName) {
+      company = await userRepository.createCompany({
+        companyName: validatedData.companyName,
+        gstin: validatedData.companyGst || null,
+        city: validatedData.companyCity || null,
+        state: validatedData.companyState || null,
+      });
+    }
+
+    // Hash password
+    const hashedPassword = await hashPassword(validatedData.password);
+
+    // Create user
+    const newUser = await userRepository.create({
+      email: validatedData.email,
+      passwordHash: hashedPassword,
+      name: validatedData.name,
+      phone: validatedData.phone || null,
+      role: validatedData.role,
+      status: 'ACTIVE',
+      companyId: company ? company.id : null,
+    });
+
+    // Generate JWTs
+    const tokenPayload = {
+      id: newUser.id,
+      email: newUser.email,
+      role: newUser.role,
+      name: newUser.name,
+      companyId: newUser.companyId,
+    };
+
+    const accessToken = generateAccessToken(tokenPayload);
+    const refreshToken = generateRefreshToken({ id: newUser.id, email: newUser.email, role: newUser.role });
+
+    // Store refresh token
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    await userRepository.createRefreshToken({
+      token: refreshToken,
+      userId: newUser.id,
+      expiresAt,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Account created successfully.',
+      user: {
+        id: newUser.id,
+        email: newUser.email,
+        name: newUser.name,
+        phone: newUser.phone,
+        role: newUser.role,
+        status: newUser.status,
+        company: company ? { id: company.id, name: company.companyName } : null,
+      },
+      accessToken,
+      refreshToken,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Login user (SELLER, BUYER, or ADMIN via proper portal).
+ */
+export async function login(req, res, next) {
+  try {
+    const validatedData = loginSchema.parse(req.body);
+    const { email, password, portal } = validatedData;
+
+    // Lookup user
+    const user = await userRepository.findByEmail(email, { includeCompany: true });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    const isMatch = await comparePassword(password, user.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    // Check account status
+    if (user.status === 'SUSPENDED') {
+      return res.status(403).json({
+        success: false,
+        message: 'Account has been suspended. Please contact platform support.',
+      });
+    }
+
+    // Separate Admin flow validation (from Phase 17)
+    if (portal === 'admin') {
+      if (user.role !== 'ADMIN') {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied. The Admin Portal is restricted to authorized platform administrators only.',
+        });
+      }
+    } else {
+      // Regular login portal
+      if (user.role === 'ADMIN') {
+        return res.status(403).json({
+          success: false,
+          message: 'Administrator accounts must sign in via the dedicated Admin Portal at /admin-login.',
+        });
+      }
+    }
+
+    // Generate JWTs
+    const tokenPayload = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+      companyId: user.companyId,
+    };
+
+    const accessToken = generateAccessToken(tokenPayload);
+    const refreshToken = generateRefreshToken({ id: user.id, email: user.email, role: user.role });
+
+    // Store refresh token
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7);
+    await userRepository.createRefreshToken({
+      token: refreshToken,
+      userId: user.id,
+      expiresAt,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Signed in successfully.',
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+        phone: user.phone,
+        role: user.role,
+        status: user.status,
+        company: user.company ? { id: user.company.id, name: user.company.companyName } : null,
+      },
+      accessToken,
+      refreshToken,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Logout and invalidate refresh token.
+ */
+export async function logout(req, res, next) {
+  try {
+    const { refreshToken } = req.body;
+    if (refreshToken) {
+      await userRepository.deleteRefreshToken(refreshToken).catch(() => null);
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Logged out successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Get current authenticated user profile.
+ */
+export async function getMe(req, res, next) {
+  try {
+    res.status(200).json({
+      success: true,
+      user: req.user,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Refresh access token using a valid refresh token.
+ */
+export async function refreshToken(req, res, next) {
+  try {
+    const { refreshToken } = refreshTokenSchema.parse(req.body);
+
+    let decoded;
+    try {
+      decoded = verifyRefreshToken(refreshToken);
+    } catch {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired refresh token.',
+      });
+    }
+
+    // Verify token exists in database
+    const storedToken = await userRepository.findRefreshToken(refreshToken);
+
+    if (!storedToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token revoked or expired.',
+      });
+    }
+
+    // Verify user is still active
+    const user = await userRepository.findById(decoded.id, { includeCompany: true });
+
+    if (!user || user.status === 'SUSPENDED') {
+      return res.status(401).json({
+        success: false,
+        message: 'User account is inactive or suspended.',
+      });
+    }
+
+    // Generate new access token
+    const tokenPayload = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+      companyId: user.companyId,
+    };
+
+    const newAccessToken = generateAccessToken(tokenPayload);
+
+    res.status(200).json({
+      success: true,
+      accessToken: newAccessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
+        role: user.role,
+        company: user.company ? { id: user.company.id, name: user.company.companyName } : null,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}

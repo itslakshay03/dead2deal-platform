@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, X, ShieldCheck, Package, ChevronRight } from 'lucide-react';
+import {
+  SlidersHorizontal, X, Sparkles, Clock, CheckCircle2, TrendingUp
+} from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
-import Footer from '../../components/layout/Footer';
 import FilterPanel from '../../components/ui/FilterPanel';
 import ProductCard from '../../components/ui/ProductCard';
 import SortDropdown from '../../components/ui/SortDropdown';
-import { filterProducts, sortProducts } from '../../data/products';
-import { categories } from '../../data/categories';
+import { filterProducts, sortProducts, products as allStaticProducts } from '../../data/products';
 import styles from './MarketplacePage.module.css';
 
 /* ── Default filter state ──────────────────────────────────── */
@@ -47,7 +47,7 @@ function EmptyState({ onClear }) {
       <div className={styles.emptyIcon}>📦</div>
       <h3 className={styles.emptyTitle}>No listings match your filters</h3>
       <p className={styles.emptyDesc}>
-        Try broadening your search or clearing some filters to discover more inventory.
+        Try broadening your search keywords or clearing some filters to discover more industrial inventory.
       </p>
       <button className={styles.emptyClearBtn} onClick={onClear} type="button">
         Clear All Filters
@@ -72,14 +72,45 @@ export default function MarketplacePage() {
   });
   const [appliedFilters, setAppliedFilters] = useState(filters);
   const [sortBy, setSortBy] = useState('relevance');
-  const [searchInput, setSearchInput] = useState(filters.search);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'featured' | 'recent' | 'recommended'
 
-  // ── Computed products ──
-  const filteredProducts = useMemo(
-    () => sortProducts(filterProducts(appliedFilters), sortBy),
-    [appliedFilters, sortBy]
+  // Update when URL search params change
+  useEffect(() => {
+    const search = searchParams.get('search') || '';
+    const category = searchParams.get('category') || '';
+    if (search !== appliedFilters.search || (category && !appliedFilters.categories.includes(category))) {
+      const updated = {
+        ...appliedFilters,
+        search,
+        categories: category ? [category] : appliedFilters.categories,
+      };
+      setFilters(updated);
+      setAppliedFilters(updated);
+    }
+  }, [searchParams]);
+
+  // ── Base filtered products ──
+  const baseFiltered = useMemo(
+    () => filterProducts(appliedFilters),
+    [appliedFilters]
   );
+
+  // ── Apply active tab shelf logic ──
+  const displayProducts = useMemo(() => {
+    let result = [...baseFiltered];
+
+    if (activeTab === 'featured') {
+      result = result.filter(p => p.featured);
+    } else if (activeTab === 'recent') {
+      result.sort((a, b) => new Date(b.listedOn) - new Date(a.listedOn));
+    } else if (activeTab === 'recommended') {
+      // Simple marketplace logic: Verified sellers and mint/unused conditions
+      result = result.filter(p => p.condition === 'New / Unused' || p.condition === 'Open Box');
+    }
+
+    return sortProducts(result, sortBy);
+  }, [baseFiltered, activeTab, sortBy]);
 
   // Preview count (without applying)
   const previewCount = useMemo(
@@ -87,14 +118,15 @@ export default function MarketplacePage() {
     [filters]
   );
 
-  // ── Handle search form ──
-  const handleSearchSubmit = useCallback((e) => {
-    e.preventDefault();
-    const newFilters = { ...filters, search: searchInput };
-    setFilters(newFilters);
-    setAppliedFilters(newFilters);
-    setSearchParams({ search: searchInput });
-  }, [filters, searchInput, setSearchParams]);
+  // Counts for tabs
+  const tabCounts = useMemo(() => {
+    return {
+      all: baseFiltered.length,
+      featured: baseFiltered.filter(p => p.featured).length,
+      recent: baseFiltered.length,
+      recommended: baseFiltered.filter(p => p.condition === 'New / Unused' || p.condition === 'Open Box').length,
+    };
+  }, [baseFiltered]);
 
   // ── Handle filter apply ──
   const handleFilterApply = useCallback((newFilters) => {
@@ -102,7 +134,7 @@ export default function MarketplacePage() {
     setFilterDrawerOpen(false);
   }, []);
 
-  // ── Handle filter change (local in FilterPanel) ──
+  // ── Handle filter change ──
   const handleFilterChange = useCallback((newFilters) => {
     setFilters(newFilters);
   }, []);
@@ -111,7 +143,7 @@ export default function MarketplacePage() {
   const handleClearAll = useCallback(() => {
     setFilters(DEFAULT_FILTERS);
     setAppliedFilters(DEFAULT_FILTERS);
-    setSearchInput('');
+    setActiveTab('all');
     setSearchParams({});
   }, [setSearchParams]);
 
@@ -124,7 +156,8 @@ export default function MarketplacePage() {
         label: `"${appliedFilters.search}"`,
         remove: () => {
           const f = { ...appliedFilters, search: '' };
-          setFilters(f); setAppliedFilters(f); setSearchInput('');
+          setFilters(f); setAppliedFilters(f);
+          setSearchParams(appliedFilters.categories.length ? { category: appliedFilters.categories[0] } : {});
         },
       });
     }
@@ -135,6 +168,7 @@ export default function MarketplacePage() {
         remove: () => {
           const f = { ...appliedFilters, categories: appliedFilters.categories.filter(c => c !== cat) };
           setFilters(f); setAppliedFilters(f);
+          setSearchParams(appliedFilters.search ? { search: appliedFilters.search } : {});
         },
       });
     });
@@ -180,82 +214,17 @@ export default function MarketplacePage() {
       });
     }
     return pills;
-  }, [appliedFilters]);
+  }, [appliedFilters, setSearchParams]);
 
   return (
     <div className={styles.page}>
       <PublicNavbar variant="marketplace" />
 
       {/* ════════════════════════════════════════
-          PAGE HEADER
+          PROMINENT SEARCH & HERO HEADER
       ════════════════════════════════════════ */}
-      <div className={styles.pageHeader}>
-        <div className={styles.headerContainer}>
-          {/* Breadcrumb */}
-          <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <a href="/" className={styles.breadcrumbLink}>Home</a>
-            <ChevronRight size={13} className={styles.breadcrumbSep} />
-            <span className={styles.breadcrumbCurrent}>Browse Dead Stock</span>
-          </nav>
-
-          <div className={styles.headerContent}>
-            <div>
-              <h1 className={styles.pageTitle}>Browse Dead Stock</h1>
-              <p className={styles.pageSubtitle}>
-                Discover verified B2B surplus inventory across India.{' '}
-                <span className={styles.listingsBold}>
-                  {filteredProducts.length} listing{filteredProducts.length !== 1 ? 's' : ''}
-                </span>{' '}
-                from KYC-verified businesses.
-              </p>
-            </div>
-
-            {/* Trust strip */}
-            <div className={styles.trustStrip}>
-              <span className={styles.trustItem}>
-                <ShieldCheck size={14} />
-                KYC Verified Sellers
-              </span>
-              <span className={styles.trustItem}>
-                <Package size={14} />
-                Seller-Declared Conditions
-              </span>
-            </div>
-          </div>
-
-          {/* Mobile search + filter trigger */}
-          <div className={styles.mobileControls}>
-            <form className={styles.mobileSearch} onSubmit={handleSearchSubmit}>
-              <input
-                type="text"
-                className={styles.mobileSearchInput}
-                placeholder="Search products, brands, categories..."
-                value={searchInput}
-                onChange={e => setSearchInput(e.target.value)}
-                aria-label="Search inventory"
-              />
-              <button type="submit" className={styles.mobileSearchBtn} aria-label="Search">
-                <Search size={16} />
-              </button>
-            </form>
-            <button
-              className={styles.mobileFilterBtn}
-              onClick={() => setFilterDrawerOpen(true)}
-              type="button"
-              aria-label="Open filters"
-            >
-              <SlidersHorizontal size={16} />
-              Filters
-              {activePills.length > 0 && (
-                <span className={styles.mobileFilterCount}>{activePills.length}</span>
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* ════════════════════════════════════════
-          MAIN CONTENT
+          MAIN CONTENT AREA
       ════════════════════════════════════════ */}
       <div className={styles.mainContainer}>
 
@@ -270,15 +239,52 @@ export default function MarketplacePage() {
           />
         </div>
 
-        {/* ── RIGHT: Results ── */}
+        {/* ── RIGHT: Results & Shelves ── */}
         <div className={styles.resultsCol}>
 
-          {/* Results toolbar */}
+          {/* ── Section Shelves / Tabs ── */}
+          <div className={styles.shelvesTabs}>
+            <button
+              type="button"
+              className={`${styles.shelfTab} ${activeTab === 'all' ? styles.shelfTabActive : ''}`}
+              onClick={() => setActiveTab('all')}
+            >
+              All Listings
+              <span className={styles.shelfCount}>{tabCounts.all}</span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.shelfTab} ${activeTab === 'featured' ? styles.shelfTabActive : ''}`}
+              onClick={() => setActiveTab('featured')}
+            >
+              <Sparkles size={14} className={styles.tabIconGold} />
+              Featured Deals
+              <span className={styles.shelfCount}>{tabCounts.featured}</span>
+            </button>
+            <button
+              type="button"
+              className={`${styles.shelfTab} ${activeTab === 'recent' ? styles.shelfTabActive : ''}`}
+              onClick={() => setActiveTab('recent')}
+            >
+              <Clock size={14} />
+              Recently Added
+            </button>
+            <button
+              type="button"
+              className={`${styles.shelfTab} ${activeTab === 'recommended' ? styles.shelfTabActive : ''}`}
+              onClick={() => setActiveTab('recommended')}
+            >
+              <CheckCircle2 size={14} className={styles.tabIconGreen} />
+              Recommended (Unused Lots)
+              <span className={styles.shelfCount}>{tabCounts.recommended}</span>
+            </button>
+          </div>
+
+          {/* ── Results Toolbar ── */}
           <div className={styles.toolbar}>
             <div className={styles.toolbarLeft}>
               <span className={styles.resultCount}>
-                <strong>{filteredProducts.length.toLocaleString('en-IN')}</strong>
-                {' '}listing{filteredProducts.length !== 1 ? 's' : ''} found
+                Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> verified industrial listing{displayProducts.length !== 1 ? 's' : ''}
               </span>
               {/* Active filter pills */}
               {activePills.length > 0 && (
@@ -300,17 +306,32 @@ export default function MarketplacePage() {
                 </div>
               )}
             </div>
-            <SortDropdown value={sortBy} onChange={setSortBy} />
+
+            <div className={styles.toolbarRight}>
+              <button
+                className={styles.mobileFilterBtn}
+                onClick={() => setFilterDrawerOpen(true)}
+                type="button"
+                aria-label="Open filters"
+              >
+                <SlidersHorizontal size={15} />
+                Filters
+                {activePills.length > 0 && (
+                  <span className={styles.mobileFilterCount}>{activePills.length}</span>
+                )}
+              </button>
+              <SortDropdown value={sortBy} onChange={setSortBy} />
+            </div>
           </div>
 
-          {/* Product Grid */}
-          {filteredProducts.length > 0 ? (
+          {/* ── Product Listings Grid ── */}
+          {displayProducts.length > 0 ? (
             <div className={styles.productGrid} aria-label="Product listings">
-              {filteredProducts.map((product, index) => (
+              {displayProducts.map((product, index) => (
                 <div
                   key={product.id}
                   className="anim-fadeInUp"
-                  style={{ animationDelay: `${Math.min(index * 40, 400)}ms` }}
+                  style={{ animationDelay: `${Math.min(index * 35, 350)}ms` }}
                 >
                   <ProductCard product={product} />
                 </div>
@@ -319,6 +340,7 @@ export default function MarketplacePage() {
           ) : (
             <EmptyState onClear={handleClearAll} />
           )}
+
         </div>
       </div>
 
@@ -339,7 +361,7 @@ export default function MarketplacePage() {
         aria-modal="true"
       >
         <div className={styles.drawerHeader}>
-          <span className={styles.drawerTitle}>Filters</span>
+          <span className={styles.drawerTitle}>Refine Listings</span>
           <button
             className={styles.drawerClose}
             onClick={() => setFilterDrawerOpen(false)}
@@ -360,7 +382,6 @@ export default function MarketplacePage() {
         </div>
       </div>
 
-      <Footer />
     </div>
   );
 }

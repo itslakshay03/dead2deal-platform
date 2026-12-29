@@ -266,9 +266,9 @@ export default function SignupPage() {
                   checked={form.terms} onChange={e => setField('terms', e.target.checked)} />
                 <span className={f.checkboxLabel}>
                   I agree to the{' '}
-                  <a href="#" className={f.checkboxLink}>Terms of Service</a>
+                  <Link to="/terms" target="_blank" className={f.checkboxLink}>Terms of Service</Link>
                   {' '}&amp;{' '}
-                  <a href="#" className={f.checkboxLink}>Privacy Policy</a>.
+                  <Link to="/privacy" target="_blank" className={f.checkboxLink}>Privacy Policy</Link>.
                 </span>
               </label>
               {errors.terms && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.terms}</p>}

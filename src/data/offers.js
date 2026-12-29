@@ -7,14 +7,17 @@
 export const OFFER_TYPE = { RFQ: 'RFQ', OFFER: 'Offer' };
 
 export const OFFER_STATUS = {
-  PENDING:      'Pending',
-  VIEWED:       'Viewed',
-  SENT:         'Sent',
-  NEGOTIATING:  'Negotiating',
-  COUNTERED:    'Countered',
-  ACCEPTED:     'Accepted',
-  REJECTED:     'Rejected',
-  EXPIRED:      'Expired',
+  SUBMITTED:      'Submitted',
+  UNDER_REVIEW:   'Under Review',
+  PENDING:        'Pending',
+  VIEWED:         'Viewed',
+  SENT:           'Sent',
+  OFFER_RECEIVED: 'Offer Received',
+  NEGOTIATING:    'Negotiating',
+  COUNTERED:      'Countered',
+  ACCEPTED:       'Accepted',
+  REJECTED:       'Rejected',
+  EXPIRED:        'Expired',
 };
 
 // ── Mock buyer profiles ──────────────────────────────────────────

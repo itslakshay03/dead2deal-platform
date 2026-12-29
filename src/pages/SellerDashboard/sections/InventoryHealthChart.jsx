@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer
 } from 'recharts';
 import { inventoryHealthData } from '../../../data/dashboard';
 import styles from './InventoryHealthChart.module.css';
@@ -21,22 +21,6 @@ const CustomTooltip = ({ active, payload }) => {
   }
   return null;
 };
-
-const CustomLegend = ({ payload }) => (
-  <ul className={styles.legend}>
-    {payload?.map((entry, i) => {
-      const item = inventoryHealthData[i];
-      return (
-        <li key={entry.value} className={styles.legendItem}>
-          <span className={styles.legendDot} style={{ background: entry.color }} />
-          <span className={styles.legendName}>{entry.value}</span>
-          <span className={styles.legendCount}>{item?.count} items</span>
-          <span className={styles.legendPct}>{item?.value}%</span>
-        </li>
-      );
-    })}
-  </ul>
-);
 
 export default function InventoryHealthChart() {
   const totalItems = inventoryHealthData.reduce((s, d) => s + d.count, 0);
@@ -76,7 +60,6 @@ export default function InventoryHealthChart() {
               ))}
             </Pie>
             <Tooltip content={<CustomTooltip />} />
-            <Legend content={<CustomLegend />} />
           </PieChart>
         </ResponsiveContainer>
 

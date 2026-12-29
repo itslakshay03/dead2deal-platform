@@ -1,0 +1,96 @@
+import { verifyAccessToken } from '../utils/jwt.js';
+import { db } from '../config/db.js';
+
+/**
+ * Middleware to require and verify a valid JWT access token.
+ */
+export async function requireAuth(req, res, next) {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required. Authorization header missing or malformed.',
+      });
+    }
+
+    const token = authHeader.split(' ')[1];
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: 'Bearer token is required.',
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = verifyAccessToken(token);
+    } catch (err) {
+      if (err.name === 'TokenExpiredError') {
+        return res.status(401).json({
+          success: false,
+          message: 'Access token has expired. Please refresh your session.',
+        });
+      }
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid access token.',
+      });
+    }
+
+    // Lookup user in database
+    const user = await db.user.findUnique({
+      where: { id: decoded.id },
+      include: { company: true },
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User associated with this token no longer exists.',
+      });
+    }
+
+    if (user.status === 'SUSPENDED') {
+      return res.status(403).json({
+        success: false,
+        message: 'Account has been suspended. Please contact platform support.',
+      });
+    }
+
+    // Exclude password hash from req.user
+    const { password: _legacyPassword, passwordHash: _passwordHash, ...sanitizedUser } = user;
+    req.user = sanitizedUser;
+    next();
+  } catch (error) {
+    console.error('requireAuth middleware error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error during authentication verification.',
+    });
+  }
+}
+
+/**
+ * Middleware to enforce role-based access control.
+ * @param  {...string} allowedRoles - e.g. 'SELLER', 'BUYER', 'ADMIN'
+ */
+export function requireRole(...allowedRoles) {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Authentication required prior to role verification.',
+      });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Forbidden. This resource requires one of the following roles: ${allowedRoles.join(', ')}. Your role is: ${req.user.role}.`,
+      });
+    }
+
+    next();
+  };
+}

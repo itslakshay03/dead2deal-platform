@@ -1,9 +1,14 @@
 /* ── Charts Row ── */
 .chartsRow {
   display: grid;
-  grid-template-columns: 420px 1fr;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
+  min-width: 0;
+}
+
+.chartsRow > * {
+  min-width: 0;
 }
 
 /* ── Risk + Demand Row ── */
@@ -29,7 +34,7 @@
 /* ── Responsive ── */
 @media (max-width: 1280px) {
   .chartsRow {
-    grid-template-columns: 360px 1fr;
+    grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
   }
 }
 

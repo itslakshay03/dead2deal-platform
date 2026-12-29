@@ -1,9 +1,9 @@
-import React, { useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import {
-  addInventoryItem, newInventoryId, generateMockIntelligence,
+  addInventoryItem, updateInventoryItem, loadInventory, newInventoryId, generateMockIntelligence,
   INVENTORY_STATUS, INVENTORY_CATEGORIES, UNITS,
 } from '../../data/inventory';
 import styles from './AddInventory.module.css';
@@ -507,6 +507,10 @@ function IntelligenceResult({ intel, onViewInventory, onGoInventory }) {
 // ── Main AddInventoryPage ─────────────────────────────────────────
 export default function AddInventoryPage() {
   const navigate = useNavigate();
+  const { id: paramId } = useParams();
+  const [searchParams] = useSearchParams();
+  const editId = paramId || searchParams.get('edit');
+  const isEditing = Boolean(editId);
 
   const [step, setStep] = useState(1);
   const [phase, setPhase] = useState('form'); // 'form' | 'processing' | 'intelligence' | 'success'
@@ -524,6 +528,38 @@ export default function AddInventoryPage() {
     // Step 4
     photos: [], video: null, invoice: null, documents: [],
   });
+
+  // Pre-load existing inventory data if editing
+  useEffect(() => {
+    if (editId) {
+      const items = loadInventory();
+      const existing = items.find(i => i.id === editId || i.productId === editId);
+      if (existing) {
+        setForm({
+          title: existing.title || '',
+          sku: existing.sku || '',
+          category: existing.category || '',
+          subcategory: existing.subcategory || '',
+          brand: existing.brand || '',
+          model: existing.model || '',
+          location: existing.location || '',
+          description: existing.description || '',
+          condition: existing.condition || '',
+          conditionNote: existing.conditionNote || '',
+          quantity: existing.quantity != null ? String(existing.quantity) : '',
+          unit: existing.unit || 'Units',
+          moq: existing.moq != null ? String(existing.moq) : '',
+          referencePrice: existing.referencePrice != null ? String(existing.referencePrice) : '',
+          pricePerUnit: existing.pricePerUnit != null ? String(existing.pricePerUnit) : '',
+          currency: existing.currency || 'INR',
+          photos: existing.photos || [],
+          video: existing.video || null,
+          invoice: existing.invoice || null,
+          documents: existing.documents || [],
+        });
+      }
+    }
+  }, [editId]);
 
   // ── Validation per step ──────────────────────────────────────
   const validateStep = (s) => {
@@ -561,6 +597,18 @@ export default function AddInventoryPage() {
 
   // ── Save Draft ───────────────────────────────────────────────
   const handleSaveDraft = () => {
+    if (isEditing) {
+      updateInventoryItem(editId, {
+        ...form,
+        quantity: Number(form.quantity) || 0,
+        moq: Number(form.moq) || 1,
+        pricePerUnit: Number(form.pricePerUnit) || 0,
+        status: INVENTORY_STATUS.DRAFT,
+      });
+      alert('Listing updated as Draft.');
+      navigate('/inventory');
+      return;
+    }
     const id = newInventoryId();
     const item = {
       id,
@@ -581,7 +629,6 @@ export default function AddInventoryPage() {
 
   // ── Submit ───────────────────────────────────────────────────
   const handleSubmit = async () => {
-    const errs = validateStep(5);
     // No extra validation on review step — just submit
     setPhase('processing');
 
@@ -591,7 +638,23 @@ export default function AddInventoryPage() {
     const intel = generateMockIntelligence(form);
     setIntelligence(intel);
 
-    // Save to inventory as Active
+    if (isEditing) {
+      updateInventoryItem(editId, {
+        ...form,
+        quantity: Number(form.quantity),
+        moq: Number(form.moq) || 1,
+        pricePerUnit: Number(form.pricePerUnit),
+        referencePrice: Number(form.referencePrice) || null,
+        status: INVENTORY_STATUS.ACTIVE,
+        recoveryOpportunity: intel.recoveryOpportunity,
+        intelligence: intel,
+      });
+      setSavedId(editId);
+      setPhase('intelligence');
+      return;
+    }
+
+    // Save new inventory item as Active
     const id = newInventoryId();
     const item = {
       id,
@@ -628,8 +691,12 @@ export default function AddInventoryPage() {
         </Link>
 
         <div className={styles.pageHeader}>
-          <h1 className={styles.pageTitle}>Add Inventory</h1>
-          <p className={styles.pageSubtitle}>List your surplus or excess inventory on Dead2Deal.</p>
+          <h1 className={styles.pageTitle}>{isEditing ? 'Edit Inventory' : 'Add Inventory'}</h1>
+          <p className={styles.pageSubtitle}>
+            {isEditing
+              ? 'Update your inventory specifications, pricing, declared condition, and verification evidence.'
+              : 'List your surplus or excess inventory on Dead2Deal.'}
+          </p>
         </div>
 
         {/* Processing state */}
@@ -693,7 +760,7 @@ export default function AddInventoryPage() {
               </div>
               <div className={styles.navRight}>
                 <button className={styles.btnDraft} onClick={handleSaveDraft} id="form-draft-btn">
-                  Save Draft
+                  {isEditing ? 'Save as Draft' : 'Save Draft'}
                 </button>
                 {step < 5 ? (
                   <button className={styles.btnNext} onClick={handleNext} id="form-next-btn">
@@ -701,7 +768,7 @@ export default function AddInventoryPage() {
                   </button>
                 ) : (
                   <button className={styles.btnSubmit} onClick={handleSubmit} id="form-submit-btn">
-                    Submit Listing
+                    {isEditing ? 'Update & Publish Listing' : 'Submit Listing'}
                   </button>
                 )}
               </div>

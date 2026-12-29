@@ -517,3 +517,24 @@
 .btnGhost:hover {
   color: #0f172a;
 }
+
+/* ── Platform communication notice ── */
+.platformNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #166534;
+  line-height: 1.5;
+  margin-top: 0.5rem;
+}
+
+.platformNotice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #16a34a;
+}

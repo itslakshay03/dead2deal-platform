@@ -1,0 +1,242 @@
+/**
+ * Dead2Deal API Client Service
+ * 
+ * Provides robust HTTP transport, JWT access & refresh token management,
+ * automated 401 retry interceptors, and user-friendly error normalization
+ * for connecting the React frontend to the Dead2Deal Express API.
+ */
+
+const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL)
+  ? import.meta.env.VITE_API_BASE_URL
+  : 'http://localhost:5000/api';
+
+const ACCESS_TOKEN_KEY = 'dead2deal_access_token';
+const REFRESH_TOKEN_KEY = 'dead2deal_refresh_token';
+
+class ApiClient {
+  constructor(baseUrl = API_BASE_URL) {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.isRefreshing = false;
+    this.refreshSubscribers = [];
+  }
+
+  getAccessToken() {
+    try {
+      return localStorage.getItem(ACCESS_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  getRefreshToken() {
+    try {
+      return localStorage.getItem(REFRESH_TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  setTokens(accessToken, refreshToken) {
+    try {
+      if (accessToken) localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+    } catch (err) {
+      console.warn('Failed to save authentication tokens to localStorage:', err);
+    }
+  }
+
+  clearTokens() {
+    try {
+      localStorage.removeItem(ACCESS_TOKEN_KEY);
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+    } catch (err) {
+      console.warn('Failed to clear authentication tokens from localStorage:', err);
+    }
+  }
+
+  hasTokens() {
+    return Boolean(this.getAccessToken() || this.getRefreshToken());
+  }
+
+  /**
+   * Central HTTP Request method with automatic token injection and 401 refresh handling.
+   */
+  async request(endpoint, options = {}, retryOn401 = true) {
+    const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    const token = this.getAccessToken();
+    if (token && !headers['Authorization']) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers,
+      });
+    } catch (networkError) {
+      // Friendly network error normalization
+      const error = new Error('Unable to connect to the Dead2Deal server. Please verify your connection or ensure the API server is active.');
+      error.isNetworkError = true;
+      error.status = 0;
+      throw error;
+    }
+
+    // Attempt automatic refresh if 401 Unauthorized occurs on authenticated endpoint
+    if (response.status === 401 && retryOn401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/register')) {
+      const refreshToken = this.getRefreshToken();
+      if (refreshToken) {
+        try {
+          const refreshRes = await this.refreshToken();
+          if (refreshRes && refreshRes.accessToken) {
+            // Retry the original request with the new access token
+            headers['Authorization'] = `Bearer ${refreshRes.accessToken}`;
+            return this.request(endpoint, { ...options, headers }, false);
+          }
+        } catch {
+          // Refresh failed - session has expired
+          this.clearTokens();
+          const sessionError = new Error('Your session has expired. Please sign in again.');
+          sessionError.status = 401;
+          sessionError.sessionExpired = true;
+          throw sessionError;
+        }
+      }
+    }
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      // Extract most user-friendly error message
+      let message = data.message;
+      if (!message && data.errors && Array.isArray(data.errors) && data.errors.length > 0) {
+        message = data.errors[0].message;
+      }
+      if (!message) {
+        if (response.status === 401) message = 'Invalid email or password.';
+        else if (response.status === 403) message = 'You do not have permission to access this resource.';
+        else if (response.status === 404) message = 'Requested resource was not found.';
+        else if (response.status === 409) message = 'A record with this information already exists.';
+        else message = 'An unexpected server error occurred. Please try again.';
+      }
+
+      const error = new Error(message);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+
+    return data;
+  }
+
+  // HTTP Method Verbs
+  async get(endpoint, options = {}) {
+    return this.request(endpoint, { method: 'GET', ...options });
+  }
+
+  async post(endpoint, body = {}, options = {}) {
+    return this.request(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      ...options,
+    });
+  }
+
+  async put(endpoint, body = {}, options = {}) {
+    return this.request(endpoint, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+      ...options,
+    });
+  }
+
+  async patch(endpoint, body = {}, options = {}) {
+    return this.request(endpoint, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+      ...options,
+    });
+  }
+
+  async delete(endpoint, options = {}) {
+    return this.request(endpoint, { method: 'DELETE', ...options });
+  }
+
+  // Health
+  async checkHealth() {
+    return this.get('/health');
+  }
+
+  // Auth Operations
+  async login({ email, password, portal }) {
+    const response = await this.post('/auth/login', {
+      email,
+      password,
+      portal: portal === 'admin' ? 'admin' : undefined,
+    });
+
+    if (response.accessToken && response.refreshToken) {
+      this.setTokens(response.accessToken, response.refreshToken);
+    }
+    return response;
+  }
+
+  async register(registrationData) {
+    const response = await this.post('/auth/register', registrationData);
+
+    if (response.accessToken && response.refreshToken) {
+      this.setTokens(response.accessToken, response.refreshToken);
+    }
+    return response;
+  }
+
+  async logout() {
+    const refreshToken = this.getRefreshToken();
+    try {
+      if (refreshToken) {
+        await this.post('/auth/logout', { refreshToken }, { headers: {} });
+      }
+    } catch {
+      // Ignore network errors on logout
+    } finally {
+      this.clearTokens();
+    }
+    return { success: true };
+  }
+
+  async getMe() {
+    return this.get('/auth/me');
+  }
+
+  async refreshToken() {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      const error = new Error('No refresh token available');
+      error.status = 401;
+      throw error;
+    }
+
+    const response = await this.post(
+      '/auth/refresh',
+      { refreshToken },
+      { headers: {} }
+    );
+
+    if (response.accessToken) {
+      try {
+        localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
+      } catch (err) {
+        console.warn('Failed to update accessToken in localStorage:', err);
+      }
+    }
+    return response;
+  }
+}
+
+export const apiClient = new ApiClient(API_BASE_URL);
+export default apiClient;

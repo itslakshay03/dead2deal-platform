@@ -4,12 +4,14 @@ import { X, Send, CheckCircle } from 'lucide-react';
 import styles from './Modal.module.css';
 import { createOfferFromModal, addOffer } from '../../data/offers';
 import { useNotifications } from '../../context/NotificationsContext';
+import { useAuth } from '../../context/AuthContext';
 import { NOTIF_TYPE } from '../../data/notifications';
 
 const formatINR = (n) =>
   new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
 
 export default function RFQModal({ isOpen, onClose, product }) {
+  const { user } = useAuth();
   const { triggerWorkflowNotif, addNotification } = useNotifications();
   const [step, setStep] = useState('form'); // 'form' | 'success'
   const [submittedId, setSubmittedId] = useState(null);
@@ -17,10 +19,8 @@ export default function RFQModal({ isOpen, onClose, product }) {
     quantity: product?.moq || 1,
     targetPrice: '',
     message: '',
-    companyName: '',
-    contactPerson: '',
-    email: '',
-    phone: '',
+    companyName: user?.company || '',
+    contactPerson: user?.name || '',
   });
   const [errors, setErrors] = useState({});
   const firstInputRef = useRef(null);
@@ -29,6 +29,9 @@ export default function RFQModal({ isOpen, onClose, product }) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      if (!form.companyName && user?.company) {
+        setForm(f => ({ ...f, companyName: user.company, contactPerson: f.contactPerson || user.name || '' }));
+      }
       setTimeout(() => firstInputRef.current?.focus(), 100);
     } else {
       document.body.style.overflow = '';
@@ -37,7 +40,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
       setSubmittedId(null);
     }
     return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+  }, [isOpen, user]);
 
   // Keyboard close
   useEffect(() => {
@@ -54,9 +57,6 @@ export default function RFQModal({ isOpen, onClose, product }) {
     if (!form.quantity || form.quantity < (product.moq || 1))
       e.quantity = `Minimum order quantity is ${product.moq || 1} units`;
     if (!form.companyName.trim()) e.companyName = 'Company name is required';
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      e.email = 'Valid business email is required';
-    if (!form.phone.trim()) e.phone = 'Contact number is required';
     return e;
   };
 
@@ -70,7 +70,11 @@ export default function RFQModal({ isOpen, onClose, product }) {
       type: 'RFQ',
       product,
       formData: form,
-      buyerInfo: { sellerName: product.seller || 'Seller', buyerId: 'buyer_001' },
+      buyerInfo: {
+        sellerName: product.seller || 'Seller',
+        buyerId: user?.id || 'buyer_001',
+        company: form.companyName || user?.company || 'Company',
+      },
     });
     addOffer(newOffer);
     setSubmittedId(newOffer.id);
@@ -201,7 +205,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
               <div className={styles.divider} />
               <p className={styles.sectionLabel}>Your Business Details</p>
 
-              {/* Row: Company + Contact */}
+              {/* Row: Company + Contact Person */}
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label className={styles.label} htmlFor="rfq-company">
@@ -218,7 +222,9 @@ export default function RFQModal({ isOpen, onClose, product }) {
                   {errors.companyName && <span className={styles.errorMsg}>{errors.companyName}</span>}
                 </div>
                 <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="rfq-contact">Contact Person</label>
+                  <label className={styles.label} htmlFor="rfq-contact">
+                    Contact Person <span className={styles.optional}>(optional)</span>
+                  </label>
                   <input
                     id="rfq-contact"
                     type="text"
@@ -227,38 +233,6 @@ export default function RFQModal({ isOpen, onClose, product }) {
                     onChange={e => handleChange('contactPerson', e.target.value)}
                     placeholder="Your name"
                   />
-                </div>
-              </div>
-
-              {/* Row: Email + Phone */}
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="rfq-email">
-                    Business Email <span className={styles.required}>*</span>
-                  </label>
-                  <input
-                    id="rfq-email"
-                    type="email"
-                    className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
-                    value={form.email}
-                    onChange={e => handleChange('email', e.target.value)}
-                    placeholder="you@company.com"
-                  />
-                  {errors.email && <span className={styles.errorMsg}>{errors.email}</span>}
-                </div>
-                <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="rfq-phone">
-                    Contact Number <span className={styles.required}>*</span>
-                  </label>
-                  <input
-                    id="rfq-phone"
-                    type="tel"
-                    className={`${styles.input} ${errors.phone ? styles.inputError : ''}`}
-                    value={form.phone}
-                    onChange={e => handleChange('phone', e.target.value)}
-                    placeholder="+91 98XXX XXXXX"
-                  />
-                  {errors.phone && <span className={styles.errorMsg}>{errors.phone}</span>}
                 </div>
               </div>
             </div>

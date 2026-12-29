@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Eye, Plus } from 'lucide-react';
 import { recentListings } from '../../../data/dashboard';
 import ConditionBadge from '../../../components/ui/ConditionBadge';
@@ -16,6 +17,8 @@ const statusConfig = {
 };
 
 export default function RecentInventory() {
+  const navigate = useNavigate();
+
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
@@ -24,8 +27,18 @@ export default function RecentInventory() {
           <p className={styles.cardSubtitle}>Your most recent listings</p>
         </div>
         <div className={styles.headerActions}>
-          <button className={styles.viewAllBtn}>View All <ArrowRight size={12} /></button>
-          <button className={styles.addBtn}><Plus size={13} /> Add</button>
+          <button
+            className={styles.viewAllBtn}
+            onClick={() => navigate('/inventory')}
+          >
+            View All <ArrowRight size={12} />
+          </button>
+          <button
+            className={styles.addBtn}
+            onClick={() => navigate('/inventory/new')}
+          >
+            <Plus size={13} /> Add
+          </button>
         </div>
       </div>
 
@@ -87,7 +100,11 @@ export default function RecentInventory() {
                     </span>
                   </td>
                   <td className={styles.td}>
-                    <button className={styles.viewBtn}>
+                    <button
+                      className={styles.viewBtn}
+                      onClick={() => navigate('/inventory')}
+                      title="View in Inventory"
+                    >
                       <Eye size={13} />
                     </button>
                   </td>

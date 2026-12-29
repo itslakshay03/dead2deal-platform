@@ -1,27 +1,46 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { MapPin, Package, ShieldCheck, TrendingUp, FileText, Eye } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { MapPin, Package, ShieldCheck, FileText, Eye, Heart, ShoppingCart, Check } from 'lucide-react';
 import ConditionBadge from './ConditionBadge';
 import { sellers } from '../../data/sellers';
+import { useCommerce } from '../../context/CommerceContext';
+import { useAuth } from '../../context/AuthContext';
 import styles from './ProductCard.module.css';
 
 const formatINR = (amount) =>
   new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amount);
 
-const demandConfig = {
-  'Very High Demand': { className: 'demandHigh', label: 'Very High Demand' },
-  'High Demand':      { className: 'demandHigh', label: 'High Demand' },
-  'Moderate Demand':  { className: 'demandMid',  label: 'Moderate Demand' },
-  'Recovery Opportunity': { className: 'demandRec', label: 'Recovery Opportunity' },
-};
-
 export default function ProductCard({ product }) {
+  const { toggleWishlist, isInWishlist, toggleCart, isInCart } = useCommerce();
+  const { isBuyer } = useAuth();
+  const navigate = useNavigate();
+  const [justAdded, setJustAdded] = useState(false);
   const seller = sellers.find(s => s.id === product.sellerId);
-  const demand = demandConfig[product.demandSignal] || demandConfig['Moderate Demand'];
+  const isWishlisted = isInWishlist(product.id);
+  const inCart = isInCart(product.id);
+
   const totalEvidence =
     (product.evidenceFiles?.photos || 0) +
     (product.evidenceFiles?.videos || 0) +
     (product.evidenceFiles?.invoiceAvailable ? 1 : 0);
+
+  const lotValue = product.pricePerUnit * product.quantity;
+
+  const handleAddToCart = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isBuyer) {
+      navigate('/login', { state: { from: { pathname: `/marketplace/${product.id}` } } });
+      return;
+    }
+    toggleCart(product, product.moq || 1);
+    if (!inCart) {
+      setJustAdded(true);
+      setTimeout(() => setJustAdded(false), 2000);
+    } else {
+      setJustAdded(false);
+    }
+  };
 
   return (
     <article className={styles.card} aria-label={`${product.title} listing`}>
@@ -37,6 +56,7 @@ export default function ProductCard({ product }) {
             e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=400&q=60';
           }}
         />
+
         {/* Badges overlay */}
         <div className={styles.imageBadges}>
           {seller?.verified && (
@@ -49,20 +69,52 @@ export default function ProductCard({ product }) {
             <span className={styles.featuredBadge}>Featured</span>
           )}
         </div>
-        {/* Demand signal */}
-        {product.demandSignal && (
-          <span className={`${styles.demandBadge} ${styles[demand.className]}`}>
-            <TrendingUp size={10} strokeWidth={2.5} />
-            {product.demandSignal}
-          </span>
-        )}
+
+        {/* Top-right quick actions: Wishlist & Cart */}
+        <div className={styles.topRightActions}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!isBuyer) {
+                navigate('/login', { state: { from: { pathname: `/marketplace/${product.id}` } } });
+                return;
+              }
+              toggleWishlist(product);
+            }}
+            className={`${styles.iconCircleBtn} ${isWishlisted ? styles.iconCircleWishlisted : ''}`}
+            title={isWishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}
+            aria-label="Save to Wishlist"
+          >
+            <Heart size={14} fill={isWishlisted ? '#059669' : 'none'} color={isWishlisted ? '#059669' : '#64748b'} />
+          </button>
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            className={`${styles.iconCircleBtn} ${justAdded ? styles.iconCircleSuccess : inCart ? styles.iconCircleActive : ''}`}
+            title={inCart ? 'Remove from Cart' : 'Add to Cart'}
+            aria-label={inCart ? 'Remove from Cart' : 'Add to Cart'}
+          >
+            {justAdded ? <Check size={13} color="#059669" strokeWidth={3} /> : <ShoppingCart size={13} color={inCart ? '#059669' : '#64748b'} />}
+          </button>
+        </div>
+
+        {/* Availability Badge */}
+        <span className={styles.availabilityBadge}>
+          <span className={styles.stockDot} />
+          In Stock · Ready to Ship
+        </span>
       </div>
 
       {/* ── Card Body ──────────────────────────────────── */}
       <div className={styles.body}>
 
-        {/* Category */}
-        <span className={styles.category}>{product.category}</span>
+        {/* Category & Condition row */}
+        <div className={styles.categoryRow}>
+          <span className={styles.category}>{product.category}</span>
+          <ConditionBadge condition={product.condition} size="sm" />
+        </div>
 
         {/* Title */}
         <h3 className={styles.title}>
@@ -71,39 +123,41 @@ export default function ProductCard({ product }) {
           </Link>
         </h3>
 
-        {/* Seller */}
+        {/* Seller Info */}
         <p className={styles.seller}>
-          {seller?.companyName || 'Unknown Seller'}
+          Sold by <strong>{seller?.companyName || 'Verified Enterprise'}</strong>
         </p>
 
-        {/* Meta row — location + quantity */}
+        {/* Meta row — Location & Quantity */}
         <div className={styles.metaRow}>
           <span className={styles.metaItem}>
             <MapPin size={12} strokeWidth={2} />
-            {product.location?.display || 'India'}
+            {product.location?.display || 'All India'}
           </span>
           <span className={styles.metaItem}>
             <Package size={12} strokeWidth={2} />
-            {product.quantity.toLocaleString('en-IN')} units available
+            <strong>{product.quantity.toLocaleString('en-IN')} units</strong> available
           </span>
         </div>
-
-        {/* Condition */}
-        <ConditionBadge condition={product.condition} size="sm" />
 
         {/* Evidence indicator */}
         {totalEvidence > 0 && (
           <span className={styles.evidence}>
             <FileText size={11} />
-            {totalEvidence} supporting document{totalEvidence !== 1 ? 's' : ''} available
+            {totalEvidence} verified document{totalEvidence !== 1 ? 's' : ''} on record
           </span>
         )}
 
-        {/* Price */}
+        {/* Price & Lot Value */}
         <div className={styles.priceRow}>
           <div>
-            <span className={styles.price}>₹{formatINR(product.pricePerUnit)}</span>
-            <span className={styles.perUnit}> / unit</span>
+            <div className={styles.unitPriceWrap}>
+              <span className={styles.price}>₹{formatINR(product.pricePerUnit)}</span>
+              <span className={styles.perUnit}> / unit</span>
+            </div>
+            <div className={styles.lotValue}>
+              Total Lot: ₹{formatINR(lotValue)}
+            </div>
           </div>
           {product.moq && (
             <span className={styles.moq}>MOQ: {product.moq} units</span>
@@ -119,16 +173,16 @@ export default function ProductCard({ product }) {
           id={`view-details-${product.id}`}
           aria-label={`View details for ${product.title}`}
         >
-          <Eye size={14} />
+          <Eye size={13} />
           View Details
         </Link>
         <Link
-          to={`/marketplace/${product.id}`}
+          to={`/offers/rfq/new/${product.id}`}
           className={styles.btnRFQ}
           id={`send-rfq-${product.id}`}
-          aria-label={`Send RFQ for ${product.title}`}
+          aria-label={`Request quote for ${product.title}`}
         >
-          Send RFQ
+          Request Quote
         </Link>
       </div>
     </article>

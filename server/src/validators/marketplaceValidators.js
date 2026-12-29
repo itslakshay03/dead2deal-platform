@@ -1,0 +1,96 @@
+import { z } from 'zod';
+import { checkContactGuard } from '../utils/contactGuard.js';
+
+// ── Shared message refine helper ──────────────────────────────────────────
+// Rejects any message that contains direct contact info (phone, email, etc.)
+// Admins bypass this at the controller level, not here.
+function noContactInfo(val) {
+  if (!val) return true; // Optional fields are fine when empty
+  return !checkContactGuard(val).blocked;
+}
+
+const CONTACT_MSG =
+  'Direct contact details (phone, email, WhatsApp, etc.) are not permitted in messages. ' +
+  'All communication must remain within the Dead2Deal platform.';
+
+export const inventorySchema = z.object({
+  title: z.string().min(3, 'Title must be at least 3 characters long'),
+  category: z.string().min(2, 'Category is required'),
+  quantity: z.coerce.number().int().positive('Quantity must be a positive integer'),
+  unitPrice: z.coerce.number().positive('Unit price must be greater than 0'),
+  moq: z.coerce.number().int().positive().optional().default(1),
+  condition: z.enum(['NEW_UNUSED', 'OPEN_BOX', 'USED', 'REFURBISHED'], {
+    errorMap: () => ({
+      message: 'Invalid condition. Allowed values: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED.',
+    }),
+  }),
+  status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD']).optional().default('ACTIVE'),
+  description: z.string().optional(),
+  warehouseLocation: z.string().optional(),
+  locationCity: z.string().optional(),
+  locationState: z.string().optional(),
+  unit: z.string().optional().default('Units'),
+  brand: z.string().optional(),
+  model: z.string().optional(),
+  images: z.union([z.array(z.string()), z.string()]).optional(),
+  sku: z.string().optional(),
+  originalPrice: z.coerce.number().optional(),
+  minPrice: z.coerce.number().optional(),
+  intelligence: z.any().optional(), // Seller decision-support
+});
+
+export const inventoryStatusSchema = z.object({
+  status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD'], {
+    errorMap: () => ({ message: 'Status must be ACTIVE, DRAFT, AT_RISK, or SOLD.' }),
+  }),
+});
+
+export const rfqSchema = z.object({
+  inventoryItemId: z.string().min(1, 'Product/inventory item ID is required'),
+  quantity: z.coerce.number().int().positive('Quantity must be greater than 0'),
+  requestedPrice: z.coerce.number().positive('Requested price must be greater than 0').optional(),
+  targetPrice: z.coerce.number().positive().optional(),
+  message: z
+    .string()
+    .optional()
+    .refine(noContactInfo, { message: CONTACT_MSG }),
+  notes: z
+    .string()
+    .optional()
+    .refine(noContactInfo, { message: CONTACT_MSG }),
+});
+
+export const offerSchema = z.object({
+  rfqId: z.string().min(1, 'RFQ ID is required'),
+  amount: z.coerce.number().positive('Offer price must be greater than 0'),
+  quantity: z.coerce.number().int().positive('Quantity must be greater than 0'),
+  message: z
+    .string()
+    .optional()
+    .refine(noContactInfo, { message: CONTACT_MSG }),
+});
+
+export const counterOfferSchema = z.object({
+  price: z.coerce.number().positive('Counter price must be greater than 0'),
+  quantity: z.coerce.number().int().positive().optional(),
+  message: z
+    .string()
+    .optional()
+    .refine(noContactInfo, { message: CONTACT_MSG }),
+});
+
+export const orderSchema = z.object({
+  offerId: z.string().optional(),
+  rfqId: z.string().optional(),
+  inventoryItemId: z.string().min(1, 'Inventory item ID is required'),
+  quantity: z.coerce.number().int().positive('Quantity must be greater than 0'),
+  totalAmount: z.coerce.number().positive('Total amount must be greater than 0'),
+  shippingAddress: z.string().optional(),
+});
+
+export const orderStatusSchema = z.object({
+  status: z.enum(['PROCESSING', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED', 'CANCELLED']).optional(),
+  carrier: z.string().optional(),
+  trackingNumber: z.string().optional(),
+  fulfillmentStatus: z.string().optional(),
+});

@@ -3,26 +3,36 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Package, Zap, Users, MessageSquare,
   BarChart3, Settings, ChevronLeft, ChevronRight,
-  LogOut, HelpCircle, Bell, Plus, Store, Target
+  LogOut, HelpCircle, Bell, Plus, House, Target, Truck, User
 } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationsContext';
+import { useAuth } from '../../context/AuthContext';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
-  { icon: LayoutDashboard, label: 'Dashboard',              path: '/dashboard',        exact: true  },
-  { icon: Package,         label: 'Inventory',              path: '/inventory',        exact: false },
-  { icon: Zap,             label: 'Recovery Intelligence',  path: '/dashboard/intel',  exact: false },
-  { icon: Users,           label: 'Buyer Demand',           path: '/dashboard/buyers', exact: false },
-  { icon: Target,          label: 'Buyer Matching',         path: '/buyer-matching',   exact: false },
-  { icon: MessageSquare,   label: 'Offers & RFQs',          path: '/dashboard/offers', exact: false },
-  { icon: BarChart3,       label: 'Analytics',              path: '/analytics',            exact: false },
-  { icon: Bell,            label: 'Notifications',           path: '/notifications',        exact: false },
-  { icon: Settings,        label: 'Settings',               path: '/dashboard/settings',  exact: false },
+  { icon: LayoutDashboard, label: 'Dashboard',             path: '/dashboard',       exact: true  },
+  { icon: Package,         label: 'Inventory',             path: '/inventory',       exact: false },
+  { icon: Target,          label: 'Buyer Matching',        path: '/buyer-matching',  exact: false },
+  { icon: MessageSquare,   label: 'Offers / RFQs',         path: '/offers',          exact: false },
+  { icon: Truck,           label: 'Orders / Deals',        path: '/orders',          exact: false },
+  { icon: BarChart3,       label: 'Analytics',             path: '/analytics',       exact: false },
+  { icon: Bell,            label: 'Notifications',          path: '/notifications',   exact: false },
+  { icon: User,            label: 'Profile',               path: '/profile',         exact: false },
+  { icon: Settings,        label: 'Settings',              path: '/settings',        exact: false },
 ];
 
 export default function Sidebar({ seller, collapsed, onToggle }) {
   const navigate = useNavigate();
   const { unreadCount } = useNotifications();
+
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
+      logout();
+      navigate('/login');
+    }
+  };
 
   return (
     <aside className={`${styles.sidebar} ${collapsed ? styles.collapsed : ''}`}>
@@ -97,13 +107,21 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
       <div className={styles.sidebarBottom}>
         {!collapsed && (
           <button
-            className={styles.marketplaceBtn}
-            onClick={() => navigate('/marketplace')}
+            className={styles.homeBtn}
+            onClick={() => navigate('/')}
           >
-            <Store size={14} />
-            View Marketplace
+            <House size={14} />
+            Home
           </button>
         )}
+        <button
+          className={styles.logoutBtn}
+          onClick={handleLogout}
+          title="Sign Out"
+        >
+          <LogOut size={16} />
+          {!collapsed && <span>Sign Out</span>}
+        </button>
         <button
           className={styles.collapseBtn}
           onClick={onToggle}

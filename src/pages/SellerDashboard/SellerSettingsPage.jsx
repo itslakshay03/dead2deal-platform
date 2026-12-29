@@ -1,0 +1,363 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Landmark, Bell, Lock, Truck, ShieldCheck,
+  Save, CheckCircle2, AlertCircle, Smartphone, Mail, LogOut
+} from 'lucide-react';
+import DashboardLayout from './DashboardLayout';
+import { useAuth } from '../../context/AuthContext';
+import styles from './SellerSettingsPage.module.css';
+
+export default function SellerSettingsPage() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('payouts');
+  const [isSaved, setIsSaved] = useState(false);
+
+  const handleLogout = () => {
+    if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
+      logout();
+      navigate('/login');
+    }
+  };
+
+  // Form states
+  const [bankSettings, setBankSettings] = useState({
+    accountNumber: '984400210009841',
+    confirmAccountNumber: '984400210009841',
+    ifsc: 'HDFC0000128',
+    beneficiaryName: 'KSB India Private Limited',
+    bankName: 'HDFC Bank Ltd., Sector 62 Branch, Noida',
+    payoutCycle: 'T+2 Days Post Inspection Sign-off',
+  });
+
+  const [notifications, setNotifications] = useState({
+    emailRfqs: true,
+    emailOffers: true,
+    smsAlerts: true,
+    whatsappUpdates: true,
+    weeklyDigest: false,
+  });
+
+  const [security, setSecurity] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+    twoFactorEnabled: true,
+  });
+
+  const [policies, setPolicies] = useState({
+    inspectionWindow: '48 Hours',
+    freightPreference: 'Ex-Works / Buyer Arranged',
+    moqEnforcement: 'Strict MOQ Required',
+  });
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    setIsSaved(true);
+    setTimeout(() => setIsSaved(false), 3500);
+  };
+
+  return (
+    <DashboardLayout>
+      <div className={styles.wrapper}>
+        <div className={styles.header}>
+          <div>
+            <h1 className={styles.title}>Seller Account &amp; Operations Settings</h1>
+            <p className={styles.subtitle}>
+              Configure your escrow payout banking details, automated notification alerts, security, and transaction policies.
+            </p>
+          </div>
+        </div>
+
+        {isSaved && (
+          <div className={styles.alertSuccess}>
+            <CheckCircle2 size={18} />
+            <span>Settings saved and updated successfully.</span>
+          </div>
+        )}
+
+        {/* Tab Navigation */}
+        <div className={styles.tabs}>
+          <button
+            className={`${styles.tabBtn} ${activeTab === 'payouts' ? styles.tabBtnActive : ''}`}
+            onClick={() => setActiveTab('payouts')}
+            type="button"
+          >
+            <Landmark size={16} /> Escrow Payouts &amp; Bank
+          </button>
+          <button
+            className={`${styles.tabBtn} ${activeTab === 'notifications' ? styles.tabBtnActive : ''}`}
+            onClick={() => setActiveTab('notifications')}
+            type="button"
+          >
+            <Bell size={16} /> Notification Alerts
+          </button>
+          <button
+            className={`${styles.tabBtn} ${activeTab === 'security' ? styles.tabBtnActive : ''}`}
+            onClick={() => setActiveTab('security')}
+            type="button"
+          >
+            <Lock size={16} /> Security &amp; Auth
+          </button>
+          <button
+            className={`${styles.tabBtn} ${activeTab === 'policies' ? styles.tabBtnActive : ''}`}
+            onClick={() => setActiveTab('policies')}
+            type="button"
+          >
+            <Truck size={16} /> Commercial Policies
+          </button>
+        </div>
+
+        <div className={styles.contentCard}>
+          {/* TAB 1: Payouts */}
+          {activeTab === 'payouts' && (
+            <form onSubmit={handleSave} className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>Escrow Settlement Bank Account</h3>
+              <p className={styles.sectionDesc}>
+                All buyer escrow payments are transferred directly to this verified commercial bank account upon delivery sign-off.
+              </p>
+
+              <div className={styles.formGrid}>
+                <div className={styles.formGroup}>
+                  <label>Beneficiary Account Name</label>
+                  <input
+                    type="text"
+                    value={bankSettings.beneficiaryName}
+                    onChange={(e) => setBankSettings({ ...bankSettings, beneficiaryName: e.target.value })}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Bank Name &amp; Branch</label>
+                  <input
+                    type="text"
+                    value={bankSettings.bankName}
+                    onChange={(e) => setBankSettings({ ...bankSettings, bankName: e.target.value })}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Current Account Number</label>
+                  <input
+                    type="text"
+                    value={bankSettings.accountNumber}
+                    onChange={(e) => setBankSettings({ ...bankSettings, accountNumber: e.target.value })}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>IFSC Code</label>
+                  <input
+                    type="text"
+                    value={bankSettings.ifsc}
+                    onChange={(e) => setBankSettings({ ...bankSettings, ifsc: e.target.value })}
+                    className={styles.input}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.infoBanner}>
+                <ShieldCheck size={20} className={styles.infoIcon} />
+                <div>
+                  <strong>Penny-drop verification confirmed</strong>
+                  <p>Bank account is validated and linked to GSTIN 09AAACK1234F1Z5.</p>
+                </div>
+              </div>
+
+              <button type="submit" className={styles.saveBtn}>
+                <Save size={16} /> Save Payout Settings
+              </button>
+            </form>
+          )}
+
+          {/* TAB 2: Notifications */}
+          {activeTab === 'notifications' && (
+            <form onSubmit={handleSave} className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>Notification Alerts &amp; Channels</h3>
+              <p className={styles.sectionDesc}>
+                Ensure you never miss incoming RFQs, counter-offers, and delivery inspection milestones.
+              </p>
+
+              <div className={styles.toggleList}>
+                <label className={styles.toggleItem}>
+                  <div>
+                    <strong>Email Alerts for New RFQs &amp; Enquiries</strong>
+                    <p>Instant notification when an enterprise buyer submits a quotation request.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={notifications.emailRfqs}
+                    onChange={(e) => setNotifications({ ...notifications, emailRfqs: e.target.checked })}
+                    className={styles.checkbox}
+                  />
+                </label>
+
+                <label className={styles.toggleItem}>
+                  <div>
+                    <strong>Deal Offer Acceptance &amp; Counters</strong>
+                    <p>Receive notifications when buyers counter or approve your commercial terms.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={notifications.emailOffers}
+                    onChange={(e) => setNotifications({ ...notifications, emailOffers: e.target.checked })}
+                    className={styles.checkbox}
+                  />
+                </label>
+
+                <label className={styles.toggleItem}>
+                  <div>
+                    <strong>WhatsApp High-Priority Deal Alerts</strong>
+                    <p>Receive WhatsApp message notifications on +91 98765 43210 for urgent updates.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={notifications.whatsappUpdates}
+                    onChange={(e) => setNotifications({ ...notifications, whatsappUpdates: e.target.checked })}
+                    className={styles.checkbox}
+                  />
+                </label>
+
+                <label className={styles.toggleItem}>
+                  <div>
+                    <strong>SMS Delivery &amp; Escrow Release OTPs</strong>
+                    <p>Standard carrier tracking updates and delivery verification alerts.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={notifications.smsAlerts}
+                    onChange={(e) => setNotifications({ ...notifications, smsAlerts: e.target.checked })}
+                    className={styles.checkbox}
+                  />
+                </label>
+              </div>
+
+              <button type="submit" className={styles.saveBtn}>
+                <Save size={16} /> Update Notification Preferences
+              </button>
+            </form>
+          )}
+
+          {/* TAB 3: Security */}
+          {activeTab === 'security' && (
+            <form onSubmit={handleSave} className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>Security &amp; Corporate Access</h3>
+              <p className={styles.sectionDesc}>
+                Manage your credentials and two-factor authentication safeguards.
+              </p>
+
+              <div className={styles.formGrid}>
+                <div className={styles.formGroup}>
+                  <label>Current Password</label>
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    value={security.currentPassword}
+                    onChange={(e) => setSecurity({ ...security, currentPassword: e.target.value })}
+                    className={styles.input}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>New Password</label>
+                  <input
+                    type="password"
+                    placeholder="Min 8 characters"
+                    value={security.newPassword}
+                    onChange={(e) => setSecurity({ ...security, newPassword: e.target.value })}
+                    className={styles.input}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.twoFactorBox}>
+                <ShieldCheck size={24} className={styles.twoFactorIcon} />
+                <div className={styles.twoFactorText}>
+                  <strong>Two-Factor Authentication (2FA) is Active</strong>
+                  <p>SMS and email verification codes are required during login and escrow payout modifications.</p>
+                </div>
+              </div>
+
+              <button type="submit" className={styles.saveBtn}>
+                <Save size={16} /> Update Security Settings
+              </button>
+
+              <div style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--color-gray-200)' }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-navy-900)', margin: '0 0 0.5rem' }}>Active Sessions &amp; Sign Out</h4>
+                <p style={{ fontSize: '0.85rem', color: 'var(--color-gray-500)', margin: '0 0 1rem' }}>
+                  Terminate your authenticated session on this browser or log out across corporate devices.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  id="settings-logout-btn"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '10px 20px',
+                    background: 'rgba(239, 68, 68, 0.08)',
+                    border: '1.5px solid rgba(239, 68, 68, 0.25)',
+                    borderRadius: 'var(--radius-lg)',
+                    color: '#dc2626',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={16} /> Sign Out of All Sessions
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 4: Policies */}
+          {activeTab === 'policies' && (
+            <form onSubmit={handleSave} className={styles.formSection}>
+              <h3 className={styles.sectionTitle}>Standard Deal &amp; Liquidation Policies</h3>
+              <p className={styles.sectionDesc}>
+                Default commercial assumptions applied to your listings and RFQ templates.
+              </p>
+
+              <div className={styles.formGrid}>
+                <div className={styles.formGroup}>
+                  <label>Buyer Inspection Duration</label>
+                  <select
+                    value={policies.inspectionWindow}
+                    onChange={(e) => setPolicies({ ...policies, inspectionWindow: e.target.value })}
+                    className={styles.input}
+                  >
+                    <option>48 Hours (Standard)</option>
+                    <option>72 Hours</option>
+                    <option>Pre-Dispatch Physical Yard Inspection Only</option>
+                  </select>
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Default Freight Arrangement</label>
+                  <select
+                    value={policies.freightPreference}
+                    onChange={(e) => setPolicies({ ...policies, freightPreference: e.target.value })}
+                    className={styles.input}
+                  >
+                    <option>Ex-Works (Buyer Arranges Vehicle)</option>
+                    <option>FOR Destination (Seller Facilitates Carrier)</option>
+                    <option>Dead2Deal Logistics Desk</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" className={styles.saveBtn}>
+                <Save size={16} /> Save Commercial Policies
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

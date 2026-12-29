@@ -2,11 +2,14 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
+import { CommerceProvider } from './context/CommerceContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import ScrollToTop from './components/layout/ScrollToTop';
 import LandingPage from './pages/LandingPage/LandingPage';
 
 // Auth pages (eager — small and needed immediately)
 import LoginPage          from './pages/Auth/LoginPage';
+import AdminLoginPage     from './pages/Auth/AdminLoginPage';
 import SignupPage         from './pages/Auth/SignupPage';
 import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
 
@@ -25,6 +28,41 @@ const DemandPage          = React.lazy(() => import('./pages/Demand/DemandPage')
 const AnalyticsPage       = React.lazy(() => import('./pages/Analytics/AnalyticsPage'));
 const AnalyticsDetailPage = React.lazy(() => import('./pages/Analytics/AnalyticsDetailPage'));
 const NotificationsPage   = React.lazy(() => import('./pages/Notifications/NotificationsPage'));
+
+// New Public & Utility Pages (Phase 13)
+const HowItWorksPage      = React.lazy(() => import('./pages/Public/HowItWorksPage'));
+const ResourcesPage       = React.lazy(() => import('./pages/Public/ResourcesPage'));
+const AboutPage           = React.lazy(() => import('./pages/Public/AboutPage'));
+const ContactPage         = React.lazy(() => import('./pages/Public/ContactPage'));
+const FAQPage             = React.lazy(() => import('./pages/Public/FAQPage'));
+const TermsPage           = React.lazy(() => import('./pages/Public/TermsPage'));
+const PrivacyPage         = React.lazy(() => import('./pages/Public/PrivacyPage'));
+
+// New Buyer Pages (Phase 13)
+const CartPage            = React.lazy(() => import('./pages/Cart/CartPage'));
+const WishlistPage        = React.lazy(() => import('./pages/Wishlist/WishlistPage'));
+
+// New Dual & Seller Pages (Phase 13)
+const OrdersPage          = React.lazy(() => import('./pages/Orders/OrdersPage'));
+const ProfilePage         = React.lazy(() => import('./pages/Profile/ProfilePage'));
+const PublicSellerProfilePage = React.lazy(() => import('./pages/Profile/PublicSellerProfilePage'));
+const SellerSettingsPage  = React.lazy(() => import('./pages/SellerDashboard/SellerSettingsPage'));
+
+// Admin Operations Portal Pages (Phase 17)
+const AdminOverviewPage      = React.lazy(() => import('./pages/Admin/AdminOverviewPage'));
+const AdminUsersPage         = React.lazy(() => import('./pages/Admin/AdminUsersPage'));
+const AdminBuyersPage        = React.lazy(() => import('./pages/Admin/AdminBuyersPage'));
+const AdminSellersPage       = React.lazy(() => import('./pages/Admin/AdminSellersPage'));
+const AdminInventoryPage     = React.lazy(() => import('./pages/Admin/AdminInventoryPage'));
+const AdminKYCPage           = React.lazy(() => import('./pages/Admin/AdminKYCPage'));
+const AdminRFQsPage          = React.lazy(() => import('./pages/Admin/AdminRFQsPage'));
+const AdminOffersPage        = React.lazy(() => import('./pages/Admin/AdminOffersPage'));
+const AdminOrdersPage        = React.lazy(() => import('./pages/Admin/AdminOrdersPage'));
+const AdminDisputesPage      = React.lazy(() => import('./pages/Admin/AdminDisputesPage'));
+const AdminAnalyticsPage     = React.lazy(() => import('./pages/Admin/AdminAnalyticsPage'));
+const AdminNotificationsPage = React.lazy(() => import('./pages/Admin/AdminNotificationsPage'));
+const AdminAuditLogsPage     = React.lazy(() => import('./pages/Admin/AdminAuditLogsPage'));
+const AdminSettingsPage      = React.lazy(() => import('./pages/Admin/AdminSettingsPage'));
 
 const Spinner = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#f9fafb' }}>
@@ -49,151 +87,345 @@ function NotFound() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       {/* AuthProvider wraps all routes so every component can useAuth() */}
       <AuthProvider>
         <NotificationsProvider>
-        <React.Suspense fallback={<Spinner />}>
-          <Routes>
-            {/* ── Public pages ── */}
-            <Route path="/"               element={<LandingPage />} />
-            <Route path="/marketplace"    element={<MarketplacePage />} />
-            <Route path="/marketplace/:id" element={<ProductDetailPage />} />
+          <CommerceProvider>
+            <React.Suspense fallback={<Spinner />}>
+              <Routes>
+                {/* ── Public Core Pages ── */}
+                <Route path="/"               element={<LandingPage />} />
+                <Route path="/marketplace"    element={<MarketplacePage />} />
+                <Route path="/marketplace/:id" element={<ProductDetailPage />} />
+                <Route path="/sellers/:sellerId" element={<PublicSellerProfilePage />} />
 
-            {/* ── Auth pages ── */}
-            <Route path="/login"           element={<LoginPage />} />
-            <Route path="/signup"          element={<SignupPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                {/* ── Public Information & Help Pages ── */}
+                <Route path="/how-it-works"   element={<HowItWorksPage />} />
+                <Route path="/resources"      element={<ResourcesPage />} />
+                <Route path="/about"          element={<AboutPage />} />
+                <Route path="/contact"        element={<ContactPage />} />
+                <Route path="/faq"            element={<FAQPage />} />
+                <Route path="/terms"          element={<TermsPage />} />
+                <Route path="/privacy"        element={<PrivacyPage />} />
 
-            {/* ── Protected: Seller Dashboard ── */}
-            <Route
-              path="/dashboard/*"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <SellerDashboardPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Buyer Commerce Pages ── */}
+                <Route path="/cart" element={
+                  <ProtectedRoute requiredRole="buyer">
+                    <CartPage />
+                  </ProtectedRoute>
+                } />
+                <Route path="/wishlist" element={
+                  <ProtectedRoute requiredRole="buyer">
+                    <WishlistPage />
+                  </ProtectedRoute>
+                } />
 
-            {/* ── Protected: Inventory Management (Phase 6) ──
-                /inventory     → InventoryPage (list)
-                /inventory/new → AddInventoryPage (create)
-                Buyers → /marketplace | Unauthenticated → /login
-            ── */}
-            <Route
-              path="/inventory"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <InventoryPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/inventory/new"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <AddInventoryPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Auth Pages ── */}
+                <Route path="/login"           element={<LoginPage />} />
+                <Route path="/admin-login"     element={<AdminLoginPage />} />
+                <Route path="/signup"          element={<SignupPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-            {/* ── Protected: Offers & RFQs — accessible by both seller and buyer ──
-                Seller → sees incoming requests + DashboardLayout
-                Buyer  → sees their own requests + PublicNavbar
-                Unauthenticated → /login
-            ── */}
-            <Route
-              path="/offers"
-              element={
-                <ProtectedRoute>
-                  <OffersPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/offers/rfq/new/:productId"
-              element={
-                <ProtectedRoute>
-                  <CreateRFQPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/offers/rfq/:id"
-              element={
-                <ProtectedRoute>
-                  <OfferDetailPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/offers/:id"
-              element={
-                <ProtectedRoute>
-                  <OfferDetailPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Protected: Seller Dashboard ── */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <SellerDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/*"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <SellerDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            {/* ── Protected: Buyer Matching — seller only ── */}
-            <Route
-              path="/buyer-matching"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <BuyerMatchingPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/buyer-matching/:id"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <BuyerDetailPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Protected: Inventory Management (Seller) ── */}
+                <Route
+                  path="/inventory"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <InventoryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/inventory/new"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <AddInventoryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/inventory/add"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <AddInventoryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/inventory/edit/:id"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <AddInventoryPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            {/* ── Protected: Demand Discovery — buyer only ── */}
-            <Route
-              path="/demand"
-              element={
-                <ProtectedRoute requiredRole="buyer">
-                  <DemandPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Protected: Orders & Fulfillment (Buyer / Seller Dynamic) ── */}
+                <Route
+                  path="/orders"
+                  element={
+                    <ProtectedRoute>
+                      <OrdersPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            {/* ── Protected: Recovery Analytics — seller only ── */}
-            <Route
-              path="/analytics"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <AnalyticsPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/analytics/:id"
-              element={
-                <ProtectedRoute requiredRole="seller">
-                  <AnalyticsDetailPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Protected: User / Corporate Profile (Buyer / Seller Dynamic) ── */}
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute>
+                      <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            {/* ── Notifications ── */}
-            <Route
-              path="/notifications"
-              element={
-                <ProtectedRoute>
-                  <NotificationsPage />
-                </ProtectedRoute>
-              }
-            />
+                {/* ── Protected: Seller Settings ── */}
+                <Route
+                  path="/settings"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <SellerSettingsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/dashboard/settings"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <SellerSettingsPage />
+                    </ProtectedRoute>
+                  }
+                />
 
-            {/* ── Fallback ── */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </React.Suspense>
+                {/* ── Protected: Offers & RFQs (Accessible by both seller and buyer) ── */}
+                <Route
+                  path="/offers"
+                  element={
+                    <ProtectedRoute>
+                      <OffersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/offers/rfq/new/:productId"
+                  element={
+                    <ProtectedRoute>
+                      <CreateRFQPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/offers/rfq/:id"
+                  element={
+                    <ProtectedRoute>
+                      <OfferDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/offers/:id"
+                  element={
+                    <ProtectedRoute>
+                      <OfferDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* ── Protected: Buyer Matching — seller only ── */}
+                <Route
+                  path="/buyer-matching"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <BuyerMatchingPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/buyer-matching/:id"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <BuyerDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* ── Protected: Demand Discovery — buyer only ── */}
+                <Route
+                  path="/demand"
+                  element={
+                    <ProtectedRoute requiredRole="buyer">
+                      <DemandPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* ── Protected: Recovery Analytics — seller only ── */}
+                <Route
+                  path="/analytics"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <AnalyticsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/analytics/:id"
+                  element={
+                    <ProtectedRoute requiredRole="seller">
+                      <AnalyticsDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* ── Protected: Notifications ── */}
+                <Route
+                  path="/notifications"
+                  element={
+                    <ProtectedRoute>
+                      <NotificationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* ── Protected: Dedicated Admin Operations Portal (Admin Role Only) ── */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminOverviewPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/users"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminUsersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/buyers"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminBuyersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/sellers"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminSellersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/inventory"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminInventoryPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/kyc"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminKYCPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/rfqs"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminRFQsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/offers"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminOffersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/orders"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminOrdersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/audit-logs"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminAuditLogsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/disputes"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminDisputesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/analytics"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminAnalyticsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/notifications"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminNotificationsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/settings"
+                  element={
+                    <ProtectedRoute requiredRole="admin">
+                      <AdminSettingsPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* ── Fallback ── */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </React.Suspense>
+          </CommerceProvider>
         </NotificationsProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
+import { useAuth } from '../../context/AuthContext';
 import { categories } from '../../data/categories';
 import { platformStats } from '../../data/insights';
 import { products } from '../../data/products';
@@ -79,7 +80,61 @@ function FeaturedCard({ product, seller }) {
 
 // ── Main Landing Page ─────────────────────────────────────────
 export default function LandingPage() {
+  const { isBuyer, isSeller } = useAuth();
   const featured = products.filter(p => p.featured).slice(0, 4);
+  const howSteps = isSeller
+    ? [
+        {
+          step: '01',
+          icon: '📦',
+          title: 'List Surplus Stock',
+          description: 'Create detailed listings for idle, slow-moving and excess inventory in a few simple steps.',
+        },
+        {
+          step: '02',
+          icon: '📈',
+          title: 'Get Price Intelligence',
+          description: 'Use demand signals and recovery insights to position your inventory at the right price.',
+        },
+        {
+          step: '03',
+          icon: '🎯',
+          title: 'Reach Verified Buyers',
+          description: 'Match your stock with relevant, verified businesses actively looking for similar inventory.',
+        },
+        {
+          step: '04',
+          icon: '🤝',
+          title: 'Close Secure Deals',
+          description: 'Review RFQs, negotiate confidently and complete transactions through a secure workflow.',
+        },
+      ]
+    : [
+        {
+          step: '01',
+          icon: '📋',
+          title: 'Register & KYC',
+          description: 'Create your business account. Get verified as a buyer or seller on our platform.',
+        },
+        {
+          step: '02',
+          icon: '📦',
+          title: 'List or Browse',
+          description: 'Sellers list surplus inventory with photos and self-declared condition. Buyers search and filter with precision.',
+        },
+        {
+          step: '03',
+          icon: '🧠',
+          title: 'Get Intelligence',
+          description: 'Our Inventory Intelligence Engine provides demand analysis, price recommendations, and buyer matching.',
+        },
+        {
+          step: '04',
+          icon: '🤝',
+          title: 'Deal & Transact',
+          description: 'Send RFQs, negotiate, close deals through secure escrow. Fast, transparent, and verified.',
+        },
+      ];
 
   return (
     <div className={styles.page}>
@@ -104,12 +159,16 @@ export default function LandingPage() {
               slow-moving and excess inventory with intelligent insights.
             </p>
             <div className={styles.heroCTAs}>
-              <Link to="/marketplace" className={styles.btnPrimary} id="hero-browse-btn">
-                Browse Inventory <ArrowRight size={18} />
-              </Link>
-              <Link to="/dashboard" className={styles.btnSecondary} id="hero-sell-btn">
-                Sell Your Inventory
-              </Link>
+              {!isSeller && (
+                <Link to="/marketplace" className={styles.btnPrimary} id="hero-browse-btn">
+                  Browse Inventory <ArrowRight size={18} />
+                </Link>
+              )}
+              {!isBuyer && (
+                <Link to="/dashboard" className={styles.btnSecondary} id="hero-sell-btn">
+                  Sell Your Inventory
+                </Link>
+              )}
             </div>
 
             {/* Trust signals */}
@@ -187,6 +246,7 @@ export default function LandingPage() {
       {/* ════════════════════════════════════════════
           CATEGORY GRID
       ════════════════════════════════════════════ */}
+      {!isSeller && (
       <section className={styles.categoriesSection} aria-labelledby="categories-heading">
         <div className={styles.sectionContainer}>
           <div className={styles.sectionHeader}>
@@ -223,10 +283,12 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ════════════════════════════════════════════
           FEATURED LISTINGS
       ════════════════════════════════════════════ */}
+      {!isSeller && (
       <section className={styles.featuredSection} aria-labelledby="featured-heading">
         <div className={styles.sectionContainer}>
           <div className={styles.sectionHeader}>
@@ -253,6 +315,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ════════════════════════════════════════════
           HOW IT WORKS
@@ -261,39 +324,16 @@ export default function LandingPage() {
         <div className={styles.sectionContainer}>
           <div className={styles.sectionHeaderCenter}>
             <h2 id="how-it-works-heading" className={styles.sectionTitle}>
-              How Dead2Deal Works
+              {isSeller ? 'Turn Surplus into Revenue' : 'How Dead2Deal Works'}
             </h2>
             <p className={styles.sectionSubtitle}>
-              A simple, secure process for both buyers and sellers
+              {isSeller
+                ? 'A focused seller workflow designed to recover more value from every listing'
+                : 'A simple, secure process for both buyers and sellers'}
             </p>
           </div>
           <div className={styles.howGrid}>
-            {[
-              {
-                step: '01',
-                icon: '📋',
-                title: 'Register & KYC',
-                description: 'Create your business account. Get verified as a buyer or seller on our platform.',
-              },
-              {
-                step: '02',
-                icon: '📦',
-                title: 'List or Browse',
-                description: 'Sellers list surplus inventory with photos and self-declared condition. Buyers search and filter with precision.',
-              },
-              {
-                step: '03',
-                icon: '🧠',
-                title: 'Get Intelligence',
-                description: 'Our Inventory Intelligence Engine provides demand analysis, price recommendations, and buyer matching.',
-              },
-              {
-                step: '04',
-                icon: '🤝',
-                title: 'Deal & Transact',
-                description: 'Send RFQs, negotiate, close deals through secure escrow. Fast, transparent, and verified.',
-              },
-            ].map((step, i) => (
+            {howSteps.map((step, i) => (
               <div key={step.step} className={`${styles.howCard} anim-fadeInUp`} style={{ animationDelay: `${i * 100}ms` }}>
                 <div className={styles.howStep}>{step.step}</div>
                 <div className={styles.howIcon}>{step.icon}</div>
@@ -388,18 +428,28 @@ export default function LandingPage() {
           <div className={styles.ctaCard}>
             <div className={styles.ctaContent}>
               <h2 id="cta-heading" className={styles.ctaTitle}>
-                Ready to Turn Your Idle Inventory<br />into Revenue?
+                {isBuyer ? (
+                  <>Ready to Source Quality Surplus<br />at Better Prices?</>
+                ) : (
+                  <>Ready to Turn Your Idle Inventory<br />into Revenue?</>
+                )}
               </h2>
               <p className={styles.ctaSubtitle}>
-                Join 2,500+ verified businesses already using Dead2Deal to recover value from surplus stock.
+                {isBuyer
+                  ? 'Discover verified industrial inventory from trusted businesses across India.'
+                  : 'Join 2,500+ verified businesses already using Dead2Deal to recover value from surplus stock.'}
               </p>
               <div className={styles.ctaActions}>
-                <Link to="/signup" className={styles.ctaBtnPrimary} id="cta-sell-signup-btn">
-                  Start Selling — It's Free <ArrowRight size={18} />
-                </Link>
-                <Link to="/marketplace" className={styles.ctaBtnSecondary} id="cta-browse-btn">
-                  Browse Inventory
-                </Link>
+                {!isBuyer && (
+                  <Link to={isSeller ? '/dashboard' : '/signup'} className={styles.ctaBtnPrimary} id="cta-sell-signup-btn">
+                    Start Selling — It's Free <ArrowRight size={18} />
+                  </Link>
+                )}
+                {!isSeller && (
+                  <Link to="/marketplace" className={styles.ctaBtnSecondary} id="cta-browse-btn">
+                    Browse Inventory
+                  </Link>
+                )}
               </div>
             </div>
             <div className={styles.ctaDecoration}>

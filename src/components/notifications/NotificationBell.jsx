@@ -2,17 +2,22 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationsContext';
+import { useAuth } from '../../context/AuthContext';
 import { TYPE_META, relativeTime } from '../../data/notifications';
 import styles from './NotificationBell.module.css';
 
-const DROP_TABS = ['All', 'Transactions', 'Inventory', 'Intelligence'];
+const SELLER_DROP_TABS = ['All', 'Transactions', 'Inventory', 'Intelligence'];
+const BUYER_DROP_TABS  = ['All', 'Transactions', 'Inventory', 'System'];
 
 export default function NotificationBell() {
+  const { isSeller } = useAuth();
   const [open, setOpen]       = useState(false);
   const [tab, setTab]         = useState('All');
   const wrapRef               = useRef(null);
   const navigate              = useNavigate();
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications();
+
+  const dropTabs = isSeller ? SELLER_DROP_TABS : BUYER_DROP_TABS;
 
   // Close on outside click
   const handleBackdrop = useCallback(() => setOpen(false), []);
@@ -24,8 +29,9 @@ export default function NotificationBell() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
-  // Filtered list for dropdown (max 8 items)
+  // Filtered list for dropdown (max 8 items) — strictly filter out Intelligence for buyers
   const visible = notifications
+    .filter(n => isSeller || n.category !== 'Intelligence')
     .filter(n => tab === 'All' || n.category === tab)
     .slice(0, 8);
 
@@ -78,7 +84,7 @@ export default function NotificationBell() {
 
           {/* Tab filters */}
           <div className={styles.tabs} role="tablist">
-            {DROP_TABS.map(t => (
+            {dropTabs.map(t => (
               <button
                 key={t}
                 role="tab"

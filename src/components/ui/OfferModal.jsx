@@ -3,20 +3,20 @@ import { Link } from 'react-router-dom';
 import { X, Tag, CheckCircle } from 'lucide-react';
 import styles from './Modal.module.css';
 import { createOfferFromModal, addOffer } from '../../data/offers';
+import { useAuth } from '../../context/AuthContext';
 
 const formatINR = (n) =>
   new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
 
 export default function OfferModal({ isOpen, onClose, product }) {
+  const { user } = useAuth();
   const [step, setStep] = useState('form');
   const [submittedId, setSubmittedId] = useState(null);
   const [form, setForm] = useState({
     quantity: product?.moq || 1,
     offerPrice: '',
     message: '',
-    companyName: '',
-    email: '',
-    phone: '',
+    companyName: user?.company || '',
     validFor: '7',
   });
   const [errors, setErrors] = useState({});
@@ -25,6 +25,9 @@ export default function OfferModal({ isOpen, onClose, product }) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
+      if (!form.companyName && user?.company) {
+        setForm(f => ({ ...f, companyName: user.company }));
+      }
       setTimeout(() => firstInputRef.current?.focus(), 100);
     } else {
       document.body.style.overflow = '';
@@ -33,7 +36,7 @@ export default function OfferModal({ isOpen, onClose, product }) {
       setSubmittedId(null);
     }
     return () => { document.body.style.overflow = ''; };
-  }, [isOpen]);
+  }, [isOpen, user]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,8 +62,6 @@ export default function OfferModal({ isOpen, onClose, product }) {
     if (!form.offerPrice || Number(form.offerPrice) <= 0)
       e.offerPrice = 'Enter your offer price per unit';
     if (!form.companyName.trim()) e.companyName = 'Company name is required';
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
-      e.email = 'Valid business email is required';
     return e;
   };
 
@@ -73,7 +74,11 @@ export default function OfferModal({ isOpen, onClose, product }) {
       type: 'Offer',
       product,
       formData: form,
-      buyerInfo: { sellerName: product.seller || 'Seller', buyerId: 'buyer_001' },
+      buyerInfo: {
+        sellerName: product.seller || 'Seller',
+        buyerId: user?.id || 'buyer_001',
+        company: form.companyName || user?.company || 'Company',
+      },
     });
     addOffer(newOffer);
     setSubmittedId(newOffer.id);
@@ -212,35 +217,19 @@ export default function OfferModal({ isOpen, onClose, product }) {
               <div className={styles.divider} />
               <p className={styles.sectionLabel}>Your Business Details</p>
 
-              <div className={styles.formRow}>
-                <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="offer-company">
-                    Company <span className={styles.required}>*</span>
-                  </label>
-                  <input
-                    id="offer-company"
-                    type="text"
-                    className={`${styles.input} ${errors.companyName ? styles.inputError : ''}`}
-                    value={form.companyName}
-                    onChange={e => handleChange('companyName', e.target.value)}
-                    placeholder="Your company name"
-                  />
-                  {errors.companyName && <span className={styles.errorMsg}>{errors.companyName}</span>}
-                </div>
-                <div className={styles.formGroup}>
-                  <label className={styles.label} htmlFor="offer-email">
-                    Email <span className={styles.required}>*</span>
-                  </label>
-                  <input
-                    id="offer-email"
-                    type="email"
-                    className={`${styles.input} ${errors.email ? styles.inputError : ''}`}
-                    value={form.email}
-                    onChange={e => handleChange('email', e.target.value)}
-                    placeholder="you@company.com"
-                  />
-                  {errors.email && <span className={styles.errorMsg}>{errors.email}</span>}
-                </div>
+              <div className={styles.formGroup}>
+                <label className={styles.label} htmlFor="offer-company">
+                  Company Name <span className={styles.required}>*</span>
+                </label>
+                <input
+                  id="offer-company"
+                  type="text"
+                  className={`${styles.input} ${errors.companyName ? styles.inputError : ''}`}
+                  value={form.companyName}
+                  onChange={e => handleChange('companyName', e.target.value)}
+                  placeholder="Your company name"
+                />
+                {errors.companyName && <span className={styles.errorMsg}>{errors.companyName}</span>}
               </div>
             </div>
 

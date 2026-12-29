@@ -1,0 +1,351 @@
+import { PrismaClient } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log('🌱 Starting Dead2Deal Database Seed (Idempotent)...');
+
+  const sellerPassword = await bcrypt.hash('seller123', 10);
+  const buyerPassword = await bcrypt.hash('buyer123', 10);
+  const adminPassword = await bcrypt.hash('admin123', 10);
+
+  // 1. Seed Companies (Idempotent via unique IDs)
+  const sellerCompany1 = await prisma.company.upsert({
+    where: { id: 'seed-comp-seller-1' },
+    update: {
+      companyName: 'KSB Pumps & Surplus Industrial Ltd',
+      gstin: '27AABCU9603R1ZM',
+      city: 'Pune',
+      state: 'Maharashtra',
+      isVerified: true,
+    },
+    create: {
+      id: 'seed-comp-seller-1',
+      companyName: 'KSB Pumps & Surplus Industrial Ltd',
+      gstin: '27AABCU9603R1ZM',
+      city: 'Pune',
+      state: 'Maharashtra',
+      isVerified: true,
+    },
+  });
+
+  const sellerCompany2 = await prisma.company.upsert({
+    where: { id: 'seed-comp-seller-2' },
+    update: {
+      companyName: 'Tata Industrial Metals Ltd',
+      gstin: '27AAACT2727Q1ZW',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      isVerified: true,
+    },
+    create: {
+      id: 'seed-comp-seller-2',
+      companyName: 'Tata Industrial Metals Ltd',
+      gstin: '27AAACT2727Q1ZW',
+      city: 'Mumbai',
+      state: 'Maharashtra',
+      isVerified: true,
+    },
+  });
+
+  const buyerCompany1 = await prisma.company.upsert({
+    where: { id: 'seed-comp-buyer-1' },
+    update: {
+      companyName: 'BuildRight Construction & Engineering',
+      gstin: '29AAACB2212M1Z0',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      isVerified: true,
+    },
+    create: {
+      id: 'seed-comp-buyer-1',
+      companyName: 'BuildRight Construction & Engineering',
+      gstin: '29AAACB2212M1Z0',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      isVerified: true,
+    },
+  });
+
+  const buyerCompany2 = await prisma.company.upsert({
+    where: { id: 'seed-comp-buyer-2' },
+    update: {
+      companyName: 'InfraProjects Apex Corp',
+      gstin: '07AAACI9919K1ZR',
+      city: 'Delhi',
+      state: 'Delhi NCR',
+      isVerified: true,
+    },
+    create: {
+      id: 'seed-comp-buyer-2',
+      companyName: 'InfraProjects Apex Corp',
+      gstin: '07AAACI9919K1ZR',
+      city: 'Delhi',
+      state: 'Delhi NCR',
+      isVerified: true,
+    },
+  });
+
+  // 2. Seed Users (Idempotent via unique emails)
+  const sellerUser1 = await prisma.user.upsert({
+    where: { email: 'raj@ksbindia.com' },
+    update: {
+      passwordHash: sellerPassword,
+      name: 'Rajesh Sharma',
+      firstName: 'Rajesh',
+      lastName: 'Sharma',
+      phone: '+91 98765 43210',
+      role: 'SELLER',
+      status: 'ACTIVE',
+      companyId: sellerCompany1.id,
+    },
+    create: {
+      id: 'usr-seller-1',
+      email: 'raj@ksbindia.com',
+      passwordHash: sellerPassword,
+      name: 'Rajesh Sharma',
+      firstName: 'Rajesh',
+      lastName: 'Sharma',
+      phone: '+91 98765 43210',
+      role: 'SELLER',
+      status: 'ACTIVE',
+      companyId: sellerCompany1.id,
+    },
+  });
+
+  const sellerUser2 = await prisma.user.upsert({
+    where: { email: 'anand@tatasteel.com' },
+    update: {
+      passwordHash: sellerPassword,
+      name: 'Anand Tata',
+      firstName: 'Anand',
+      lastName: 'Tata',
+      phone: '+91 98111 22334',
+      role: 'SELLER',
+      status: 'ACTIVE',
+      companyId: sellerCompany2.id,
+    },
+    create: {
+      id: 'usr-seller-2',
+      email: 'anand@tatasteel.com',
+      passwordHash: sellerPassword,
+      name: 'Anand Tata',
+      firstName: 'Anand',
+      lastName: 'Tata',
+      phone: '+91 98111 22334',
+      role: 'SELLER',
+      status: 'ACTIVE',
+      companyId: sellerCompany2.id,
+    },
+  });
+
+  const buyerUser1 = await prisma.user.upsert({
+    where: { email: 'priya@buildright.in' },
+    update: {
+      passwordHash: buyerPassword,
+      name: 'Priya Patel',
+      firstName: 'Priya',
+      lastName: 'Patel',
+      phone: '+91 91234 56780',
+      role: 'BUYER',
+      status: 'ACTIVE',
+      companyId: buyerCompany1.id,
+    },
+    create: {
+      id: 'usr-buyer-1',
+      email: 'priya@buildright.in',
+      passwordHash: buyerPassword,
+      name: 'Priya Patel',
+      firstName: 'Priya',
+      lastName: 'Patel',
+      phone: '+91 91234 56780',
+      role: 'BUYER',
+      status: 'ACTIVE',
+      companyId: buyerCompany1.id,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: 'vikram@infraprojects.in' },
+    update: {
+      passwordHash: buyerPassword,
+      name: 'Vikram Verma',
+      firstName: 'Vikram',
+      lastName: 'Verma',
+      phone: '+91 91999 88877',
+      role: 'BUYER',
+      status: 'ACTIVE',
+      companyId: buyerCompany2.id,
+    },
+    create: {
+      id: 'usr-buyer-2',
+      email: 'vikram@infraprojects.in',
+      passwordHash: buyerPassword,
+      name: 'Vikram Verma',
+      firstName: 'Vikram',
+      lastName: 'Verma',
+      phone: '+91 91999 88877',
+      role: 'BUYER',
+      status: 'ACTIVE',
+      companyId: buyerCompany2.id,
+    },
+  });
+
+  const adminUser = await prisma.user.upsert({
+    where: { email: 'admin@dead2deal.com' },
+    update: {
+      passwordHash: adminPassword,
+      name: 'Platform Operations Admin',
+      firstName: 'Platform Operations',
+      lastName: 'Admin',
+      phone: '+91 80000 00000',
+      role: 'ADMIN',
+      status: 'ACTIVE',
+    },
+    create: {
+      id: 'usr-admin-1',
+      email: 'admin@dead2deal.com',
+      passwordHash: adminPassword,
+      name: 'Platform Operations Admin',
+      firstName: 'Platform Operations',
+      lastName: 'Admin',
+      phone: '+91 80000 00000',
+      role: 'ADMIN',
+      status: 'ACTIVE',
+    },
+  });
+
+  // 3. Seed Inventory Items (Standard Conditions: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED)
+  const item1 = await prisma.inventoryItem.upsert({
+    where: { id: 'seed-inv-item-1' },
+    update: {},
+    create: {
+      id: 'seed-inv-item-1',
+      sellerId: sellerUser1.id,
+      companyId: sellerCompany1.id,
+      title: 'KSB Etanorm Industrial Water Pump (Surplus)',
+      productName: 'KSB Etanorm Industrial Water Pump (Surplus)',
+      sku: 'SKU-PUMP-101',
+      category: 'Industrial Machinery',
+      description: 'Brand new surplus KSB Etanorm series industrial centrifugal pump, factory crated with motor assembly.',
+      quantity: 50,
+      unitPrice: 125000,
+      originalPrice: 165000,
+      listingPrice: 125000,
+      minPrice: 110000,
+      unit: 'Units',
+      moq: 10,
+      condition: 'NEW_UNUSED',
+      status: 'ACTIVE',
+      warehouseLocation: 'Warehouse Block B, MIDC Bhosari',
+      locationCity: 'Pune',
+      locationState: 'Maharashtra',
+      brand: 'KSB',
+      model: 'Etanorm-15kW',
+      images: ['https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800&q=80'],
+      intelligence: {
+        demand: 'High',
+        deadStockRisk: 'Low',
+        recoveryOpportunity: 'High',
+        recoveryStrategy: 'Split lot or negotiate bulk discount with regional distributors.',
+      },
+    },
+  });
+
+  const item2 = await prisma.inventoryItem.upsert({
+    where: { id: 'seed-inv-item-2' },
+    update: {},
+    create: {
+      id: 'seed-inv-item-2',
+      sellerId: sellerUser1.id,
+      companyId: sellerCompany1.id,
+      title: 'Stainless Steel Flanged Ball Valve 4-Inch 150# ANSI',
+      productName: 'Stainless Steel Flanged Ball Valve 4-Inch 150# ANSI',
+      sku: 'SKU-VALV-303',
+      category: 'Industrial Machinery',
+      description: 'Open-box inspection batch of 316 stainless steel ball valves with Teflon seats. Hydro-tested.',
+      quantity: 45,
+      unitPrice: 6800,
+      originalPrice: 12000,
+      listingPrice: 6800,
+      minPrice: 5500,
+      unit: 'Pieces',
+      moq: 5,
+      condition: 'OPEN_BOX',
+      status: 'ACTIVE',
+      warehouseLocation: 'Ahmedabad Logistics Yard',
+      locationCity: 'Ahmedabad',
+      locationState: 'Gujarat',
+      brand: 'L&T Valves',
+      model: 'SS316-4IN',
+      images: ['https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?w=800&q=80'],
+      intelligence: {
+        demand: 'Medium',
+        deadStockRisk: 'Medium',
+        recoveryOpportunity: 'Medium',
+        recoveryStrategy: 'Target chemical and petrochemical contractors.',
+      },
+    },
+  });
+
+  // 4. Seed RFQ & Offers
+  const rfq1 = await prisma.rFQ.upsert({
+    where: { id: 'seed-rfq-1' },
+    update: {},
+    create: {
+      id: 'seed-rfq-1',
+      buyerId: buyerUser1.id,
+      sellerId: sellerUser1.id,
+      inventoryItemId: item1.id,
+      quantity: 20,
+      requestedPrice: 115000,
+      status: 'NEGOTIATING',
+      message: 'Need 20 units for commercial project in Bengaluru. Looking for prompt delivery.',
+    },
+  });
+
+  const offer1 = await prisma.offer.upsert({
+    where: { id: 'seed-offer-1' },
+    update: {},
+    create: {
+      id: 'seed-offer-1',
+      rfqId: rfq1.id,
+      senderId: sellerUser1.id,
+      amount: 118000,
+      quantity: 20,
+      message: 'We can supply 20 units at ₹1,18,000/unit with immediate dispatch.',
+      status: 'SUBMITTED',
+      actor: 'seller',
+    },
+  });
+
+  // 5. Seed Notification
+  await prisma.notification.upsert({
+    where: { id: 'seed-notif-1' },
+    update: {},
+    create: {
+      id: 'seed-notif-1',
+      userId: buyerUser1.id,
+      type: 'OFFER_RECEIVED',
+      title: 'Counter-Offer Received',
+      message: 'Seller offered ₹1,18,000/unit for KSB Etanorm pump lot.',
+      isRead: false,
+    },
+  });
+
+  console.log('✅ Database seeded successfully (Idempotent):');
+  console.log(`   - Seller: ${sellerUser1.email} (password: seller123)`);
+  console.log(`   - Buyer:  ${buyerUser1.email} (password: buyer123)`);
+  console.log(`   - Admin:  ${adminUser.email} (password: admin123)`);
+  console.log(`   - Inventory Items: ${item1.title}, ${item2.title}`);
+}
+
+main()
+  .catch((e) => {
+    console.error('❌ Seeding error:', e.message);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

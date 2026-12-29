@@ -13,6 +13,7 @@ import {
   formatTimeShort, formatDateShort, getDaysRemaining,
 } from '../../data/offers';
 import { NOTIF_TYPE } from '../../data/notifications';
+import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './OfferDetail.module.css';
 
 /* ── helpers ── */
@@ -243,6 +244,11 @@ export default function OfferDetailPage() {
     const e = {};
     if (!counterForm.price || Number(counterForm.price) <= 0) e.price = 'Enter a valid counter price.';
     if (!counterForm.quantity || Number(counterForm.quantity) <= 0) e.quantity = 'Enter a valid quantity.';
+    // Anti-circumvention: block contact info in counter-offer messages
+    if (counterForm.message) {
+      const guard = checkContactGuard(counterForm.message);
+      if (guard.blocked) e.message = guard.reason;
+    }
     return e;
   };
 
@@ -284,6 +290,11 @@ export default function OfferDetailPage() {
       e.deliveryTimeline = 'Delivery timeline is required.';
     if (!sendOfferForm.validFor || Number(sendOfferForm.validFor) <= 0)
       e.validFor = 'Enter a valid offer validity (days).';
+    // Anti-circumvention: block contact info in seller offer messages
+    if (sendOfferForm.message) {
+      const guard = checkContactGuard(sendOfferForm.message);
+      if (guard.blocked) e.message = guard.reason;
+    }
     return e;
   };
 
@@ -666,10 +677,18 @@ export default function OfferDetailPage() {
                         id="send-offer-msg"
                         className={styles.textarea}
                         value={sendOfferForm.message}
-                        onChange={e => setSendOfferForm(f => ({ ...f, message: e.target.value }))}
+                        onChange={e => {
+                          setSendOfferForm(f => ({ ...f, message: e.target.value }));
+                          if (sendOfferErrors.message) setSendOfferErrors(err => { const n = {...err}; delete n.message; return n; });
+                        }}
                         placeholder="Share your commercial terms, delivery conditions, or any special notes for the buyer…"
                         rows={2}
                       />
+                      {sendOfferErrors.message && (
+                        <span style={{ fontSize: '0.72rem', color: '#dc2626', display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                          <ShieldCheck size={12} /> {sendOfferErrors.message}
+                        </span>
+                      )}
                     </div>
                     <div style={{ display: 'flex', gap: 12 }}>
                       <button className={styles.btnSendCounter} onClick={handleSendOffer} id="confirm-send-offer-btn">
@@ -819,10 +838,18 @@ export default function OfferDetailPage() {
                     id="counter-msg"
                     className={styles.textarea}
                     value={counterForm.message}
-                    onChange={e => setCounterForm(f => ({ ...f, message: e.target.value }))}
+                    onChange={e => {
+                      setCounterForm(f => ({ ...f, message: e.target.value }));
+                      if (counterErrors.message) setCounterErrors(err => { const n = {...err}; delete n.message; return n; });
+                    }}
                     placeholder="Explain your counter offer terms…"
                     rows={2}
                   />
+                  {counterErrors.message && (
+                    <span style={{ fontSize: '0.72rem', color: '#dc2626', display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                      <ShieldCheck size={12} /> {counterErrors.message}
+                    </span>
+                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 12 }}>
                   <button className={styles.btnSendCounter} onClick={handleCounter} id="send-counter-btn">

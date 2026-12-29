@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, ExternalLink, Menu } from 'lucide-react';
+import { Plus, House, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import NotificationBell from '../../components/notifications/NotificationBell';
 import styles from './DashboardHeader.module.css';
@@ -35,17 +35,21 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
         {/* Notifications */}
         <NotificationBell />
 
-        {/* View Marketplace */}
+        {/* Return to public home page */}
         <button
           className={styles.outlineBtn}
-          onClick={() => navigate('/marketplace')}
+          onClick={() => navigate('/')}
         >
-          <ExternalLink size={14} />
-          Marketplace
+          <House size={14} />
+          Home
         </button>
 
         {/* Add Inventory */}
-        <button className={styles.addBtn} id="add-inventory-btn">
+        <button
+          className={styles.addBtn}
+          id="add-inventory-btn"
+          onClick={() => navigate('/inventory/new')}
+        >
           <Plus size={16} />
           Add Inventory
         </button>
@@ -56,6 +60,7 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
           style={{ background: seller?.logoColor || '#059669' }}
           aria-label="Seller account"
           title={seller?.name}
+          onClick={() => navigate('/profile')}
         >
           {seller?.initials || 'SD'}
         </button>

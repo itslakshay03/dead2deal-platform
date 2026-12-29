@@ -1,16 +1,16 @@
 .gallery {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 12px;
 }
 
 /* ── Main Image ── */
 .mainImageWrap {
   position: relative;
-  border-radius: var(--radius-xl);
+  border-radius: 14px;
   overflow: hidden;
   background: var(--color-gray-100);
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1.27 / 1;
   border: 1px solid var(--color-gray-200);
 }
 
@@ -23,8 +23,41 @@
 }
 
 .mainImageWrap:hover .mainImage {
-  transform: scale(1.02);
+  transform: scale(1.015);
 }
+
+.conditionBadge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #10b981, #047857);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 750;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, .22);
+}
+
+.wishlistBtn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(226, 232, 240, .9);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .94);
+  color: #334155;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(15, 23, 42, .12);
+}
+
+.wishlistActive { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
 
 /* Navigation buttons */
 .navBtn {
@@ -43,7 +76,7 @@
   cursor: pointer;
   color: var(--color-gray-700);
   transition: background-color var(--transition-fast), opacity var(--transition-fast);
-  opacity: 0;
+  opacity: 1;
   z-index: 2;
 }
 
@@ -56,14 +89,14 @@
   color: var(--color-gray-900);
 }
 
-.navBtnLeft { left: var(--space-3); }
-.navBtnRight { right: var(--space-3); }
+.navBtnLeft { left: 14px; }
+.navBtnRight { right: 14px; }
 
 /* Zoom button */
 .zoomBtn {
   position: absolute;
-  bottom: var(--space-3);
-  right: var(--space-3);
+  bottom: 14px;
+  right: 14px;
   width: 32px;
   height: 32px;
   background: rgba(255, 255, 255, 0.85);
@@ -92,29 +125,31 @@
 /* Counter */
 .counter {
   position: absolute;
-  bottom: var(--space-3);
-  left: var(--space-3);
+  bottom: 14px;
+  left: 14px;
   padding: 3px 8px;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
   color: var(--color-white);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
-  border-radius: var(--radius-full);
+  border-radius: 7px;
 }
 
 /* ── Thumbnails ── */
 .thumbsRow {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-2);
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .thumb {
+  flex: 0 0 92px;
   position: relative;
   border-radius: var(--radius-lg);
   overflow: hidden;
-  aspect-ratio: 1;
+  aspect-ratio: 1.15 / 1;
   border: 2px solid var(--color-gray-200);
   background: var(--color-gray-100);
   cursor: pointer;
