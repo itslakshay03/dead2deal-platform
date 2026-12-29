@@ -18,7 +18,8 @@
     "test:phase23": "node scratch/test_phase23_admin.mjs",
     "test:admin": "node scratch/test_phase23_admin.mjs",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:ui": "node scripts/ui-check.mjs"
   },
   "type": "module",
   "keywords": [],
