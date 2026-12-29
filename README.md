@@ -1,6 +1,6 @@
 # Dead2Deal — Surplus & Dead Inventory B2B Marketplace
 
-Dead2Deal is an enterprise B2B marketplace platform for industrial and business surplus, overstock, and dead inventory recovery. It features a React + Vite frontend and an enterprise-ready Node.js + Express + Prisma (PostgreSQL) backend with resilient in-memory fallback.
+Dead2Deal is an enterprise B2B marketplace platform for industrial and business surplus, overstock, and dead inventory recovery. It features a React + Vite frontend and an enterprise-ready Node.js + Express + Prisma (PostgreSQL) backend.
 
 ---
 
@@ -59,7 +59,7 @@ dead2deal-platform/
 
 ## 🐘 PostgreSQL Production Setup & Configuration
 
-Dead2Deal is engineered to use **PostgreSQL** in production with Prisma ORM, while maintaining a transparent in-memory fallback for local development environments where PostgreSQL is not yet installed.
+Dead2Deal runs on **PostgreSQL** with Prisma ORM in every environment. There is no in-memory fallback: if the database is unreachable the API refuses to start, so a local machine and production behave the same way.
 
 ### 1. PostgreSQL Installation Requirement
 To connect PostgreSQL, install PostgreSQL 14+ on your system:
@@ -83,11 +83,18 @@ CLIENT_URL=http://localhost:5173
 # postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public
 DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/dead2deal?schema=public"
 
-JWT_SECRET="dead2deal_dev_jwt_access_secret_super_secure_key_2026"
+# Generate each of these yourself, never reuse the examples:
+#   openssl rand -hex 32
+# Both must be at least 32 characters, and must differ from each other.
+JWT_SECRET="<paste the output of openssl rand -hex 32>"
 JWT_EXPIRES_IN="15m"
-JWT_REFRESH_SECRET="dead2deal_dev_jwt_refresh_secret_super_secure_key_2026"
+JWT_REFRESH_SECRET="<paste a different output of openssl rand -hex 32>"
 JWT_REFRESH_EXPIRES_IN="7d"
 ```
+
+`server/.env.example` lists every variable the API accepts. The API validates them at boot and
+refuses to start with a missing `DATABASE_URL`, a short JWT secret, or a secret that was ever
+published in this repository.
 
 ### 3. Run Prisma Migration
 Once PostgreSQL is running and `DATABASE_URL` is configured:
@@ -104,12 +111,11 @@ cd server
 node prisma/seed.js
 ```
 
-### 5. Resilient Fallback Behavior
-If PostgreSQL is offline or unreachable:
-- The backend automatically switches to the **in-memory fallback** data store.
-- No crashes or unhandled rejections occur.
-- The API contract and data responses remain **100% identical**.
-- Developers can build and test immediately without configuring a database daemon.
+### 5. When PostgreSQL Is Unreachable
+The API does **not** fall back to an in-memory store. It logs the reason and exits with status 1,
+and `/api/health` answers `503` with `database: "unavailable"` while the process is degraded.
+That is deliberate: a demo store that answers like the real one is how a marketplace ends up
+showing inventory that does not exist.
 
 ### 6. Verifying Database Connectivity
 Check the health check endpoint:
@@ -199,7 +205,14 @@ Dead2Deal enforces three distinct roles:
 | **SELLER 2** | `anand@tatasteel.com` | `seller123` | Tata Industrial Metals Ltd |
 | **BUYER** | `priya@buildright.in` | `buyer123` | BuildRight Construction & Engineering |
 | **BUYER 2** | `vikram@infraprojects.in` | `buyer123` | InfraProjects Apex Corp |
-| **ADMIN** | `admin@dead2deal.com` | `admin123` | Platform Operations Admin |
+
+The seed script creates **no admin account**, and refuses to run at all when `NODE_ENV=production`
+(unless `SEED_ALLOW_DEMO=true`). Create the first admin with a password you choose:
+
+```bash
+cd server
+ADMIN_EMAIL=ops@dead2deal.com ADMIN_PASSWORD='<at least 12 characters>' node prisma/create-admin.js
+```
 
 ---
 
