@@ -5,6 +5,7 @@ import { env, allowedOrigins } from './config/env.js';
 import apiRouter from './routes/index.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 import { globalLimiter } from './middleware/rateLimiters.js';
+import { storageDriver, localUploadDir } from './utils/storage.js';
 
 const app = express();
 
@@ -36,6 +37,12 @@ app.use(
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   })
 );
+
+// Development image storage: uploaded files are served from here. In production images live
+// on Cloudinary and this route is not mounted.
+if (storageDriver === 'local') {
+  app.use('/uploads', express.static(localUploadDir, { maxAge: '1h' }));
+}
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));

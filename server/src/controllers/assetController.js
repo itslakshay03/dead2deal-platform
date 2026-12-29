@@ -1,7 +1,6 @@
 import { assetRepository } from '../repositories/assetRepository.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
-import { cloudinaryUploader } from '../utils/cloudinaryUploader.js';
-import { isCloudinaryConfigured } from '../config/cloudinary.js';
+import { storage } from '../utils/storage.js';
 
 export const assetController = {
   /**
@@ -47,26 +46,26 @@ export const assetController = {
         }
       }
 
-      // 3. Check Cloudinary configuration before cloud operations
-      if (!isCloudinaryConfigured()) {
+      // 3. Storage must be usable. In development this is the local uploads folder; in
+      //    production it is Cloudinary, and a missing configuration is a hard failure here.
+      if (!storage.driver) {
         return res.status(503).json({
           success: false,
           code: 'STORAGE_NOT_CONFIGURED',
-          message: 'Cloud storage is not configured. Missing required Cloudinary credentials.',
+          message: 'Image storage is not configured, so the images were not uploaded.',
         });
       }
 
       // 4. Upload all files sequentially to Cloudinary with rollback tracking
       for (const file of files) {
-        const uploadResult = await cloudinaryUploader.uploadBufferToCloudinary(file.buffer, {
-          folder: 'dead2deal/products',
-          resource_type: 'image',
-          tags: ['product_image', `uploader_${req.user.id}`],
+        const uploadResult = await storage.uploadBuffer(file.buffer, {
+          originalName: file.originalname,
+          mimeType: file.verifiedMime || file.mimetype,
         });
 
         uploadedCloudinaryAssets.push({
-          publicId: uploadResult.public_id,
-          secureUrl: uploadResult.secure_url,
+          publicId: uploadResult.publicId,
+          secureUrl: uploadResult.secureUrl,
           originalName: file.originalname,
           mimeType: file.verifiedMime || file.mimetype,
           sizeBytes: file.size,
@@ -135,7 +134,7 @@ export const assetController = {
       if (uploadedCloudinaryAssets.length > 0) {
         for (const asset of uploadedCloudinaryAssets) {
           try {
-            await cloudinaryUploader.deleteFromCloudinary(asset.publicId, 'image');
+            await storage.delete(asset.publicId);
           } catch (cleanupErr) {
             console.error(`⚠️ Cloudinary rollback failed for ${asset.publicId}:`, cleanupErr.message);
           }

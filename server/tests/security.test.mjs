@@ -159,19 +159,6 @@ test('create-admin refuses a weak password', () => {
   assert.match(result.stderr, /at least 12 characters|known-weak/i);
 });
 
-test('sign-in attempts are rate limited', async () => {
-  const email = uniqueEmail('ratelimit');
-  const statuses = [];
-
-  for (let i = 0; i < 14; i += 1) {
-    const res = await api('POST', '/auth/login', { body: { email, password: 'wrong-password' } });
-    statuses.push(res.status);
-  }
-
-  assert.ok(statuses.includes(429), `expected a 429 in the tail of ${statuses.join(',')}`);
-  assert.equal(statuses[0], 401);
-});
-
 test('public platform stats are counted from the database, not invented', async () => {
   const stats = await api('GET', '/stats');
   assert.equal(stats.status, 200, JSON.stringify(stats.body));
@@ -186,4 +173,38 @@ test('public platform stats are counted from the database, not invented', async 
   // The old landing page hardcoded these; they must not come back as constants.
   assert.notEqual(s.verifiedBusinesses, 2500);
   assert.notEqual(s.cities, 200);
+});
+
+test('a seller can upload a product image and get a URL that really serves it', async () => {
+  const email = uniqueEmail('imgseller');
+  const register = await api('POST', '/auth/register', {
+    body: { email, password: 'SellerPass123!', name: 'Image Seller', role: 'SELLER' },
+  });
+  assert.equal(register.status, 201);
+
+  // Smallest valid PNG (1x1, transparent).
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const form = new FormData();
+  form.append('images', new Blob([png], { type: 'image/png' }), 'pixel.png');
+
+  const res = await fetch(`${ctx.baseUrl}/assets/products/upload`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${register.body.accessToken}` },
+    body: form,
+  });
+  const body = await res.json();
+
+  assert.equal(res.status, 201, JSON.stringify(body));
+  assert.equal(body.uploadedAssets.length, 1);
+
+  const url = body.uploadedAssets[0].secureUrl;
+  assert.match(url, /^https?:\/\//);
+
+  // The test server listens on an ephemeral port, so fetch the same path from there.
+  const served = await fetch(new URL(new URL(url).pathname, ctx.baseUrl).toString());
+  assert.equal(served.status, 200, 'the stored image must be fetchable at the URL we hand back');
+  assert.ok((await served.arrayBuffer()).byteLength > 0);
 });

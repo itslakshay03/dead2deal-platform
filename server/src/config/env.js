@@ -43,6 +43,11 @@ const envSchema = z
     SMTP_PASS: z.string().optional(),
     MAIL_FROM: z.string().optional(),
 
+    // Local storage fallback (development only): where uploaded images are written, and the
+    // public base URL used to build their links.
+    LOCAL_UPLOAD_DIR: z.string().optional(),
+    PUBLIC_API_URL: z.string().url().optional(),
+
     // Cloudinary cloud storage
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),

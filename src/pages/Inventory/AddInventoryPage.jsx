@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { createInventoryItem, updateInventoryItem as updateInventoryItemApi } from '../../services/inventoryService';
+import { uploadProductImages } from '../../services/assetService';
 import {
   loadInventory, newInventoryId, generateMockIntelligence,
   INVENTORY_STATUS, INVENTORY_CATEGORIES, UNITS,
@@ -33,7 +34,7 @@ const CONDITION_TO_API = {
   'Refurbished': 'REFURBISHED',
 };
 
-const toApiPayload = (form, status) => ({
+const toApiPayload = (form, status, imageUrls = []) => ({
   title: form.title.trim(),
   sku: form.sku?.trim() || undefined,
   category: form.category || 'Uncategorised',
@@ -48,8 +49,7 @@ const toApiPayload = (form, status) => ({
   brand: form.brand || undefined,
   model: form.model || undefined,
   locationCity: form.location || undefined,
-  // Only real URLs are sent; local file previews are uploaded in the image step.
-  images: (form.photos || []).filter((photo) => typeof photo === 'string' && /^https?:\/\//.test(photo)),
+  images: imageUrls,
 });
 
 const fmt = (n) => {
@@ -628,7 +628,8 @@ export default function AddInventoryPage() {
   const handleSaveDraft = async () => {
     if (isEditing) {
       try {
-        await updateInventoryItemApi(editId, toApiPayload(form, 'DRAFT'));
+        const imageUrls = await resolveImageUrls();
+        await updateInventoryItemApi(editId, toApiPayload(form, 'DRAFT', imageUrls));
         alert('Listing updated as a draft.');
         navigate('/inventory');
       } catch (err) {
@@ -637,7 +638,8 @@ export default function AddInventoryPage() {
       return;
     }
     try {
-      const created = await createInventoryItem(toApiPayload(form, 'DRAFT'));
+      const imageUrls = await resolveImageUrls();
+      const created = await createInventoryItem(toApiPayload(form, 'DRAFT', imageUrls));
       setSavedId(created.id);
       alert('Draft saved. You can continue editing it from your Inventory page.');
       navigate('/inventory');
@@ -647,6 +649,24 @@ export default function AddInventoryPage() {
   };
 
   // ── Submit ───────────────────────────────────────────────────
+  /**
+   * Uploads any newly chosen photo files and returns the full list of image URLs.
+   * Throws if storage refuses, so the listing is never saved pointing at images that do not
+   * exist.
+   */
+  const resolveImageUrls = async () => {
+    const chosen = form.photos || [];
+    const files = chosen.filter((photo) => typeof photo !== 'string');
+    const existingUrls = chosen.filter((photo) => typeof photo === 'string');
+
+    if (files.length === 0) return existingUrls;
+
+    const uploaded = await uploadProductImages(files);
+    const urls = [...existingUrls, ...uploaded.map((asset) => asset.secureUrl)];
+    setForm((prev) => ({ ...prev, photos: urls }));
+    return urls;
+  };
+
   const handleSubmit = async () => {
     setSubmitError('');
     setPhase('processing');
@@ -655,14 +675,16 @@ export default function AddInventoryPage() {
     setIntelligence(intel);
 
     try {
+      const imageUrls = await resolveImageUrls();
+
       if (isEditing) {
-        const updated = await updateInventoryItemApi(editId, toApiPayload(form, 'ACTIVE'));
+        const updated = await updateInventoryItemApi(editId, toApiPayload(form, 'ACTIVE', imageUrls));
         setSavedId(updated.id);
         setPhase('intelligence');
         return;
       }
 
-      const created = await createInventoryItem(toApiPayload(form, 'ACTIVE'));
+      const created = await createInventoryItem(toApiPayload(form, 'ACTIVE', imageUrls));
       setSavedId(created.id);
       setPhase('intelligence');
     } catch (err) {

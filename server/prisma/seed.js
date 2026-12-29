@@ -6,6 +6,9 @@ const prisma = new PrismaClient();
 /**
  * Demo data for local development and staging only.
  *
+ * The GSTINs below are PLACEHOLDERS: they are structurally valid and pass the real GSTN
+ * checksum, but they belong to no real business. Never treat them as verified identities.
+ *
  * This script used to create an ADMIN account (admin@dead2deal.com / admin123) in whatever
  * database it ran against, which is how a live database ends up with a known password.
  * It now refuses to run in production, and admin accounts are created by
@@ -38,7 +41,7 @@ async function main() {
     where: { id: 'seed-comp-seller-1' },
     update: {
       companyName: 'KSB Pumps & Surplus Industrial Ltd',
-      gstin: '27AABCU9603R1ZM',
+      gstin: '27AAACD0001A1ZU',
       city: 'Pune',
       state: 'Maharashtra',
       isVerified: true,
@@ -46,7 +49,7 @@ async function main() {
     create: {
       id: 'seed-comp-seller-1',
       companyName: 'KSB Pumps & Surplus Industrial Ltd',
-      gstin: '27AABCU9603R1ZM',
+      gstin: '27AAACD0001A1ZU',
       city: 'Pune',
       state: 'Maharashtra',
       isVerified: true,
@@ -57,7 +60,7 @@ async function main() {
     where: { id: 'seed-comp-seller-2' },
     update: {
       companyName: 'Tata Industrial Metals Ltd',
-      gstin: '27AAACT2727Q1ZW',
+      gstin: '27AAACD0002A1ZT',
       city: 'Mumbai',
       state: 'Maharashtra',
       isVerified: true,
@@ -65,7 +68,7 @@ async function main() {
     create: {
       id: 'seed-comp-seller-2',
       companyName: 'Tata Industrial Metals Ltd',
-      gstin: '27AAACT2727Q1ZW',
+      gstin: '27AAACD0002A1ZT',
       city: 'Mumbai',
       state: 'Maharashtra',
       isVerified: true,
@@ -76,7 +79,7 @@ async function main() {
     where: { id: 'seed-comp-buyer-1' },
     update: {
       companyName: 'BuildRight Construction & Engineering',
-      gstin: '29AAACB2212M1Z0',
+      gstin: '29AAACD0003A1ZO',
       city: 'Bengaluru',
       state: 'Karnataka',
       isVerified: true,
@@ -84,7 +87,7 @@ async function main() {
     create: {
       id: 'seed-comp-buyer-1',
       companyName: 'BuildRight Construction & Engineering',
-      gstin: '29AAACB2212M1Z0',
+      gstin: '29AAACD0003A1ZO',
       city: 'Bengaluru',
       state: 'Karnataka',
       isVerified: true,
@@ -95,7 +98,7 @@ async function main() {
     where: { id: 'seed-comp-buyer-2' },
     update: {
       companyName: 'InfraProjects Apex Corp',
-      gstin: '07AAACI9919K1ZR',
+      gstin: '07AAACD0004A1ZT',
       city: 'Delhi',
       state: 'Delhi NCR',
       isVerified: true,
@@ -103,7 +106,7 @@ async function main() {
     create: {
       id: 'seed-comp-buyer-2',
       companyName: 'InfraProjects Apex Corp',
-      gstin: '07AAACI9919K1ZR',
+      gstin: '07AAACD0004A1ZT',
       city: 'Delhi',
       state: 'Delhi NCR',
       isVerified: true,

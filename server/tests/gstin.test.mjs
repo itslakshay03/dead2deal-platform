@@ -37,3 +37,14 @@ test('checksum character matches the GSTN algorithm', () => {
   assert.equal(gstinChecksumChar('27AAPFU0939F1Z'), 'V');
   assert.equal(gstinChecksumChar('29AAGCB7383J1Z'), '4');
 });
+
+test('every GSTIN in the seed data passes our own validator', async () => {
+  const fs = await import('node:fs/promises');
+  const seed = await fs.readFile(new URL('../prisma/seed.js', import.meta.url), 'utf8');
+  const gstins = [...seed.matchAll(/gstin:\s*'([^']+)'/g)].map((m) => m[1]);
+
+  assert.ok(gstins.length >= 4, `expected to find the seeded GSTINs, found ${gstins.length}`);
+  for (const gstin of gstins) {
+    assert.equal(validateGstin(gstin).valid, true, `${gstin} should be checksum-valid`);
+  }
+});

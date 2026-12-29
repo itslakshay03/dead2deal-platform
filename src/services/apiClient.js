@@ -63,8 +63,10 @@ class ApiClient {
    */
   async request(endpoint, options = {}, retryOn401 = true) {
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers = {
-      'Content-Type': 'application/json',
+      // The browser must set the multipart boundary itself.
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...options.headers,
     };
 
@@ -161,6 +163,10 @@ class ApiClient {
       body: JSON.stringify(body),
       ...options,
     });
+  }
+
+  async postForm(endpoint, formData, options = {}) {
+    return this.request(endpoint, { method: 'POST', body: formData, ...options });
   }
 
   async delete(endpoint, options = {}) {
