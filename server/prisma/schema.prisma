@@ -71,6 +71,16 @@ enum EscrowStatus {
   PAYOUT_RELEASED
 }
 
+// GST verification state for a seller company (Phase 5). Format/checksum validation is
+// offline; the provider result records what the GSTN service said and when.
+enum GstinStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  MISMATCH
+  REJECTED
+}
+
 enum AssetType {
   PRODUCT_IMAGE
   COMPANY_GST
@@ -131,6 +141,10 @@ model Company {
   city             String?
   state            String?
   isVerified       Boolean  @default(false)
+  gstinStatus      GstinStatus @default(UNVERIFIED)
+  gstinLegalName   String?
+  gstinCheckedAt   DateTime?
+  gstinRawResult   Json?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
