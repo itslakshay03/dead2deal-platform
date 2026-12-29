@@ -546,6 +546,8 @@ export default function AddInventoryPage() {
   const [intelligence, setIntelligence] = useState(null);
   const [savedId, setSavedId] = useState(null);
   const [submitError, setSubmitError] = useState('');
+  const [imageError, setImageError] = useState('');
+  const [saveWithoutImages, setSaveWithoutImages] = useState(false);
 
   const [form, setForm] = useState({
     // Step 1
@@ -628,7 +630,7 @@ export default function AddInventoryPage() {
   const handleSaveDraft = async () => {
     if (isEditing) {
       try {
-        const imageUrls = await resolveImageUrls();
+        const imageUrls = await resolveImageUrls({ skipUpload: saveWithoutImages });
         await updateInventoryItemApi(editId, toApiPayload(form, 'DRAFT', imageUrls));
         alert('Listing updated as a draft.');
         navigate('/inventory');
@@ -638,7 +640,7 @@ export default function AddInventoryPage() {
       return;
     }
     try {
-      const imageUrls = await resolveImageUrls();
+      const imageUrls = await resolveImageUrls({ skipUpload: saveWithoutImages });
       const created = await createInventoryItem(toApiPayload(form, 'DRAFT', imageUrls));
       setSavedId(created.id);
       alert('Draft saved. You can continue editing it from your Inventory page.');
@@ -654,17 +656,39 @@ export default function AddInventoryPage() {
    * Throws if storage refuses, so the listing is never saved pointing at images that do not
    * exist.
    */
-  const resolveImageUrls = async () => {
+  const resolveImageUrls = async ({ skipUpload = false } = {}) => {
     const chosen = form.photos || [];
     const files = chosen.filter((photo) => typeof photo !== 'string');
     const existingUrls = chosen.filter((photo) => typeof photo === 'string');
 
-    if (files.length === 0) return existingUrls;
+    // Saving without photos is a deliberate choice, not a silent drop.
+    if (skipUpload || files.length === 0) return existingUrls;
 
-    const uploaded = await uploadProductImages(files);
-    const urls = [...existingUrls, ...uploaded.map((asset) => asset.secureUrl)];
-    setForm((prev) => ({ ...prev, photos: urls }));
-    return urls;
+    try {
+      const uploaded = await uploadProductImages(files);
+      const urls = [...existingUrls, ...uploaded.map((asset) => asset.secureUrl)];
+      setForm((prev) => ({ ...prev, photos: urls }));
+      setImageError('');
+      return urls;
+    } catch (err) {
+      // The files stay in form.photos, so nothing the seller picked is lost and a retry
+      // uploads the same selection.
+      const status = err?.status;
+      let message;
+      if (status === 503) {
+        message = 'Image storage is not set up on this server yet. You can save the listing without photos and add them once it is.';
+      } else if (status === 401 || status === 403) {
+        message = 'Your session cannot upload images. Sign in again, or save without photos.';
+      } else if (status === 413 || status === 400) {
+        message = err.message || 'One of the photos was rejected (too large, or not an image). Remove it and try again, or save without photos.';
+      } else {
+        message = err?.message || 'The photos could not be uploaded just now.';
+      }
+      setImageError(message);
+      const wrapped = new Error(message);
+      wrapped.isImageError = true;
+      throw wrapped;
+    }
   };
 
   const handleSubmit = async () => {
@@ -675,7 +699,7 @@ export default function AddInventoryPage() {
     setIntelligence(intel);
 
     try {
-      const imageUrls = await resolveImageUrls();
+      const imageUrls = await resolveImageUrls({ skipUpload: saveWithoutImages });
 
       if (isEditing) {
         const updated = await updateInventoryItemApi(editId, toApiPayload(form, 'ACTIVE', imageUrls));
@@ -688,7 +712,13 @@ export default function AddInventoryPage() {
       setSavedId(created.id);
       setPhase('intelligence');
     } catch (err) {
-      // Never claim success when the API refused the listing.
+      // Never claim success when the API refused the listing. An image failure sends the
+      // seller back to the photos step, where the message and the files both are.
+      if (err?.isImageError) {
+        setPhase('review');
+        setStep(4);
+        return;
+      }
       setSubmitError(err?.message || 'The listing could not be saved. Please try again.');
       setPhase('review');
     }
@@ -706,6 +736,34 @@ export default function AddInventoryPage() {
         <Link to="/inventory" className={styles.backLink}>
           <ArrowLeft size={14} /> Back to Inventory
         </Link>
+
+        {imageError && (
+          <div role="alert" style={{
+            background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e',
+            borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14,
+          }}>
+            <strong>Your photos did not upload.</strong> {imageError}
+            <div style={{ marginTop: 8, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => { setImageError(''); handleSubmit(); }}
+                style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Try the upload again
+              </button>
+              <button
+                type="button"
+                onClick={() => { setSaveWithoutImages(true); setImageError(''); handleSubmit(); }}
+                style={{ border: '1px solid #92400e', background: '#92400e', color: '#fff', borderRadius: 8, padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Save without photos
+              </button>
+            </div>
+            <p style={{ margin: '8px 0 0', fontSize: 12 }}>
+              Nothing you typed is lost, and the photos you picked are still attached to this form.
+            </p>
+          </div>
+        )}
 
         {submitError && (
           <div role="alert" style={{

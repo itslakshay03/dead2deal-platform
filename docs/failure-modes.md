@@ -1,0 +1,28 @@
+# Failure modes and recovery
+
+Running register for Phase 7 (failure-and-recovery pass). One row per way a real user can hit
+a wall: where it happens, what the system does today, what the user sees, severity, the fix, and
+whether it is done. Rows are added as each phase is built, so Phase 7 executes against this list
+instead of hunting from scratch.
+
+Severity: **S1** money or data loss / user cannot finish at all; **S2** user is misled or must
+redo work; **S3** rough edge, recoverable without help.
+
+| # | Where | Failure | Today | Severity | Fix | Status |
+|---|-------|---------|-------|----------|-----|--------|
+| 1 | Listing form -> photo upload | Storage driver cannot write (disk, permissions, no driver in prod) | Driver throws; no asset row is created; listing is not saved | S1 | Verified: `/api/assets/products/upload` answers with an error and creates nothing (`server/tests/uploadFailure.test.mjs`) | done |
+| 2 | Listing form -> photo upload | Upload fails, seller has typed a full listing | Before: one generic red banner, form left on review step, no way to proceed | S1 | Form returns to the Photos step with every field intact, files still attached, inline amber alert with **Try the upload again** and **Save without photos** (saves as DRAFT) | done |
+| 3 | Listing form -> photo upload | Cause is permanent (no storage configured, session expired, file rejected) but message says "try again" | Before: every failure read like a transient one | S2 | Wording split by status: 503 storage not set up, 401/403 session cannot upload, 400/413 file rejected, everything else transient | done |
+| 4 | Listing save | API refuses the listing (validation, auth, server error) | Red banner "Your listing was not saved" + server message, form kept | S2 | Already honest; no success is ever shown for a refused save | done |
+| 5 | Orders page | Buyer/seller status change fails | Inline error, list unchanged | S2 | Wired to API; error surfaced, list refetched | done |
+| 6 | Any page | Session expires mid-form | Not yet handled globally: a 401 leaves the user on the page with a bare error | S1 | Detect 401 in the API client, keep unsaved form state, prompt re-login and return to the same screen | open |
+| 7 | Publish / place order | Double submit (double click, slow network, retry) | Not yet guarded on every form | S1 | Disable submit while in flight + idempotency key on create endpoints | open |
+| 8 | Payments (Phase 4) | Gateway callback never arrives / arrives twice / arrives for a different amount | Not built | S1 | Verify signature, verify amount, idempotent order transition, reconciliation job | open |
+| 9 | Auth | OTP / verification email not delivered (SMTP down, bad address, rate limited) | Server refuses to boot in prod without SMTP; delivery failure surfaces as a generic error | S1 | Explicit "we could not send the code" + resend with cooldown + fallback path | open |
+| 10 | Offers / RFQ | Stock or price changed between offer and accept | Not yet audited | S1 | Re-check inventory at accept, refuse with the current numbers, notify both sides | open |
+| 11 | Offers / RFQ | Two buyers accept the last unit at once (race) | Not yet audited | S1 | Conditional update on stock, single winner, loser told why | open |
+| 12 | GST fields | Missing or malformed GSTIN | Validator rejects with checksum message | S2 | Done in Phase 1; keep validating on every write path | done |
+| 13 | Any list / upload | Rate limits and quota | Upload and auth limited; others not reviewed | S3 | Confirm limits per endpoint and message wording | open |
+| 14 | Browser back / refresh mid-form | Draft lost | Not handled | S2 | Persist draft locally, restore on return | open |
+| 15 | Mobile viewport | Layout or controls unusable | Not yet checked | S2 | Pass over every screen at 390px wide | open |
+| 16 | Poor network / offline | Action appears to hang or silently fail | Fetch has no timeout | S2 | Request timeout + "check your connection" state, safe retry | open |
