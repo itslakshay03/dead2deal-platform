@@ -37,6 +37,12 @@ export async function getPublicStats(_req, res, next) {
       return total + price * Number(item.quantity || 0);
     }, 0);
 
+    const byCategory = await db.inventoryItem.groupBy({
+      by: ['category'],
+      where: { status: 'ACTIVE' },
+      _count: { _all: true },
+    });
+
     res.status(200).json({
       success: true,
       stats: {
@@ -47,6 +53,11 @@ export async function getPublicStats(_req, res, next) {
         completedDeals,
         unitsListed: Number(valueAgg._sum.quantity || 0),
         inventoryValueListed: Math.round(inventoryValueListed * 100) / 100,
+        // Per-category active listing counts, so the landing page grid stops inventing them.
+        listingsByCategory: byCategory.reduce((acc, row) => {
+          acc[row.category] = row._count._all;
+          return acc;
+        }, {}),
         generatedAt: new Date().toISOString(),
       },
     });

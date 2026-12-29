@@ -296,22 +296,27 @@ export default function LandingPage() {
           </div>
 
           <div className={styles.categoriesGrid}>
-            {categories.map((cat, index) => (
+            {categories.map((cat, index) => {
+              const liveCount = platformStats?.listingsByCategory?.[cat.name] ?? null;
+              return (
               <Link
                 key={cat.id}
                 to={`/marketplace?category=${encodeURIComponent(cat.name)}`}
                 className={`${styles.categoryCard} anim-fadeInUp`}
                 style={{ animationDelay: `${index * 60}ms` }}
                 id={`category-${cat.id}`}
-                aria-label={`Browse ${cat.name} — ${cat.listingCount} listings`}
+                aria-label={`Browse ${cat.name}${liveCount !== null ? ` — ${liveCount} listings` : ''}`}
               >
                 <div className={styles.categoryIconWrap}>
                   <CategoryIcon emoji={cat.icon} size={36} />
                 </div>
                 <span className={styles.categoryName}>{cat.name}</span>
-                <span className={styles.categoryCount}>{cat.listingCount.toLocaleString('en-IN')} listings</span>
+                <span className={styles.categoryCount}>
+                  {liveCount === null ? 'Browse category' : `${liveCount.toLocaleString('en-IN')} listing${liveCount === 1 ? '' : 's'}`}
+                </span>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
