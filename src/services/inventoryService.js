@@ -32,6 +32,16 @@ export async function updateInventoryItem(id, data) {
   return res.item;
 }
 
+export async function updateInventoryStatus(id, status) {
+  const res = await apiClient.patch(`/inventory/${id}/status`, { status });
+  return res.item;
+}
+
+export async function deleteInventoryItem(id) {
+  const res = await apiClient.delete(`/inventory/${id}`);
+  return res;
+}
+
 export default {
   getInventory,
   getInventoryItem,

@@ -1,4 +1,5 @@
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
+import { computeInventoryIntelligence, computeBuyerMatches } from '../services/inventoryIntelligence.js';
 import { inventorySchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
 
 function normalizeInventoryMoney(item) {
@@ -186,6 +187,40 @@ export async function deleteInventoryItem(req, res, next) {
       success: true,
       message: 'Inventory item deleted successfully.',
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /api/inventory/:id/intelligence
+ *
+ * Seller decision support for one listing: ageing, demand and dead-stock risk computed from
+ * real RFQ/order history, plus buyer matches scored from those buyers' own activity. The
+ * response always carries the factors behind each score, never a bare number.
+ */
+export async function getInventoryIntelligence(req, res, next) {
+  try {
+    const { id } = req.params;
+    const item = await inventoryRepository.findById(id, { includeSeller: false });
+
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'Inventory item not found.' });
+    }
+
+    if (req.user.role !== 'ADMIN' && item.sellerId !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. This listing belongs to another seller.',
+      });
+    }
+
+    const [intelligence, matches] = await Promise.all([
+      computeInventoryIntelligence(item),
+      computeBuyerMatches(item, { limit: Number(req.query.limit) || 8 }),
+    ]);
+
+    res.status(200).json({ success: true, itemId: item.id, intelligence, matches });
   } catch (err) {
     next(err);
   }

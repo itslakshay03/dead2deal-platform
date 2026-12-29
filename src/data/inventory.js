@@ -375,3 +375,52 @@ export function generateMockIntelligence(formData) {
     disclaimer: 'Prototype recommendations — not real AI predictions. For guidance only.',
   };
 }
+
+
+// ── API ↔ screen vocabulary ──────────────────────────────────────────
+// The API stores the standard condition and status codes; these screens show friendlier
+// labels. One mapping, used by both directions, so the two never drift.
+export const API_STATUS_TO_LABEL = { ACTIVE: 'Active', DRAFT: 'Draft', AT_RISK: 'At Risk', SOLD: 'Sold' };
+export const API_CONDITION_TO_LABEL = { NEW_UNUSED: 'New / Unused', OPEN_BOX: 'Open Box', USED: 'Used', REFURBISHED: 'Refurbished' };
+export const LABEL_STATUS_TO_API = Object.fromEntries(Object.entries(API_STATUS_TO_LABEL).map(([api, label]) => [label, api]));
+export const LABEL_CONDITION_TO_API = Object.fromEntries(Object.entries(API_CONDITION_TO_LABEL).map(([api, label]) => [label, api]));
+
+const daysSince = (value) => {
+  if (!value) return 0;
+  const then = new Date(value).getTime();
+  if (Number.isNaN(then)) return 0;
+  return Math.max(0, Math.floor((Date.now() - then) / 86400000));
+};
+
+/**
+ * Turns a listing from the API into the shape these screens render.
+ * Pure function: no fetch, no localStorage.
+ */
+export function mapApiInventoryItem(item) {
+  if (!item) return null;
+  const listedAt = item.listedAt || item.createdAt || null;
+  return {
+    id: item.id,
+    title: item.title || item.productName || '',
+    productName: item.productName || item.title || '',
+    sku: item.sku || '',
+    category: item.category || '',
+    description: item.description || '',
+    quantity: Number(item.quantity || 0),
+    pricePerUnit: Number(item.listingPrice ?? item.unitPrice ?? 0),
+    referencePrice: item.originalPrice != null ? Number(item.originalPrice) : null,
+    minPrice: item.minPrice != null ? Number(item.minPrice) : null,
+    moq: Number(item.moq || 1),
+    unit: item.unit || 'Units',
+    condition: API_CONDITION_TO_LABEL[item.condition] || item.condition || '',
+    status: API_STATUS_TO_LABEL[item.status] || item.status || '',
+    location: item.locationCity || '',
+    locationState: item.locationState || '',
+    brand: item.brand || '',
+    model: item.model || '',
+    photos: Array.isArray(item.images) ? item.images : [],
+    listedOn: listedAt ? new Date(listedAt).toISOString().slice(0, 10) : '',
+    ageInDays: daysSince(listedAt),
+    sellerId: item.sellerId || null,
+  };
+}

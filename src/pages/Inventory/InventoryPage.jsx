@@ -1,11 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search, Package } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import {
-  loadInventory, saveInventory, deleteInventoryItem, updateInventoryItem,
   INVENTORY_STATUS, INVENTORY_CATEGORIES,
+  mapApiInventoryItem, LABEL_STATUS_TO_API,
 } from '../../data/inventory';
+import {
+  getInventory,
+  updateInventoryStatus,
+  deleteInventoryItem as apiDeleteInventoryItem,
+} from '../../services/inventoryService';
 import { loadOffers } from '../../data/offers';
 import styles from './Inventory.module.css';
 
@@ -49,7 +54,9 @@ function SummaryCard({ label, value, valueClass }) {
 
 /* ── Main page ── */
 export default function InventoryPage() {
-  const [inventory, setInventory] = useState(() => loadInventory());
+  const [inventory, setInventory] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [search,    setSearch]    = useState('');
   const [statusFilter, setStatus]    = useState('All');
   const [condFilter,   setCond]      = useState('All');
@@ -57,12 +64,25 @@ export default function InventoryPage() {
   const [ageFilter,    setAge]       = useState('All');
   const [sortBy,       setSort]      = useState('Newest');
 
-  // Reload on window focus (so new listings from /inventory/new appear)
+  // Listings come from the API, so a listing saved from the form shows up here.
+  const load = useCallback(async () => {
+    try {
+      const res = await getInventory({ limit: 100 });
+      setInventory((res.items || []).map(mapApiInventoryItem));
+      setLoadError('');
+    } catch (err) {
+      setLoadError(err.message || 'Your listings could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const onFocus = () => setInventory(loadInventory());
+    load();
+    const onFocus = () => load();
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
-  }, []);
+  }, [load]);
 
   /* ── Summary stats ── */
   const stats = useMemo(() => ({
@@ -132,14 +152,23 @@ export default function InventoryPage() {
     ).length;
   };
 
-  const handleStatusChange = (id, newStatus) => {
-    const updated = updateInventoryItem(id, { status: newStatus });
-    setInventory(updated);
+  const handleStatusChange = async (id, newStatus) => {
+    try {
+      await updateInventoryStatus(id, LABEL_STATUS_TO_API[newStatus] || newStatus);
+      await load();
+    } catch (err) {
+      setLoadError(err.message || 'The status could not be changed.');
+    }
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (!confirm('Archive this inventory item?')) return;
-    setInventory(deleteInventoryItem(id));
+    try {
+      await apiDeleteInventoryItem(id);
+      await load();
+    } catch (err) {
+      setLoadError(err.message || 'The listing could not be removed.');
+    }
   };
 
   const actionLabel = (item) => {
@@ -151,6 +180,15 @@ export default function InventoryPage() {
   return (
     <DashboardLayout>
       <div className={styles.pageWrap}>
+
+        {loadError && (
+          <div role="alert" style={{
+            background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b',
+            borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14,
+          }}>
+            {loadError}
+          </div>
+        )}
 
         {/* Header */}
         <div className={styles.pageHeader}>

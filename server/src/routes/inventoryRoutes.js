@@ -6,6 +6,7 @@ import {
   updateInventoryItem,
   updateInventoryStatus,
   deleteInventoryItem,
+  getInventoryIntelligence,
 } from '../controllers/inventoryController.js';
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js';
 
@@ -16,6 +17,7 @@ router.use(requireAuth);
 router.use(requireRole('SELLER', 'ADMIN'));
 
 router.get('/', getSellerInventory);
+router.get('/:id/intelligence', getInventoryIntelligence);
 router.get('/:id', getInventoryItemById);
 router.post('/', createInventoryItem);
 router.put('/:id', updateInventoryItem);
