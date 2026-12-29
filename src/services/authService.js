@@ -195,8 +195,27 @@ export async function logout() {
   }
 }
 
+/**
+ * Request a password reset link. The API always answers the same way, whether or not the
+ * address belongs to an account.
+ */
 export async function sendPasswordReset(email) {
-  // Password reset placeholder
-  await new Promise((r) => setTimeout(r, 600));
-  return { success: true };
+  try {
+    const res = await apiClient.post('/auth/forgot-password', { email: email.trim().toLowerCase() });
+    return { success: true, message: res.message };
+  } catch (err) {
+    return { success: false, error: err.message || 'Could not send the reset link. Please try again.' };
+  }
+}
+
+/**
+ * Set a new password using the token from the reset email.
+ */
+export async function resetPasswordWithToken(token, password) {
+  try {
+    const res = await apiClient.post('/auth/reset-password', { token, password });
+    return { success: true, message: res.message };
+  } catch (err) {
+    return { success: false, error: err.message || 'This reset link is invalid or has expired.' };
+  }
 }

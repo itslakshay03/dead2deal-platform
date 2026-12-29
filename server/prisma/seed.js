@@ -3,12 +3,35 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+/**
+ * Demo data for local development and staging only.
+ *
+ * This script used to create an ADMIN account (admin@dead2deal.com / admin123) in whatever
+ * database it ran against, which is how a live database ends up with a known password.
+ * It now refuses to run in production, and admin accounts are created by
+ * `node prisma/create-admin.js` with a password you choose.
+ */
 async function main() {
+  const isProduction = process.env.NODE_ENV === 'production';
+
+  if (isProduction && process.env.SEED_ALLOW_DEMO !== 'true') {
+    throw new Error(
+      'Refusing to seed demo data in production. Set SEED_ALLOW_DEMO=true only for a throwaway demo environment. ' +
+        'Use node prisma/create-admin.js to create the first admin account.'
+    );
+  }
+
   console.log('🌱 Starting Dead2Deal Database Seed (Idempotent)...');
 
-  const sellerPassword = await bcrypt.hash('seller123', 10);
-  const buyerPassword = await bcrypt.hash('buyer123', 10);
-  const adminPassword = await bcrypt.hash('admin123', 10);
+  const sellerPasswordPlain = process.env.SEED_SELLER_PASSWORD || (isProduction ? null : 'seller123');
+  const buyerPasswordPlain = process.env.SEED_BUYER_PASSWORD || (isProduction ? null : 'buyer123');
+
+  if (!sellerPasswordPlain || !buyerPasswordPlain) {
+    throw new Error('SEED_SELLER_PASSWORD and SEED_BUYER_PASSWORD are required when seeding a production environment.');
+  }
+
+  const sellerPassword = await bcrypt.hash(sellerPasswordPlain, 10);
+  const buyerPassword = await bcrypt.hash(buyerPasswordPlain, 10);
 
   // 1. Seed Companies (Idempotent via unique IDs)
   const sellerCompany1 = await prisma.company.upsert({
@@ -192,30 +215,6 @@ async function main() {
     },
   });
 
-  const adminUser = await prisma.user.upsert({
-    where: { email: 'admin@dead2deal.com' },
-    update: {
-      passwordHash: adminPassword,
-      name: 'Platform Operations Admin',
-      firstName: 'Platform Operations',
-      lastName: 'Admin',
-      phone: '+91 80000 00000',
-      role: 'ADMIN',
-      status: 'ACTIVE',
-    },
-    create: {
-      id: 'usr-admin-1',
-      email: 'admin@dead2deal.com',
-      passwordHash: adminPassword,
-      name: 'Platform Operations Admin',
-      firstName: 'Platform Operations',
-      lastName: 'Admin',
-      phone: '+91 80000 00000',
-      role: 'ADMIN',
-      status: 'ACTIVE',
-    },
-  });
-
   // 3. Seed Inventory Items (Standard Conditions: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED)
   const item1 = await prisma.inventoryItem.upsert({
     where: { id: 'seed-inv-item-1' },
@@ -335,10 +334,13 @@ async function main() {
   });
 
   console.log('✅ Database seeded successfully (Idempotent):');
-  console.log(`   - Seller: ${sellerUser1.email} (password: seller123)`);
-  console.log(`   - Buyer:  ${buyerUser1.email} (password: buyer123)`);
-  console.log(`   - Admin:  ${adminUser.email} (password: admin123)`);
+  console.log(`   - Seller: ${sellerUser1.email}`);
+  console.log(`   - Buyer:  ${buyerUser1.email}`);
+  if (!isProduction) {
+    console.log(`   - Demo passwords: seller=${sellerPasswordPlain} buyer=${buyerPasswordPlain}`);
+  }
   console.log(`   - Inventory Items: ${item1.title}, ${item2.title}`);
+  console.log('   - No admin account is created. Use: node prisma/create-admin.js');
 }
 
 main()

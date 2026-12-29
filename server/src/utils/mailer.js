@@ -1,0 +1,83 @@
+import nodemailer from 'nodemailer';
+import { env } from '../config/env.js';
+
+let transporter;
+let resolved = false;
+
+function getTransporter() {
+  if (resolved) return transporter;
+  resolved = true;
+
+  if (!env.SMTP_HOST) {
+    transporter = null;
+    return transporter;
+  }
+
+  transporter = nodemailer.createTransport({
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE || env.SMTP_PORT === 465,
+    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+  });
+
+  return transporter;
+}
+
+/**
+ * Sends the password reset email.
+ *
+ * Without SMTP configured (local development) the link is printed to the server log
+ * instead of being emailed, so the flow can still be tested end to end. Production
+ * refuses to boot without SMTP (see config/env.js), so a link is never silently lost.
+ */
+export async function sendPasswordResetEmail({ to, name, resetUrl, expiresAt }) {
+  const minutes = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 60000));
+  const subject = 'Reset your Dead2Deal password';
+  const greeting = name ? `Hi ${name.split(' ')[0]},` : 'Hi,';
+
+  const text = [
+    greeting,
+    '',
+    'We received a request to reset the password for your Dead2Deal account.',
+    `Set a new password here: ${resetUrl}`,
+    '',
+    `This link expires in ${minutes} minutes and can only be used once.`,
+    "If you didn't ask for this, you can ignore this email; your password stays unchanged.",
+    '',
+    'Dead2Deal',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
+      <h2 style="font-size:20px;margin:0 0 16px">Reset your Dead2Deal password</h2>
+      <p style="margin:0 0 12px">${greeting}</p>
+      <p style="margin:0 0 20px">We received a request to reset the password for your Dead2Deal account.</p>
+      <p style="margin:0 0 24px">
+        <a href="${resetUrl}" style="background:#059669;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-weight:600">
+          Set a new password
+        </a>
+      </p>
+      <p style="margin:0 0 8px;font-size:13px;color:#6b7280">This link expires in ${minutes} minutes and can only be used once.</p>
+      <p style="margin:0 0 24px;font-size:13px;color:#6b7280">If you didn't ask for this, you can ignore this email; your password stays unchanged.</p>
+      <p style="margin:0;font-size:13px;color:#9ca3af">Dead2Deal</p>
+    </div>
+  `;
+
+  const mailer = getTransporter();
+
+  if (!mailer) {
+    console.warn('[mailer] SMTP is not configured, so no email was sent.');
+    console.info(`[mailer] Password reset link for ${to}: ${resetUrl}`);
+    return { delivered: false, previewUrl: resetUrl };
+  }
+
+  await mailer.sendMail({
+    from: env.MAIL_FROM,
+    to,
+    subject,
+    text,
+    html,
+  });
+
+  return { delivered: true };
+}

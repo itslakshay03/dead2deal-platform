@@ -26,8 +26,13 @@ export default function ForgotPasswordPage() {
     }
 
     setLoading(true);
-    await forgotPassword(email);
+    const result = await forgotPassword(email);
     setLoading(false);
+
+    if (!result.success) {
+      setError(result.error || 'Could not send the reset link. Please try again.');
+      return;
+    }
     setSuccess(true);
   };
 

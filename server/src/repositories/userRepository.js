@@ -97,7 +97,20 @@ export const userRepository = {
     const where = {};
     if (role) where.role = role;
     if (status) where.status = status;
-    if (search) where.search = search;
+
+    // `search` used to be written straight into the where clause, which is not a Prisma
+    // filter and made every admin user search fail with a 500.
+    const term = (search || '').trim();
+    if (term) {
+      where.OR = [
+        { name: { contains: term, mode: 'insensitive' } },
+        { firstName: { contains: term, mode: 'insensitive' } },
+        { lastName: { contains: term, mode: 'insensitive' } },
+        { email: { contains: term, mode: 'insensitive' } },
+        { phone: { contains: term } },
+        { company: { is: { companyName: { contains: term, mode: 'insensitive' } } } },
+      ];
+    }
 
     const [users, total] = await Promise.all([
       db.user.findMany({

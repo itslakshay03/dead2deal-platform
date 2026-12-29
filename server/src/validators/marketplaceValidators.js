@@ -79,13 +79,15 @@ export const counterOfferSchema = z.object({
     .refine(noContactInfo, { message: CONTACT_MSG }),
 });
 
+// Order totals are never accepted from the client. The server prices the order from the
+// inventory listing (or the accepted offer) inside the same transaction that reserves stock,
+// so a forged `totalAmount` in the request body is dropped by this schema and has no effect.
 export const orderSchema = z.object({
-  offerId: z.string().optional(),
-  rfqId: z.string().optional(),
+  offerId: z.string().min(1).optional(),
+  rfqId: z.string().min(1).optional(),
   inventoryItemId: z.string().min(1, 'Inventory item ID is required'),
   quantity: z.coerce.number().int().positive('Quantity must be greater than 0'),
-  totalAmount: z.coerce.number().positive('Total amount must be greater than 0'),
-  shippingAddress: z.string().optional(),
+  shippingAddress: z.string().max(500).optional(),
 });
 
 export const orderStatusSchema = z.object({

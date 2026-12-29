@@ -1,5 +1,5 @@
+import { db } from '../config/db.js';
 import { orderRepository } from '../repositories/orderRepository.js';
-import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
 
@@ -74,68 +74,140 @@ export async function getOrderById(req, res, next) {
   }
 }
 
+class OrderRequestError extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+const toMoney = (value) => Math.round(Number(value) * 100) / 100;
+
+/**
+ * Place an order.
+ *
+ * Money integrity rules, all enforced here on the server:
+ *  - the unit price comes from the inventory listing, or from the accepted offer being
+ *    converted (never from the request body);
+ *  - the total is price x quantity, rounded to 2 decimals;
+ *  - stock is reserved with a conditional decrement inside the same transaction, so two
+ *    buyers cannot buy the last unit and a failed order never leaves stock reduced;
+ *  - escrow starts at ESCROW_PENDING, because no money has moved yet.
+ */
 export async function createOrder(req, res, next) {
   try {
     const validatedData = orderSchema.parse(req.body);
-
-    // If an offerId is provided, prevent duplicate order creations idempotently
-    if (validatedData.offerId) {
-      const existing = await orderRepository.findByOfferId(validatedData.offerId);
-      if (existing) {
-        return res.status(201).json({
-          success: true,
-          message: 'Order placed successfully.',
-          order: existing,
-        });
-      }
-    }
-
-    const item = await inventoryRepository.findById(validatedData.inventoryItemId, { includeSeller: false });
-
-    if (!item) {
-      return res.status(404).json({
-        success: false,
-        message: 'Associated inventory item not found.',
-      });
-    }
-
     const buyerId = req.user.id;
-    const sellerId = item.sellerId;
 
-    if (sellerId === buyerId) {
-      return res.status(400).json({
-        success: false,
-        message: 'You cannot place an order on your own inventory.',
+    const { order, itemTitle, alreadyExisted } = await db.$transaction(async (tx) => {
+      const item = await tx.inventoryItem.findUnique({
+        where: { id: validatedData.inventoryItemId },
       });
-    }
 
-    const newOrder = await orderRepository.create({
-      buyerId,
-      sellerId,
-      inventoryItemId: item.id,
-      quantity: validatedData.quantity,
-      totalAmount: validatedData.totalAmount,
-      status: 'PROCESSING',
-      escrowStatus: 'ESCROW_SECURED',
-      shippingAddress: validatedData.shippingAddress || '',
-      offerId: validatedData.offerId || null,
+      if (!item) {
+        throw new OrderRequestError(404, 'Associated inventory item not found.');
+      }
+      if (item.status !== 'ACTIVE') {
+        throw new OrderRequestError(409, 'This listing is no longer available for ordering.');
+      }
+      if (item.sellerId === buyerId) {
+        throw new OrderRequestError(400, 'You cannot place an order on your own inventory.');
+      }
+
+      const itemTitle = item.title || item.productName;
+      let unitPrice = Number(item.listingPrice ?? item.unitPrice);
+
+      if (validatedData.offerId) {
+        // Idempotency: an offer converts into at most one order.
+        const existingOrder = await tx.order.findUnique({ where: { offerId: validatedData.offerId } });
+        if (existingOrder) {
+          return { order: existingOrder, itemTitle, alreadyExisted: true };
+        }
+
+        const offer = await tx.offer.findUnique({
+          where: { id: validatedData.offerId },
+          include: { rfq: true },
+        });
+
+        if (!offer) {
+          throw new OrderRequestError(404, 'The offer being accepted no longer exists.');
+        }
+        if (offer.rfq.buyerId !== buyerId) {
+          throw new OrderRequestError(403, 'This offer belongs to another buyer.');
+        }
+        if (offer.rfq.inventoryItemId !== item.id) {
+          throw new OrderRequestError(400, 'This offer does not belong to the given inventory item.');
+        }
+        if (offer.status !== 'ACCEPTED') {
+          throw new OrderRequestError(409, 'Only an accepted offer can be converted into an order.');
+        }
+        if (Number(offer.quantity) !== validatedData.quantity) {
+          throw new OrderRequestError(400, 'Order quantity must match the quantity of the accepted offer.');
+        }
+
+        unitPrice = Number(offer.amount);
+      }
+
+      const totalAmount = toMoney(unitPrice * validatedData.quantity);
+
+      // Conditional decrement: this single statement is what makes the stock check safe
+      // under concurrent orders.
+      const reserved = await tx.inventoryItem.updateMany({
+        where: { id: item.id, quantity: { gte: validatedData.quantity } },
+        data: { quantity: { decrement: validatedData.quantity } },
+      });
+
+      if (reserved.count !== 1) {
+        const fresh = await tx.inventoryItem.findUnique({
+          where: { id: item.id },
+          select: { quantity: true },
+        });
+        const available = fresh ? fresh.quantity : 0;
+        throw new OrderRequestError(
+          409,
+          `Only ${available} unit${available === 1 ? '' : 's'} available for this listing; ${validatedData.quantity} requested.`
+        );
+      }
+
+      // Mark the listing sold once nothing is left. This is evaluated against the row as it
+      // stands after the decrement, so concurrent buyers cannot leave a sold-out listing ACTIVE.
+      await tx.inventoryItem.updateMany({
+        where: { id: item.id, quantity: 0 },
+        data: { status: 'SOLD' },
+      });
+
+      const created = await orderRepository.create(
+        {
+          buyerId,
+          sellerId: item.sellerId,
+          inventoryItemId: item.id,
+          quantity: validatedData.quantity,
+          totalAmount,
+          status: 'PROCESSING',
+          shippingAddress: validatedData.shippingAddress || '',
+          offerId: validatedData.offerId || null,
+        },
+        tx
+      );
+
+      return { order: created, itemTitle, alreadyExisted: false };
     });
 
-    // Reduce inventory quantity
-    await inventoryRepository.decrementQuantity(item.id, validatedData.quantity).catch(() => null);
+    if (!alreadyExisted) {
+      await notificationRepository
+        .create({
+          userId: order.sellerId,
+          type: 'ORDER_RECEIVED',
+          title: 'New B2B Order Received!',
+          message: `Order #${order.id.slice(0, 8)} received for ${validatedData.quantity} units of ${itemTitle}.`,
+        })
+        .catch(() => null);
+    }
 
-    // Notify seller
-    await notificationRepository.create({
-      userId: sellerId,
-      type: 'ORDER_RECEIVED',
-      title: 'New B2B Order Received!',
-      message: `Order #${newOrder.id.slice(0, 8)} received for ${validatedData.quantity} units of ${item.title || item.productName}.`,
-    }).catch(() => null);
-
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'Order placed successfully.',
-      order: newOrder,
+      order,
     });
   } catch (err) {
     next(err);

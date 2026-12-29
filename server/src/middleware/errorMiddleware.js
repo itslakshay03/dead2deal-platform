@@ -35,14 +35,19 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
-  console.error('💥 Unhandled error:', err);
-
   const statusCode = err.statusCode || err.status || 500;
   const message = err.message || 'Internal server error';
+
+  if (statusCode >= 500) {
+    console.error('💥 Unhandled error:', err);
+  } else {
+    // Expected refusals (bad request, forbidden, conflict, rate limit) are not crashes.
+    console.warn(`⚠️  ${statusCode}: ${message}`);
+  }
 
   res.status(statusCode).json({
     success: false,
     message,
-    ...(process.env.NODE_ENV === 'development' ? { stack: err.stack } : {}),
+    ...(statusCode >= 500 && process.env.NODE_ENV === 'development' ? { stack: err.stack } : {}),
   });
 }

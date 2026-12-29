@@ -1,4 +1,10 @@
-import { registerSchema, loginSchema, refreshTokenSchema } from '../validators/authValidator.js';
+import {
+  registerSchema,
+  loginSchema,
+  refreshTokenSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from '../validators/authValidator.js';
 import { hashPassword, comparePassword } from '../utils/password.js';
 import {
   generateAccessToken,
@@ -6,6 +12,9 @@ import {
   verifyRefreshToken,
 } from '../utils/jwt.js';
 import { userRepository } from '../repositories/userRepository.js';
+import { passwordResetService } from '../services/passwordResetService.js';
+import { sendPasswordResetEmail } from '../utils/mailer.js';
+import { env } from '../config/env.js';
 
 /**
  * Register a new BUYER or SELLER.
@@ -283,6 +292,62 @@ export async function refreshToken(req, res, next) {
         role: user.role,
         company: user.company ? { id: user.company.id, name: user.company.companyName } : null,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Request a password reset link.
+ *
+ * Always answers the same way, whether or not the address belongs to an account, so this
+ * endpoint cannot be used to find out who is registered.
+ */
+export async function forgotPassword(req, res, next) {
+  try {
+    const { email } = forgotPasswordSchema.parse(req.body);
+    const genericMessage = 'If that email is registered on Dead2Deal, a password reset link is on its way.';
+
+    const user = await userRepository.findByEmail(email);
+
+    if (user && user.status !== 'SUSPENDED') {
+      const { token, expiresAt } = await passwordResetService.issue(user.id);
+      const resetUrl = `${env.CLIENT_URL.replace(/\/+$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
+
+      try {
+        await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl, expiresAt });
+      } catch (mailError) {
+        // The response stays generic; the failure is logged for operators.
+        console.error('❌ Failed to send password reset email:', mailError.message);
+      }
+    }
+
+    return res.status(200).json({ success: true, message: genericMessage });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Set a new password using a reset token from the email.
+ */
+export async function resetPassword(req, res, next) {
+  try {
+    const { token, password } = resetPasswordSchema.parse(req.body);
+
+    const user = await passwordResetService.consume(token, password);
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'This password reset link is invalid or has expired. Please request a new one.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password updated. Please sign in with your new password.',
     });
   } catch (err) {
     next(err);

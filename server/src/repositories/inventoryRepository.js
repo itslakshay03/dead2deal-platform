@@ -1,4 +1,12 @@
-import { db, isPrismaConnected } from '../config/db.js';
+import { db } from '../config/db.js';
+
+// Case-insensitive search across the fields a buyer or seller would type.
+const SEARCH_FIELDS = (search) => [
+  { title: { contains: search, mode: 'insensitive' } },
+  { productName: { contains: search, mode: 'insensitive' } },
+  { description: { contains: search, mode: 'insensitive' } },
+  { brand: { contains: search, mode: 'insensitive' } },
+];
 
 export const inventoryRepository = {
   async findSellerInventory({ sellerId, status, category, condition, search, skip = 0, limit = 20 } = {}) {
@@ -7,16 +15,7 @@ export const inventoryRepository = {
       ...(status ? { status } : {}),
       ...(category ? { category } : {}),
       ...(condition ? { condition } : {}),
-      ...(search
-        ? isPrismaConnected
-          ? { OR: [
-              { title: { contains: search, mode: 'insensitive' } },
-              { productName: { contains: search, mode: 'insensitive' } },
-              { description: { contains: search, mode: 'insensitive' } },
-              { brand: { contains: search, mode: 'insensitive' } },
-            ] }
-          : { search }
-        : {}),
+      ...(search ? { OR: SEARCH_FIELDS(search) } : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -37,16 +36,7 @@ export const inventoryRepository = {
       ...(category ? { category } : {}),
       ...(condition ? { condition } : {}),
       ...(location ? { locationCity: location } : {}),
-      ...(search
-        ? isPrismaConnected
-          ? { OR: [
-              { title: { contains: search, mode: 'insensitive' } },
-              { productName: { contains: search, mode: 'insensitive' } },
-              { description: { contains: search, mode: 'insensitive' } },
-              { brand: { contains: search, mode: 'insensitive' } },
-            ] }
-          : { search }
-        : {}),
+      ...(search ? { OR: SEARCH_FIELDS(search) } : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -123,19 +113,6 @@ export const inventoryRepository = {
   async delete(id) {
     return await db.inventoryItem.delete({
       where: { id },
-    });
-  },
-
-  async decrementQuantity(id, qtyToDeduct) {
-    const item = await db.inventoryItem.findUnique({ where: { id } });
-    if (!item) return null;
-    const remaining = Math.max(0, item.quantity - qtyToDeduct);
-    return await db.inventoryItem.update({
-      where: { id },
-      data: {
-        quantity: remaining,
-        status: remaining === 0 ? 'SOLD' : item.status,
-      },
     });
   },
 };

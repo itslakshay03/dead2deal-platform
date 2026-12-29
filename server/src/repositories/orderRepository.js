@@ -39,23 +39,30 @@ export const orderRepository = {
     });
   },
 
-  async create(data) {
-    return await db.order.create({
-      data: {
-        buyerId: data.buyerId,
-        sellerId: data.sellerId,
-        inventoryItemId: data.inventoryItemId,
-        quantity: Number(data.quantity),
-        totalAmount: Number(data.totalAmount),
-        status: data.status || 'PROCESSING',
-        escrowStatus: data.escrowStatus || 'ESCROW_SECURED',
-        shippingAddress: data.shippingAddress || '',
-        offerId: data.offerId || null,
-        fulfillmentStatus: data.fulfillmentStatus || null,
-        carrier: data.carrier || null,
-        trackingNumber: data.trackingNumber || null,
-      },
-    });
+  /**
+   * Create an order. Pass the transaction client (`tx`) when this runs inside
+   * `db.$transaction`, so the order and the stock reservation commit together.
+   * escrowStatus is only written when explicitly given; otherwise the schema default
+   * (ESCROW_PENDING) applies, because no money has moved at order time.
+   */
+  async create(data, client = db) {
+    const payload = {
+      buyerId: data.buyerId,
+      sellerId: data.sellerId,
+      inventoryItemId: data.inventoryItemId,
+      quantity: Number(data.quantity),
+      totalAmount: Number(data.totalAmount),
+      status: data.status || 'PROCESSING',
+      shippingAddress: data.shippingAddress || '',
+      offerId: data.offerId || null,
+      fulfillmentStatus: data.fulfillmentStatus || null,
+      carrier: data.carrier || null,
+      trackingNumber: data.trackingNumber || null,
+    };
+
+    if (data.escrowStatus) payload.escrowStatus = data.escrowStatus;
+
+    return await client.order.create({ data: payload });
   },
 
   async updateStatus(id, updateData) {

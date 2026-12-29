@@ -4,6 +4,7 @@ import {
   loginAdmin as authLoginAdmin,
   registerUser,
   sendPasswordReset,
+  resetPasswordWithToken,
   logout as authLogout,
   getStoredSession,
   getCurrentUser,
@@ -104,6 +105,10 @@ export function AuthProvider({ children }) {
     return sendPasswordReset(email);
   }, []);
 
+  const resetPassword = useCallback(async (token, password) => {
+    return resetPasswordWithToken(token, password);
+  }, []);
+
   const logout = useCallback(async () => {
     await authLogout();
     setUser(null);
@@ -123,6 +128,7 @@ export function AuthProvider({ children }) {
     loginAdmin,
     register,
     forgotPassword,
+    resetPassword,
     logout,
   };
 

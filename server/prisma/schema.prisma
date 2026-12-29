@@ -104,6 +104,7 @@ model User {
   // Relationships
   company        Company?        @relation("CompanyMembers", fields: [companyId], references: [id], onDelete: SetNull)
   refreshTokens  RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
   inventoryItems InventoryItem[] @relation("SellerInventory")
   buyerRfqs      RFQ[]           @relation("BuyerRFQs")
   sellerRfqs     RFQ[]           @relation("SellerRFQs")
@@ -149,6 +150,19 @@ model RefreshToken {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model InventoryItem {

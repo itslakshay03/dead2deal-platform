@@ -121,34 +121,45 @@ export const offerRepository = {
         const sellerId = rfq ? rfq.sellerId : userId;
         const inventoryItemId = rfq ? rfq.inventoryItemId : null;
 
+        // Reserve stock before creating the order: a conditional decrement is atomic, so
+        // accepting an offer for more units than exist fails instead of overselling.
+        if (inventoryItemId) {
+          const reserved = await tx.inventoryItem.updateMany({
+            where: { id: inventoryItemId, quantity: { gte: offer.quantity } },
+            data: { quantity: { decrement: offer.quantity } },
+          });
+
+          if (reserved.count !== 1) {
+            const fresh = await tx.inventoryItem.findUnique({
+              where: { id: inventoryItemId },
+              select: { quantity: true },
+            });
+            const available = fresh ? fresh.quantity : 0;
+            const err = new Error(
+              `Cannot accept this offer: only ${available} unit${available === 1 ? '' : 's'} left in stock, offer is for ${offer.quantity}.`
+            );
+            err.statusCode = 409;
+            throw err;
+          }
+
+          await tx.inventoryItem.updateMany({
+            where: { id: inventoryItemId, quantity: 0 },
+            data: { status: 'SOLD' },
+          });
+        }
+
         existingOrder = await tx.order.create({
           data: {
             buyerId,
             sellerId,
             inventoryItemId,
             quantity: offer.quantity,
-            totalAmount: offer.amount * offer.quantity,
+            totalAmount: Math.round(Number(offer.amount) * Number(offer.quantity) * 100) / 100,
             status: 'PROCESSING',
-            escrowStatus: 'ESCROW_SECURED',
             shippingAddress: '',
             offerId: offer.id,
           },
         });
-
-        // Decrement inventory stock
-        if (inventoryItemId) {
-          const item = await tx.inventoryItem.findUnique({ where: { id: inventoryItemId } });
-          if (item) {
-            const newQty = Math.max(0, item.quantity - offer.quantity);
-            await tx.inventoryItem.update({
-              where: { id: inventoryItemId },
-              data: {
-                quantity: newQty,
-                status: newQty === 0 ? 'SOLD' : item.status,
-              },
-            });
-          }
-        }
 
         // Notify parties
         if (rfq) {
