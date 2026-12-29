@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import healthRoutes from './healthRoutes.js';
 import statsRoutes from './statsRoutes.js';
+import sellerRoutes from './sellerRoutes.js';
 import authRoutes from './authRoutes.js';
 import inventoryRoutes from './inventoryRoutes.js';
 import productRoutes from './productRoutes.js';
@@ -35,6 +36,9 @@ router.use('/offers', offerRoutes);
 router.use('/orders', orderRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/commerce', commerceRoutes);
+
+// Admin Operations Center (Phase 23)
+router.use('/seller', sellerRoutes);
 
 // Admin Operations Center (Phase 23)
 router.use('/admin', adminRoutes);
