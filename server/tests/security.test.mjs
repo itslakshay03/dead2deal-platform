@@ -139,9 +139,14 @@ test('admin user search returns matches instead of failing', async () => {
   assert.equal(search.status, 200, JSON.stringify(search.body));
   assert.ok(search.body.total >= 1, 'search should match the test accounts');
 
-  const byName = await api('GET', '/admin/users?search=Ops%20Admin', { token: login.body.accessToken });
-  assert.equal(byName.status, 200);
-  assert.ok(byName.body.items.some((u) => u.email === adminEmail));
+  // Search by this admin's own unique address. Searching the shared display name used to work
+  // only while the database was nearly empty: once a few hundred test admins existed, the
+  // newest one fell outside the first page of results.
+  const uniquePart = adminEmail.split('@')[0];
+  const byEmail = await api('GET', `/admin/users?search=${encodeURIComponent(uniquePart)}`, { token: login.body.accessToken });
+  assert.equal(byEmail.status, 200);
+  assert.ok(byEmail.body.items.some((u) => u.email === adminEmail), 'search must find the account by its address');
+  assert.ok(byEmail.body.total >= 1);
 });
 
 test('the seed script refuses to run in production', () => {

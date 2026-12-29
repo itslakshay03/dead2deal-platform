@@ -1,53 +1,35 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Search, TrendingUp, TrendingDown, Minus, MapPin, Package,
-  Users, BarChart3, ArrowRight, ShieldCheck, Filter,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, MapPin, Package, TrendingUp, ShieldAlert, ArrowRight } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
-import {
-  matchBuyersToInventory, getMarketIntelligence, getTargetSegments, getMatchingSummary,
-} from '../../data/buyerMatching';
-import { loadInventory } from '../../data/inventory';
-import { BUYERS, BUYER_VERIFICATION } from '../../data/buyers';
-import OfferModal from '../../components/ui/OfferModal';
-import RFQModal from '../../components/ui/RFQModal';
+import { getInventory } from '../../services/inventoryService';
+import { mapApiInventoryItem } from '../../data/inventory';
+import { getListingIntelligence } from '../../services/intelligenceService';
 import styles from './BuyerMatching.module.css';
 
 /* ── helpers ── */
-const fmtINR = n => n >= 100000 ? `₹${(n / 100000).toFixed(2)}L` : `₹${Number(n).toLocaleString('en-IN')}`;
-const fmtPrice = n => `₹${Number(n).toLocaleString('en-IN')}`;
+const fmtPrice = (n) => (n == null ? '—' : `₹${Number(n).toLocaleString('en-IN')}`);
+const scoreColor = (score) => (score >= 70 ? '#059669' : score >= 45 ? '#d97706' : '#9ca3af');
 
-/* ── Loading sequence ── */
-const LOADING_STEPS = [
-  'Analyzing demand signals…',
-  'Finding potential buyers…',
-  'Computing commercial match scores…',
-  'Preparing recommendations…',
-];
-
-/* ── Match score visual ── */
 function MatchScoreRing({ score }) {
-  const color = score >= 80 ? '#059669' : score >= 60 ? '#d97706' : '#9ca3af';
   return (
     <div className={styles.matchScore}>
-      <span className={styles.matchScoreNum} style={{ color }}>{score}%</span>
-      <span className={styles.matchScoreLabel}>Commercial<br/>Match</span>
+      <span className={styles.matchScoreNum} style={{ color: scoreColor(score) }}>{score}%</span>
+      <span className={styles.matchScoreLabel}>Commercial<br />Match</span>
     </div>
   );
 }
 
-/* ── Factor bar ── */
 function FactorBars({ factors }) {
   return (
     <div className={styles.factorBars}>
-      {Object.entries(factors).map(([key, f]) => (
-        <div key={key} className={styles.factorItem}>
-          <span className={styles.factorLabel}>{key.slice(0,3)}</span>
+      {Object.entries(factors).map(([key, factor]) => (
+        <div className={styles.factorItem} key={key} title={factor.detail}>
+          <span className={styles.factorLabel}>{key.slice(0, 3)}</span>
           <div className={styles.factorBarOuter}>
             <div
-              className={`${styles.factorBarInner} ${f.label === 'High' ? styles.factorHigh : f.label === 'Medium' ? styles.factorMedium : styles.factorLow}`}
-              style={{ width: `${f.score}%` }}
+              className={`${styles.factorBarInner} ${factor.label === 'High' ? styles.factorHigh : factor.label === 'Medium' ? styles.factorMedium : styles.factorLow}`}
+              style={{ width: `${factor.score}%` }}
             />
           </div>
         </div>
@@ -56,451 +38,244 @@ function FactorBars({ factors }) {
   );
 }
 
-/* ── Demand bars widget ── */
-function DemandBar({ label, score, color }) {
-  return (
-    <div className={styles.demandItem}>
-      <div className={styles.demandLabelRow}>
-        <span className={styles.demandLabel}>{label}</span>
-        <span className={styles.demandScore}>{score}%</span>
-      </div>
-      <div className={styles.demandBarOuter}>
-        <div className={styles.demandBarInner} style={{ width: `${score}%`, background: color }} />
-      </div>
-    </div>
-  );
-}
-
-/* ── Main page ── */
 export default function BuyerMatchingPage() {
-  const [loading, setLoading]           = useState(true);
-  const [loadingStep, setLoadingStep]   = useState(0);
-  const [selectedInvId, setSelectedInvId] = useState('inv_001');
-  const [search, setSearch]             = useState('');
-  const [sortBy, setSortBy]             = useState('match');
-  const [filterIndustry, setFilterIndustry] = useState('All');
-  const [offerTarget, setOfferTarget]   = useState(null); // { buyer, product }
-  const [rfqTarget, setRfqTarget]       = useState(null);
+  const [inventory, setInventory] = useState([]);
+  const [selectedInvId, setSelectedInvId] = useState('');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('match');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  // Load inventory list
-  const inventory = useMemo(() => loadInventory(), []);
-  const selectedInv = useMemo(() => inventory.find(i => i.id === selectedInvId) || inventory[0], [inventory, selectedInvId]);
-
-  // Mock loading sequence
+  // Listings come from the API, so this screen only ever scores real inventory.
   useEffect(() => {
+    let mounted = true;
+    getInventory({ limit: 100 })
+      .then((res) => {
+        if (!mounted) return;
+        const items = (res.items || []).map(mapApiInventoryItem);
+        setInventory(items);
+        if (items.length > 0) setSelectedInvId((current) => current || items[0].id);
+      })
+      .catch((err) => { if (mounted) setError(err.message || 'Your listings could not be loaded.'); })
+      .finally(() => { if (mounted) setLoading(false); });
+    return () => { mounted = false; };
+  }, []);
+
+  const selectedInv = useMemo(
+    () => inventory.find((item) => item.id === selectedInvId) || null,
+    [inventory, selectedInvId]
+  );
+
+  const loadIntelligence = useCallback(async (id) => {
+    if (!id) return;
     setLoading(true);
-    setLoadingStep(0);
-    let step = 0;
-    const iv = setInterval(() => {
-      step++;
-      if (step >= LOADING_STEPS.length) {
-        clearInterval(iv);
-        setTimeout(() => setLoading(false), 300);
-      } else {
-        setLoadingStep(step);
-      }
-    }, 450);
-    return () => clearInterval(iv);
-  }, [selectedInvId]);
+    setError('');
+    try {
+      const res = await getListingIntelligence(id);
+      setData(res);
+    } catch (err) {
+      setError(err.message || 'Matching could not be computed for this listing.');
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  // Compute matches
-  const rawMatches = useMemo(() => {
-    if (!selectedInv) return [];
-    return matchBuyersToInventory(selectedInv);
-  }, [selectedInv]);
+  useEffect(() => { loadIntelligence(selectedInvId); }, [selectedInvId, loadIntelligence]);
 
-  const intel   = useMemo(() => selectedInv ? getMarketIntelligence(selectedInv) : null, [selectedInv]);
-  const segments = useMemo(() => selectedInv ? getTargetSegments(selectedInv) : [], [selectedInv]);
-  const summary  = useMemo(() => selectedInv ? getMatchingSummary(selectedInv) : null, [selectedInv]);
+  const matches = data?.matches?.buyers || [];
+  const intelligence = data?.intelligence || null;
 
-  // Filter & sort
   const displayedMatches = useMemo(() => {
-    let list = [...rawMatches];
-    if (search) {
+    let list = [...matches];
+    if (search.trim()) {
       const q = search.toLowerCase();
-      list = list.filter(m =>
-        m.buyer.company.toLowerCase().includes(q) ||
-        m.buyer.industry.toLowerCase().includes(q) ||
-        m.buyer.location.toLowerCase().includes(q)
+      list = list.filter((m) =>
+        (m.name || '').toLowerCase().includes(q) ||
+        (m.company || '').toLowerCase().includes(q) ||
+        (m.city || '').toLowerCase().includes(q)
       );
     }
-    if (filterIndustry !== 'All') {
-      list = list.filter(m => m.buyer.industry === filterIndustry);
-    }
-    if (sortBy === 'match') list.sort((a, b) => b.matchScore - a.matchScore);
-    if (sortBy === 'demand') list.sort((a, b) => (b.buyer.demandLevel === 'High' ? 1 : 0) - (a.buyer.demandLevel === 'High' ? 1 : 0));
-    if (sortBy === 'qty')    list.sort((a, b) => b.buyer.typicalQuantity.max - a.buyer.typicalQuantity.max);
-    if (sortBy === 'loc')    list.sort((a, b) => b.factors.location.score - a.factors.location.score);
+    if (sortBy === 'match') list.sort((a, b) => b.score - a.score);
+    if (sortBy === 'loc') list.sort((a, b) => b.factors.location.score - a.factors.location.score);
+    if (sortBy === 'demand') list.sort((a, b) => b.factors.demand.score - a.factors.demand.score);
     return list;
-  }, [rawMatches, search, sortBy, filterIndustry]);
-
-  const industries = ['All', ...Array.from(new Set(BUYERS.map(b => b.industry)))];
-
-  // Mock product for offer modal
-  const mockProduct = selectedInv ? {
-    id: selectedInv.id,
-    title: selectedInv.title,
-    images: selectedInv.photos?.length ? selectedInv.photos : ['https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800&q=80'],
-    pricePerUnit: selectedInv.pricePerUnit,
-    moq: selectedInv.moq || 1,
-    condition: selectedInv.condition,
-    quantity: selectedInv.quantity,
-    sellerId: selectedInv.sellerId,
-  } : null;
-
-  const demandScores = intel?.demandScores || {};
+  }, [matches, search, sortBy]);
 
   return (
     <DashboardLayout>
       <div className={styles.pageContent}>
-
-        {/* ── Page header ── */}
         <div className={styles.pageHeader}>
           <div className={styles.headerLeft}>
             <h1 className={styles.pageTitle}>Buyer Matching</h1>
             <p className={styles.pageSubtitle}>
-              Discover businesses that may be a strong commercial fit for your inventory.
+              Which buyers are likely to buy this lot, scored from their real enquiries and orders.
             </p>
           </div>
-          <select
-            className={styles.filterSelect}
-            value={selectedInvId}
-            onChange={e => setSelectedInvId(e.target.value)}
-            id="inventory-selector"
-            title="Select inventory listing"
-          >
-            {inventory.map(inv => (
-              <option key={inv.id} value={inv.id}>{inv.title}</option>
-            ))}
-          </select>
         </div>
 
-        {/* ── Inventory context ── */}
-        {selectedInv && (
-          <div className={styles.inventoryContext}>
-            <img
-              src={selectedInv.photos?.[0] || 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=120&q=80'}
-              alt={selectedInv.title}
-              className={styles.inventoryThumb}
-              onError={e => { e.target.src = 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=120&q=80'; }}
-            />
-            <div>
-              <p className={styles.inventoryName}>{selectedInv.title}</p>
-              <p className={styles.inventorySku}>{selectedInv.sku}</p>
-            </div>
-            <div className={styles.inventoryMeta}>
-              <div className={styles.inventoryMetaItem}>
-                <span className={styles.inventoryMetaLabel}>Available</span>
-                <span className={styles.inventoryMetaValue}>{selectedInv.quantity?.toLocaleString('en-IN')} units</span>
-              </div>
-              <div className={styles.inventoryMetaItem}>
-                <span className={styles.inventoryMetaLabel}>Condition</span>
-                <span className={`${styles.condBadge}`}>
-                  <ShieldCheck size={10} /> {selectedInv.condition}
-                </span>
-              </div>
-              <div className={styles.inventoryMetaItem}>
-                <span className={styles.inventoryMetaLabel}>Listed Price</span>
-                <span className={styles.inventoryMetaValue}>{fmtPrice(selectedInv.pricePerUnit)} / unit</span>
-              </div>
-              <div className={styles.inventoryMetaItem}>
-                <span className={styles.inventoryMetaLabel}>Inventory Age</span>
-                <span className={styles.inventoryMetaValue}>{selectedInv.ageInDays} days</span>
-              </div>
-            </div>
+        {error && (
+          <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14 }}>
+            {error}
           </div>
         )}
 
-        {/* ── Loading state ── */}
-        {loading ? (
-          <div className={styles.loadingState}>
-            <div className={styles.loadingSpinner} />
-            <p className={styles.loadingText}>{LOADING_STEPS[loadingStep]}</p>
-            <p className={styles.disclaimerNote}>Demand Intelligence · Prototype matching logic</p>
+        {!loading && inventory.length === 0 && (
+          <div className={styles.emptyState}>
+            <div className={styles.emptyIcon}><Package size={28} /></div>
+            <h3 className={styles.emptyTitle}>No listings yet</h3>
+            <p className={styles.emptyText}>Add a listing and this screen will match it against real buyers.</p>
+            <Link to="/inventory/new" className={styles.emptyBtn}>Add inventory</Link>
           </div>
-        ) : (
+        )}
+
+        {selectedInv && (
           <>
-            {/* ── Summary cards ── */}
-            {summary && (
+            <div className={styles.controlsRow}>
+              <div className={styles.inventoryContext}>
+                <div className={styles.inventoryInfo}>
+                  <p className={styles.inventoryName}>{selectedInv.title}</p>
+                  <p className={styles.inventorySku}>{selectedInv.sku || 'No SKU'}</p>
+                </div>
+                <div className={styles.inventoryMeta}>
+                  <div className={styles.inventoryMetaItem}>
+                    <span className={styles.inventoryMetaLabel}>Available</span>
+                    <span className={styles.inventoryMetaValue}>{selectedInv.quantity} {selectedInv.unit}</span>
+                  </div>
+                  <div className={styles.inventoryMetaItem}>
+                    <span className={styles.inventoryMetaLabel}>Asking</span>
+                    <span className={styles.inventoryMetaValue}>{fmtPrice(selectedInv.pricePerUnit)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <select
+                className={styles.filterSelect}
+                value={selectedInvId}
+                onChange={(e) => setSelectedInvId(e.target.value)}
+                aria-label="Select inventory listing"
+              >
+                {inventory.map((item) => (
+                  <option key={item.id} value={item.id}>{item.title}</option>
+                ))}
+              </select>
+            </div>
+
+            {intelligence && (
               <div className={styles.summaryRow}>
                 <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Potential Buyers</p>
-                  <p className={`${styles.summaryValue} ${styles.summaryValueBlue}`}>{summary.potentialBuyers}</p>
-                  <p className={styles.summarySub}>Platform-wide buyer pool</p>
+                  <p className={styles.summaryLabel}>Buyers Considered</p>
+                  <p className={`${styles.summaryValue} ${styles.summaryValueBlue}`}>{data.matches.basedOn.buyersConsidered}</p>
+                  <p className={styles.summarySub}>{data.matches.basedOn.buyersWithHistory} with history in this category</p>
                 </div>
                 <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>High-Fit Buyers</p>
-                  <p className={`${styles.summaryValue} ${styles.summaryValueGreen}`}>{summary.highFitBuyers}</p>
-                  <p className={styles.summarySub}>Commercial match ≥80%</p>
+                  <p className={styles.summaryLabel}>Matched Buyers</p>
+                  <p className={`${styles.summaryValue} ${styles.summaryValueGreen}`}>{matches.length}</p>
+                  <p className={styles.summarySub}>Scoring 35% or higher</p>
                 </div>
                 <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Active Demand</p>
-                  <p className={`${styles.summaryValue} ${styles.summaryValueAmber}`}>{summary.activeDemand}</p>
-                  <p className={styles.summarySub}>Recent buyer signals</p>
+                  <p className={styles.summaryLabel}>Enquiries on this lot</p>
+                  <p className={`${styles.summaryValue} ${styles.summaryValueAmber}`}>{intelligence.demand.enquiries}</p>
+                  <p className={styles.summarySub}>{intelligence.demand.enquiriesLast30Days} in the last 30 days</p>
                 </div>
                 <div className={styles.summaryCard}>
-                  <p className={styles.summaryLabel}>Demand Coverage</p>
-                  <p className={`${styles.summaryValue} ${styles.summaryValueGreen}`}>{summary.demandCoverage}%</p>
-                  <p className={styles.summarySub}>Estimated market fit</p>
-                </div>
-              </div>
-            )}
-            <p className={styles.disclaimerNote}>
-              ⓘ Demand Intelligence is based on platform activity patterns and mock data. Not a real-time market feed.
-            </p>
-
-            {/* ── Market Demand Intelligence ── */}
-            {intel && (
-              <div className={styles.section}>
-                <div>
-                  <h2 className={styles.sectionTitle}><BarChart3 size={18} /> Market Demand Intelligence</h2>
-                  <p className={styles.sectionSub}>Demand signals for {selectedInv?.category} — prototype analysis only.</p>
-                </div>
-                <div className={styles.twoCol}>
-                  {/* Demand stats */}
-                  <div className={styles.panel}>
-                    <p className={styles.panelTitle}>Overall Demand</p>
-                    <div className={styles.demandStatRow}>
-                      <div className={styles.demandStat}>
-                        <p className={styles.demandStatLabel}>Demand Level</p>
-                        <span className={intel.demandLevel === 'High' ? styles.badgeHigh : intel.demandLevel === 'Medium' ? styles.badgeMed : styles.badgeLow}>
-                          {intel.demandLevel}
-                        </span>
-                      </div>
-                      <div className={styles.demandStat}>
-                        <p className={styles.demandStatLabel}>Trend</p>
-                        <span className={`${intel.demandTrend === 'Increasing' ? styles.badgeIncreasing : ''}`} style={{ fontSize: '0.85rem', fontWeight: 700, color: intel.demandTrend === 'Increasing' ? '#059669' : intel.demandTrend === 'Declining' ? '#dc2626' : '#6b7280' }}>
-                          {intel.demandTrend === 'Increasing' ? '↑' : intel.demandTrend === 'Declining' ? '↓' : '→'} {intel.demandTrend}
-                        </span>
-                      </div>
-                    </div>
-                    <div className={styles.demandList}>
-                      <DemandBar label="This Week's Activity" score={demandScores.thisWeek || 72} color="#059669" />
-                      <DemandBar label="Industry Signal"       score={demandScores.industry  || 65} color="#0284c7" />
-                      <DemandBar label="Geographic Demand"     score={demandScores.geography || 80} color="#7c3aed" />
-                    </div>
-                  </div>
-
-                  {/* Relevant industries */}
-                  <div className={styles.panel}>
-                    <p className={styles.panelTitle}>Relevant Buyer Industries</p>
-                    <div className={styles.industryList}>
-                      {intel.relevantIndustries.map((ind, i) => (
-                        <div key={ind} className={styles.industryItem}>
-                          <span className={styles.industryIcon}>{i === 0 ? '🏭' : i === 1 ? '🏗️' : i === 2 ? '🛒' : '🔧'}</span>
-                          <span className={styles.industryName}>{ind}</span>
-                          <span className={`${styles.industryDemand} ${i < 2 ? styles.badgeHigh : styles.badgeMed}`}>
-                            {i < 2 ? 'High' : 'Medium'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Geographic demand */}
-                  <div className={styles.panel}>
-                    <p className={styles.panelTitle}>Geographic Demand</p>
-                    <div className={styles.geoGrid}>
-                      {intel.geographicDemand.map(geo => (
-                        <span key={geo} className={styles.geoTag}>
-                          <span className={styles.geoDot} />
-                          <MapPin size={11} /> {geo}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Summary */}
-                  <div className={styles.panel}>
-                    <p className={styles.panelTitle}>Demand Summary</p>
-                    <div className={styles.demandStatRow}>
-                      <div className={styles.demandStat}>
-                        <p className={styles.demandStatLabel}>Demand Coverage</p>
-                        <p className={`${styles.demandStatValue} ${styles.summaryValueGreen}`}>{intel.coveragePct}%</p>
-                      </div>
-                      <div className={styles.demandStat}>
-                        <p className={styles.demandStatLabel}>Active Buyers</p>
-                        <p className={styles.demandStatValue}>{summary?.potentialBuyers || 24}</p>
-                      </div>
-                    </div>
-                    <p style={{ fontSize: '0.72rem', color: 'var(--color-gray-400)', margin: 0 }}>
-                      {intel.disclaimer}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ── Target Buyer Segments ── */}
-            <div className={styles.section}>
-              <div>
-                <h2 className={styles.sectionTitle}><Users size={18} /> Target Buyer Segments</h2>
-                <p className={styles.sectionSub}>Business categories showing demand compatibility with this inventory.</p>
-              </div>
-              <div className={styles.segmentGrid}>
-                {segments.map(seg => (
-                  <div key={seg.name} className={styles.segmentCard}>
-                    <p className={styles.segmentName}>{seg.name}</p>
-                    <div>
-                      <div className={styles.segmentMatchBar}>
-                        <div className={styles.segmentMatchFill} style={{ width: `${seg.match}%` }} />
-                      </div>
-                      <p className={styles.segmentMatchScore}>{seg.match}% commercial fit</p>
-                    </div>
-                    <div className={styles.segmentRows}>
-                      <div className={styles.segmentRow}>
-                        <span className={styles.segmentRowLabel}>Demand</span>
-                        <span className={`${seg.demand === 'High' ? styles.badgeHigh : seg.demand === 'Medium' ? styles.badgeMed : styles.badgeLow}`}>{seg.demand}</span>
-                      </div>
-                      <div className={styles.segmentRow}>
-                        <span className={styles.segmentRowLabel}>Typical Order</span>
-                        <span className={styles.segmentRowValue}>{seg.typicalOrder}</span>
-                      </div>
-                      <div className={styles.segmentRow}>
-                        <span className={styles.segmentRowLabel}>Price Sensitivity</span>
-                        <span className={styles.segmentRowValue}>{seg.priceSensitivity}</span>
-                      </div>
-                      <div className={styles.segmentRow}>
-                        <span className={styles.segmentRowLabel}>Best Channel</span>
-                        <span className={`${styles.channelBadge}`}>{seg.channel}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ── Recommended Buyers ── */}
-            <div className={styles.section}>
-              <div>
-                <h2 className={styles.sectionTitle}><Users size={18} /> Recommended Buyers</h2>
-                <p className={styles.sectionSub}>Ranked by Commercial Match — based on category, quantity, price, location, and demand fit.</p>
-              </div>
-
-              {/* Controls */}
-              <div className={styles.controlsRow}>
-                <div className={styles.searchWrap}>
-                  <Search size={15} className={styles.searchIcon} />
-                  <input
-                    id="buyer-search"
-                    type="text"
-                    className={styles.searchInput}
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    placeholder="Search buyers by company, industry or location…"
-                  />
-                </div>
-                <select className={styles.filterSelect} value={filterIndustry} onChange={e => setFilterIndustry(e.target.value)} id="industry-filter">
-                  {industries.map(i => <option key={i} value={i}>{i}</option>)}
-                </select>
-                <select className={styles.sortSelect} value={sortBy} onChange={e => setSortBy(e.target.value)} id="sort-buyers">
-                  <option value="match">Highest Match</option>
-                  <option value="demand">Highest Demand</option>
-                  <option value="loc">Closest Location</option>
-                  <option value="qty">Largest Potential Order</option>
-                </select>
-              </div>
-
-              {/* Buyer cards */}
-              {displayedMatches.length === 0 ? (
-                <div className={styles.emptyState}>
-                  <span className={styles.emptyIcon}>🔍</span>
-                  <p className={styles.emptyTitle}>No strong buyer matches yet</p>
-                  <p className={styles.emptyText}>
-                    Try adjusting inventory quantity, pricing, or search criteria.
+                  <p className={styles.summaryLabel}>Dead-stock risk</p>
+                  <p className={`${styles.summaryValue} ${intelligence.deadStockRisk === 'High' ? styles.summaryValueAmber : styles.summaryValueGreen}`}>
+                    {intelligence.deadStockRisk}
                   </p>
-                  <button className={styles.emptyBtn} onClick={() => { setSearch(''); setFilterIndustry('All'); }}>
-                    Clear Filters
-                  </button>
+                  <p className={styles.summarySub}>Listed {intelligence.ageInDays} days ago</p>
                 </div>
-              ) : (
-                <div className={styles.buyerGrid}>
-                  {displayedMatches.map(({ buyer, matchScore, factors, reasons }) => (
-                    <div key={buyer.id} className={styles.buyerCard}>
-                      <div className={styles.buyerCardHeader}>
-                        <div className={styles.buyerAvatarRow}>
-                          <div className={styles.buyerAvatar} style={{ background: buyer.avatarColor }}>
-                            {buyer.initials}
-                          </div>
-                          <div>
-                            <p className={styles.buyerName}>{buyer.company}</p>
-                            <p className={styles.buyerIndustry}>{buyer.industry}</p>
-                          </div>
-                        </div>
-                        <MatchScoreRing score={matchScore} />
-                      </div>
+              </div>
+            )}
 
-                      <div className={styles.buyerMeta}>
-                        <div className={styles.buyerMetaRow}>
-                          <MapPin size={12} />
-                          <span>{buyer.location}</span>
-                          {buyer.verification === BUYER_VERIFICATION.VERIFIED && (
-                            <span className={styles.verifiedBadge}>
-                              <ShieldCheck size={9} /> Verified
-                            </span>
-                          )}
-                        </div>
-                        <div className={styles.buyerMetaRow}>
-                          <Package size={12} />
-                          <span>Typical: {buyer.typicalQuantity.min}–{buyer.typicalQuantity.max} {buyer.typicalQuantity.unit}</span>
-                        </div>
-                        <div className={styles.buyerMetaRow}>
-                          <TrendingUp size={12} style={{ color: '#059669' }} />
-                          <span>Demand: <strong>{buyer.demandLevel}</strong> · {buyer.activeRFQs} active RFQs</span>
-                        </div>
-                      </div>
+            {intelligence && (
+              <div className={styles.panel} style={{ marginBottom: 20 }}>
+                <h2 className={styles.panelTitle}>Why this listing scores the way it does</h2>
+                <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#374151', fontSize: 14, lineHeight: 1.7 }}>
+                  {intelligence.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                  {intelligence.suggestedPriceBand.low != null && (
+                    <li>
+                      Comparable listings in {selectedInv.category} ask {fmtPrice(intelligence.suggestedPriceBand.low)} to {fmtPrice(intelligence.suggestedPriceBand.high)}
+                      {' '}({intelligence.suggestedPriceBand.comparableCount} listings).
+                    </li>
+                  )}
+                </ul>
+              </div>
+            )}
 
-                      {/* Factor bars */}
-                      <FactorBars factors={factors} />
+            <div className={styles.controlsRow}>
+              <div className={styles.searchWrap}>
+                <Search size={16} className={styles.searchIcon} />
+                <input
+                  className={styles.searchInput}
+                  placeholder="Search buyer, company or city"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search matched buyers"
+                />
+              </div>
+              <select className={styles.sortSelect} value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort matches">
+                <option value="match">Best match</option>
+                <option value="demand">Most active</option>
+                <option value="loc">Closest</option>
+              </select>
+            </div>
 
-                      {/* Why match */}
-                      {reasons[0] && (
-                        <p className={styles.whyMatch}>"{reasons[0]}"</p>
-                      )}
+            {loading && <p className={styles.loadingText}>Scoring buyers from their real activity…</p>}
 
-                      {/* Actions */}
-                      <div className={styles.cardActions}>
-                        <Link
-                          to={`/buyer-matching/${buyer.id}`}
-                          className={styles.btnView}
-                          id={`view-buyer-${buyer.id}`}
-                        >
-                          View Buyer
-                        </Link>
-                        <button
-                          className={styles.btnOffer}
-                          onClick={() => setOfferTarget({ buyer, product: mockProduct })}
-                          id={`send-offer-buyer-${buyer.id}`}
-                        >
-                          Send Offer
-                        </button>
+            {!loading && displayedMatches.length === 0 && (
+              <div className={styles.emptyState}>
+                <div className={styles.emptyIcon}><TrendingUp size={28} /></div>
+                <h3 className={styles.emptyTitle}>No buyers match this lot yet</h3>
+                <p className={styles.emptyText}>
+                  Matching uses real enquiries and orders. As buyers ask for {selectedInv.category}, they will appear here.
+                </p>
+              </div>
+            )}
+
+            <div className={styles.buyerGrid}>
+              {displayedMatches.map((match) => (
+                <div className={styles.buyerCard} key={match.buyerId}>
+                  <div className={styles.buyerCardHeader}>
+                    <div className={styles.buyerAvatarRow}>
+                      <div className={styles.buyerAvatar}>{(match.company || match.name || '?').slice(0, 1).toUpperCase()}</div>
+                      <div>
+                        <p className={styles.buyerName}>{match.company || match.name}</p>
+                        <p className={styles.buyerIndustry}>
+                          {match.city ? <><MapPin size={11} /> {match.city}</> : 'Location not shared'}
+                        </p>
                       </div>
                     </div>
-                  ))}
+                    <MatchScoreRing score={match.score} />
+                  </div>
+
+                  <FactorBars factors={match.factors} />
+
+                  <div className={styles.whyMatch}>
+                    {Object.values(match.factors).map((factor) => (
+                      <p key={factor.detail} className={styles.disclaimerNote} style={{ margin: '2px 0' }}>
+                        {factor.detail}
+                      </p>
+                    ))}
+                  </div>
+
+                  <div className={styles.cardActions}>
+                    <Link to={`/offers`} className={styles.btnView}>
+                      View enquiries <ArrowRight size={14} />
+                    </Link>
+                  </div>
                 </div>
-              )}
+              ))}
             </div>
+
+            <p className={styles.disclaimerNote} style={{ marginTop: 16 }}>
+              <ShieldAlert size={12} /> Scores use each buyer&apos;s own enquiries, orders and company location. Weights:
+              category {Math.round(data?.matches?.basedOn?.weights?.category * 100 || 30)}%, quantity 20%, price 20%, location 15%, recent activity 15%.
+            </p>
           </>
         )}
       </div>
-
-      {/* Offer modal */}
-      {offerTarget?.product && (
-        <OfferModal
-          isOpen={!!offerTarget}
-          onClose={() => setOfferTarget(null)}
-          product={offerTarget.product}
-        />
-      )}
-
-      {/* RFQ modal */}
-      {rfqTarget?.product && (
-        <RFQModal
-          isOpen={!!rfqTarget}
-          onClose={() => setRfqTarget(null)}
-          product={rfqTarget.product}
-        />
-      )}
     </DashboardLayout>
   );
 }
