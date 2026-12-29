@@ -1,17 +1,17 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import {
-  loadNotifications, saveNotifications,
-  markNotificationRead, markNotificationUnread,
-  markAllNotificationsRead, getNotifUserId,
-  addNotification as addNotifToStorage,
-  NOTIF_TYPE, TYPE_TO_CATEGORY,
-} from '../data/notifications';
+  getNotifications,
+  markNotificationRead,
+  markNotificationUnread,
+  markAllNotificationsRead,
+} from '../services/notificationService';
+import { NOTIF_TYPE, TYPE_TO_CATEGORY } from '../data/notifications';
 
 const NotificationsContext = createContext(null);
 
-// ── Workflow notification templates ────────────────────────────────
-const WORKFLOW_TEMPLATES = {
+// ── Workflow notification templates (kept for callers that still pass them) ──
+const LOCAL_TEMPLATES = {
   [NOTIF_TYPE.RFQ_RECEIVED]: (meta) => ({
     title:       'New RFQ Received',
     description: `${meta.buyerCompany || 'A buyer'} sent an RFQ for ${meta.productTitle} (${meta.quantity} units).`,
@@ -56,98 +56,82 @@ const WORKFLOW_TEMPLATES = {
   }),
 };
 
+/**
+ * Notifications come from the API. The server already writes a notification when an order or
+ * enquiry arrives, so this provider reads them, marks them read/unread, and never invents a
+ * feed of its own.
+ */
+const CATEGORY_BY_TYPE = {
+  ORDER_RECEIVED: 'Transactions',
+  OFFER_RECEIVED: 'Transactions',
+  OFFER_ACCEPTED: 'Transactions',
+  DEAL_ACCEPTED: 'Transactions',
+  RFQ_RECEIVED: 'Transactions',
+  ORDER_STATUS: 'Transactions',
+  INVENTORY_ALERT: 'Inventory',
+  SYSTEM: 'System',
+};
+
+const toView = (n) => ({
+  id: n.id,
+  type: n.type,
+  category: CATEGORY_BY_TYPE[n.type] || 'System',
+  title: n.title,
+  description: n.message,
+  read: Boolean(n.isRead),
+  timestamp: n.createdAt,
+});
+
 export function NotificationsProvider({ children }) {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
 
-  // Load when user changes
-  useEffect(() => {
-    if (!user) { setNotifications([]); return; }
-    const uid  = getNotifUserId(user);
-    const list = loadNotifications(uid, user.role);
-    // Sort newest first
-    setNotifications([...list].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)));
+  const reloadNotifications = useCallback(async () => {
+    if (!user) {
+      setNotifications([]);
+      return;
+    }
+    try {
+      const list = await getNotifications();
+      setNotifications(
+        list
+          .map(toView)
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+      );
+    } catch (err) {
+      console.warn('Notifications could not be loaded:', err.message);
+      setNotifications([]);
+    }
   }, [user]);
 
-  // ── Reactive reload from storage ──
-  const reloadNotifications = useCallback(() => {
-    if (!user) return;
-    const uid  = getNotifUserId(user);
-    const list = loadNotifications(uid, user.role);
-    setNotifications([...list].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)));
-  }, [user]);
+  useEffect(() => { reloadNotifications(); }, [reloadNotifications]);
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const markRead = useCallback((id) => {
-    if (!user) return;
-    const uid     = getNotifUserId(user);
-    const updated = markNotificationRead(uid, user.role, id);
-    setNotifications([...updated].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)));
-  }, [user]);
+  const markRead = useCallback(async (id) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    await markNotificationRead(id).catch(() => reloadNotifications());
+  }, [reloadNotifications]);
 
-  const markUnread = useCallback((id) => {
-    if (!user) return;
-    const uid     = getNotifUserId(user);
-    const updated = markNotificationUnread(uid, user.role, id);
-    setNotifications([...updated].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)));
-  }, [user]);
+  const markUnread = useCallback(async (id) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: false } : n)));
+    await markNotificationUnread(id).catch(() => reloadNotifications());
+  }, [reloadNotifications]);
 
-  const markAllRead = useCallback(() => {
-    if (!user) return;
-    const uid     = getNotifUserId(user);
-    const updated = markAllNotificationsRead(uid, user.role);
-    setNotifications([...updated].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)));
-  }, [user]);
+  const markAllRead = useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    await markAllNotificationsRead().catch(() => reloadNotifications());
+  }, [reloadNotifications]);
 
-  /**
-   * Add a notification for the CURRENT user.
-   * Used to add a notification directly to the logged-in user's feed.
-   */
-  const addNotification = useCallback((notifData) => {
-    if (!user) return;
-    const uid = getNotifUserId(user);
-    addNotifToStorage({ ...notifData, userId: uid, role: user.role });
-    reloadNotifications();
-  }, [user, reloadNotifications]);
-
-  /**
-   * Trigger a workflow notification for the OTHER party (not the current user).
-   * targetRole: 'seller' | 'buyer'
-   * type: NOTIF_TYPE constant
-   * meta: { offerId, productTitle, quantity, buyerCompany, sellerName, unitPrice, actorCompany }
-   *
-   * This writes directly to localStorage for the target user so they see it
-   * when they next load. The current user's feed is not affected.
-   */
-  const triggerWorkflowNotif = useCallback((targetRole, type, meta) => {
-    const targetUserId = targetRole === 'seller' ? 'user_seller_001' : 'user_buyer_001';
-    const template = WORKFLOW_TEMPLATES[type];
-    if (!template) return;
-    const tmpl = template(meta);
-    addNotifToStorage({
-      userId:      targetUserId,
-      role:        targetRole,
-      type,
-      category:    tmpl.category || TYPE_TO_CATEGORY[type] || 'Transactions',
-      title:       tmpl.title,
-      description: tmpl.description,
-      actionLabel: tmpl.actionLabel,
-      actionPath:  tmpl.actionPath,
-      relatedType: 'offer',
-      relatedId:   meta.offerId,
-      meta,
-    });
-    // If the target is the current user, reload their feed
-    if (user?.role === targetRole) reloadNotifications();
-  }, [user, reloadNotifications]);
+  // The server creates the real notification for the other party when an order, enquiry or
+  // offer is made, so these two only refresh the current user's feed.
+  const addNotification = useCallback(() => { reloadNotifications(); }, [reloadNotifications]);
+  const triggerWorkflowNotif = useCallback(() => { reloadNotifications(); }, [reloadNotifications]);
 
   return (
-    <NotificationsContext.Provider value={{
-      notifications, unreadCount,
-      markRead, markUnread, markAllRead,
-      addNotification, triggerWorkflowNotif,
-    }}>
+    <NotificationsContext.Provider
+      value={{ notifications, unreadCount, markRead, markUnread, markAllRead, addNotification, triggerWorkflowNotif }}
+    >
       {children}
     </NotificationsContext.Provider>
   );

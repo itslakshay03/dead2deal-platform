@@ -114,9 +114,48 @@ export async function getSellerDashboard(req, res, next) {
       .sort((a, b) => new Date(b.at) - new Date(a.at))
       .slice(0, 6);
 
+    // Per-category and per-month breakdowns, both counted from this seller's own rows.
+    const byCategoryMap = new Map();
+    for (const listing of listings) {
+      const key = listing.category || 'Uncategorised';
+      const row = byCategoryMap.get(key) || { category: key, listings: 0, unitsAvailable: 0, listedValue: 0, enquiries: 0, orders: 0, revenue: 0 };
+      row.listings += 1;
+      if (listing.status === 'ACTIVE') {
+        row.unitsAvailable += Number(listing.quantity || 0);
+        row.listedValue += priceOf(listing) * Number(listing.quantity || 0);
+      }
+      byCategoryMap.set(key, row);
+    }
+    const listingCategory = (id) => (listings.find((l) => l.id === id) || {}).category || 'Uncategorised';
+    for (const rfq of rfqs) byCategoryMap.get(listingCategory(rfq.inventoryItemId)).enquiries += 1;
+    for (const order of countedOrders) {
+      const row = byCategoryMap.get(listingCategory(order.inventoryItemId));
+      row.orders += 1;
+      row.revenue += Number(order.totalAmount || 0);
+    }
+
+    const months = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const start = new Date();
+      start.setDate(1);
+      start.setHours(0, 0, 0, 0);
+      start.setMonth(start.getMonth() - i);
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + 1);
+      const within = (d) => new Date(d) >= start && new Date(d) < end;
+      months.push({
+        month: start.toLocaleDateString('en-IN', { month: 'short' }),
+        enquiries: rfqs.filter((r) => within(r.createdAt)).length,
+        orders: countedOrders.filter((o) => within(o.createdAt)).length,
+        revenue: countedOrders.filter((o) => within(o.createdAt)).reduce((sum, o) => sum + Number(o.totalAmount || 0), 0),
+      });
+    }
+
     res.status(200).json({
       success: true,
       sellerId,
+      byCategory: [...byCategoryMap.values()].sort((a, b) => b.listedValue - a.listedValue),
+      monthly: months,
       listingStats,
       enquiryStats,
       orderStats,

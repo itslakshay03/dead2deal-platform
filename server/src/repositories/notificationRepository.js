@@ -30,6 +30,20 @@ export const notificationRepository = {
     });
   },
 
+  async markAsUnread(id) {
+    return await db.notification.update({
+      where: { id },
+      data: { isRead: false, readAt: null },
+    });
+  },
+
+  async markAllAsRead(userId) {
+    return await db.notification.updateMany({
+      where: { userId, isRead: false },
+      data: { isRead: true, readAt: new Date() },
+    });
+  },
+
   async findManyAdmin({ skip = 0, limit = 20 } = {}) {
     const [items, total] = await Promise.all([
       db.notification.findMany({

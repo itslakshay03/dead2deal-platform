@@ -101,14 +101,21 @@ export async function computeInventoryIntelligence(item) {
  */
 export async function computeBuyerMatches(item, { limit = 8 } = {}) {
   const price = Number(item.listingPrice ?? item.unitPrice ?? 0);
+  // Only buyers with at least one enquiry or order are worth scoring: a match against an
+  // account that has never asked for anything is noise, not a lead.
   const buyers = await db.user.findMany({
-    where: { role: 'BUYER', status: 'ACTIVE' },
+    where: {
+      role: 'BUYER',
+      status: 'ACTIVE',
+      OR: [{ buyerRfqs: { some: {} } }, { buyerOrders: { some: {} } }],
+    },
+    orderBy: { createdAt: 'desc' },
     include: {
       company: true,
       buyerRfqs: { include: { inventoryItem: { select: { category: true } } }, take: 100, orderBy: { createdAt: 'desc' } },
       buyerOrders: { include: { inventoryItem: { select: { category: true } } }, take: 100, orderBy: { createdAt: 'desc' } },
     },
-    take: 200,
+    take: 500,
   });
 
   const scored = buyers.map((buyer) => {

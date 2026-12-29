@@ -1,10 +1,39 @@
 import React, { useState } from 'react';
 import Sidebar from './Sidebar';
 import DashboardHeader from './DashboardHeader';
-import { currentSeller } from '../../data/dashboard';
+import { useAuth } from '../../context/AuthContext';
 import styles from './DashboardLayout.module.css';
 
+/**
+ * The sidebar and header show the signed-in seller, not a fixed demo company. Fields the
+ * account does not have are simply left out rather than filled with placeholder text.
+ */
+function useSignedInSeller() {
+  const { user } = useAuth();
+  if (!user) return null;
+
+  const name = user.company || user.name || 'Your business';
+  const initials = name
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'SE';
+
+  return {
+    id: user.id,
+    name,
+    contactName: user.name || '',
+    initials,
+    verified: user.verified ?? false,
+    memberSince: user.memberSince || '',
+    location: '',
+  };
+}
+
 export default function DashboardLayout({ children }) {
+  const currentSeller = useSignedInSeller();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 

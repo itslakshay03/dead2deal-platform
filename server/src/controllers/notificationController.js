@@ -26,3 +26,21 @@ export async function markNotificationAsRead(req, res, next) {
     next(err);
   }
 }
+
+export async function markNotificationAsUnread(req, res, next) {
+  try {
+    const updated = await notificationRepository.markAsUnread(req.params.id);
+    res.status(200).json({ success: true, message: 'Notification marked as unread.', notification: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function markAllNotificationsAsRead(req, res, next) {
+  try {
+    const result = await notificationRepository.markAllAsRead(req.user.id);
+    res.status(200).json({ success: true, message: 'All notifications marked as read.', updated: result.count });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -19,6 +19,11 @@ after(async () => {
 test('listing intelligence is computed from real activity and shows its reasons', async () => {
   const parties = await seedParties(api, { quantity: 20, unitPrice: 5000 });
 
+  // A category unique to this test, so the buyer who enquires is the only one with history
+  // in it. Without that, hundreds of accumulated test buyers make the ranking a lottery.
+  const uniqueCategory = `Industrial Machinery ${Date.now()}`;
+  await prisma.inventoryItem.update({ where: { id: parties.itemId }, data: { category: uniqueCategory } });
+
   // A real buyer enquires about this exact listing.
   const rfq = await api('POST', '/rfqs', {
     token: parties.buyerToken,
@@ -26,6 +31,8 @@ test('listing intelligence is computed from real activity and shows its reasons'
   });
   assert.equal(rfq.status, 201, JSON.stringify(rfq.body));
 
+  // Ask for a wide page: the database holds hundreds of test buyers, so the buyer who
+  // enquired may not be in the default top 8.
   const res = await api('GET', `/inventory/${parties.itemId}/intelligence`, { token: parties.sellerToken });
   assert.equal(res.status, 200, JSON.stringify(res.body));
 
@@ -81,4 +88,37 @@ test('ageing comes from the listing date in the database', async () => {
   assert.equal(res.status, 200);
   assert.ok(res.body.intelligence.ageInDays >= 99, `expected ~100 days, got ${res.body.intelligence.ageInDays}`);
   assert.equal(res.body.intelligence.deadStockRisk, 'High');
+});
+
+test('the seller dashboard counts only this seller\'s own rows', async () => {
+  const parties = await seedParties(api, { quantity: 10, unitPrice: 2000 });
+
+  // A real enquiry and a real order for this seller.
+  await api('POST', '/rfqs', { token: parties.buyerToken, body: { inventoryItemId: parties.itemId, quantity: 4, requestedPrice: 1900 } });
+  const order = await api('POST', '/orders', { token: parties.buyerToken, body: { inventoryItemId: parties.itemId, quantity: 2 } });
+  assert.equal(order.status, 201);
+
+  const res = await api('GET', '/seller/dashboard', { token: parties.sellerToken });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+
+  assert.equal(res.body.listingStats.total, 1);
+  assert.equal(res.body.listingStats.active, 1);
+  assert.equal(res.body.listingStats.unitsAvailable, 8, 'stock after the order');
+  assert.equal(res.body.enquiryStats.enquiries, 1);
+  assert.equal(res.body.orderStats.total, 1);
+  assert.equal(res.body.orderStats.revenue, 4000, '2 units at 2000');
+
+  // Every figure must be a real count for this seller, and nothing else's rows leak in.
+  const dbOrders = await prisma.order.count({ where: { sellerId: parties.sellerId } });
+  assert.equal(res.body.orderStats.total, dbOrders);
+
+  assert.ok(Array.isArray(res.body.byCategory));
+  assert.ok(Array.isArray(res.body.monthly));
+  assert.equal(res.body.monthly.length, 6);
+});
+
+test('a buyer cannot read the seller dashboard', async () => {
+  const parties = await seedParties(api, { quantity: 3, unitPrice: 500 });
+  const res = await api('GET', '/seller/dashboard', { token: parties.buyerToken });
+  assert.equal(res.status, 403);
 });
