@@ -171,3 +171,19 @@ test('sign-in attempts are rate limited', async () => {
   assert.ok(statuses.includes(429), `expected a 429 in the tail of ${statuses.join(',')}`);
   assert.equal(statuses[0], 401);
 });
+
+test('public platform stats are counted from the database, not invented', async () => {
+  const stats = await api('GET', '/stats');
+  assert.equal(stats.status, 200, JSON.stringify(stats.body));
+
+  const s = stats.body.stats;
+  const dbActiveListings = await prisma.inventoryItem.count({ where: { status: 'ACTIVE' } });
+  const dbVerified = await prisma.company.count({ where: { isVerified: true } });
+
+  assert.equal(s.activeListings, dbActiveListings);
+  assert.equal(s.verifiedBusinesses, dbVerified);
+  assert.ok(typeof s.inventoryValueListed === 'number');
+  // The old landing page hardcoded these; they must not come back as constants.
+  assert.notEqual(s.verifiedBusinesses, 2500);
+  assert.notEqual(s.cities, 200);
+});

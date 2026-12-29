@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import healthRoutes from './healthRoutes.js';
+import statsRoutes from './statsRoutes.js';
 import authRoutes from './authRoutes.js';
 import inventoryRoutes from './inventoryRoutes.js';
 import productRoutes from './productRoutes.js';
@@ -16,6 +17,9 @@ const router = Router();
 
 // Health Check
 router.use('/health', healthRoutes);
+
+// Public platform numbers (landing page)
+router.use('/stats', statsRoutes);
 
 // Auth Endpoints
 router.use('/auth', authRoutes);

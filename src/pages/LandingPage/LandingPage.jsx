@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getPlatformStats } from '../../services/statsService';
 import {
   ArrowRight, ShieldCheck, Lock, BarChart3, Truck,
   TrendingUp, Building2, Package, ChevronRight,
@@ -9,7 +10,6 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../context/AuthContext';
 import { categories } from '../../data/categories';
-import { platformStats } from '../../data/insights';
 import { products } from '../../data/products';
 import { sellers } from '../../data/sellers';
 import styles from './LandingPage.module.css';
@@ -79,8 +79,60 @@ function FeaturedCard({ product, seller }) {
 }
 
 // ── Main Landing Page ─────────────────────────────────────────
+const formatINRShort = (value) => {
+  const n = Number(value) || 0;
+  if (n >= 10000000) return `\u20b9${(n / 10000000).toFixed(1)}Cr`;
+  if (n >= 100000) return `\u20b9${(n / 100000).toFixed(1)}L`;
+  return `\u20b9${n.toLocaleString('en-IN')}`;
+};
+
 export default function LandingPage() {
   const { isBuyer, isSeller } = useAuth();
+  const [platformStats, setPlatformStats] = useState(null);
+
+  // Real counts from the API. Nothing is shown until the API answers, and nothing is
+  // shown at all for a figure the platform cannot actually count.
+  useEffect(() => {
+    let mounted = true;
+    getPlatformStats().then((data) => {
+      if (mounted) setPlatformStats(data);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  const heroStats = React.useMemo(() => {
+    if (!platformStats) return [];
+    const tiles = [];
+    if (platformStats.inventoryValueListed > 0) tiles.push({ icon: TrendingUp, tint: { background: 'rgba(5,150,105,0.15)', color: 'var(--color-emerald-400)' }, value: formatINRShort(platformStats.inventoryValueListed), label: 'Inventory Value Listed' });
+    if (platformStats.verifiedBusinesses > 0) tiles.push({ icon: Building2, tint: { background: 'rgba(59,99,168,0.15)', color: '#6ea8fe' }, value: platformStats.verifiedBusinesses.toLocaleString('en-IN'), label: 'Verified Businesses' });
+    if (platformStats.activeListings > 0) tiles.push({ icon: Package, tint: { background: 'rgba(124,58,237,0.15)', color: '#c084fc' }, value: platformStats.activeListings.toLocaleString('en-IN'), label: 'Live Listings' });
+    if (platformStats.completedDeals > 0) tiles.push({ icon: Star, tint: { background: 'rgba(217,119,6,0.15)', color: '#fbbf24' }, value: platformStats.completedDeals.toLocaleString('en-IN'), label: 'Deals Completed' });
+    return tiles;
+  }, [platformStats]);
+
+  const statsItems = React.useMemo(() => {
+    if (!platformStats) return [];
+    const items = [];
+    if (platformStats.verifiedBusinesses > 0) {
+      items.push({ value: platformStats.verifiedBusinesses.toLocaleString('en-IN'), label: 'Verified Businesses' });
+    }
+    if (platformStats.activeListings > 0) {
+      items.push({ value: platformStats.activeListings.toLocaleString('en-IN'), label: 'Live Listings' });
+    }
+    if (platformStats.inventoryValueListed > 0) {
+      items.push({ value: formatINRShort(platformStats.inventoryValueListed), label: 'Inventory Value Listed' });
+    }
+    if (platformStats.categories > 0) {
+      items.push({ value: platformStats.categories.toLocaleString('en-IN'), label: 'Categories' });
+    }
+    if (platformStats.cities > 0) {
+      items.push({ value: platformStats.cities.toLocaleString('en-IN'), label: 'Cities' });
+    }
+    if (platformStats.completedDeals > 0) {
+      items.push({ value: platformStats.completedDeals.toLocaleString('en-IN'), label: 'Deals Completed' });
+    }
+    return items;
+  }, [platformStats]);
   const featured = products.filter(p => p.featured).slice(0, 4);
   const howSteps = isSeller
     ? [
@@ -195,44 +247,24 @@ export default function LandingPage() {
           {/* Floating stats card */}
           <div className={styles.heroRight}>
             <div className={styles.statsCard}>
-              <div className={styles.statsGrid}>
-                <div className={styles.statItem}>
-                  <div className={styles.statIcon} style={{ background: 'rgba(5,150,105,0.15)', color: 'var(--color-emerald-400)' }}>
-                    <TrendingUp size={20} />
-                  </div>
-                  <div>
-                    <p className={styles.statValue}>₹850Cr+</p>
-                    <p className={styles.statLabel}>Inventory Value Listed</p>
-                  </div>
+              {heroStats.length > 0 && (
+                <div className={styles.statsGrid}>
+                  {heroStats.map((tile) => {
+                    const Icon = tile.icon;
+                    return (
+                      <div className={styles.statItem} key={tile.label}>
+                        <div className={styles.statIcon} style={tile.tint}>
+                          <Icon size={20} />
+                        </div>
+                        <div>
+                          <p className={styles.statValue}>{tile.value}</p>
+                          <p className={styles.statLabel}>{tile.label}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className={styles.statItem}>
-                  <div className={styles.statIcon} style={{ background: 'rgba(59,99,168,0.15)', color: '#6ea8fe' }}>
-                    <Building2 size={20} />
-                  </div>
-                  <div>
-                    <p className={styles.statValue}>2,500+</p>
-                    <p className={styles.statLabel}>Verified Businesses</p>
-                  </div>
-                </div>
-                <div className={styles.statItem}>
-                  <div className={styles.statIcon} style={{ background: 'rgba(124,58,237,0.15)', color: '#c084fc' }}>
-                    <Package size={20} />
-                  </div>
-                  <div>
-                    <p className={styles.statValue}>45,000+</p>
-                    <p className={styles.statLabel}>Products Across Categories</p>
-                  </div>
-                </div>
-                <div className={styles.statItem}>
-                  <div className={styles.statIcon} style={{ background: 'rgba(217,119,6,0.15)', color: '#fbbf24' }}>
-                    <Star size={20} />
-                  </div>
-                  <div>
-                    <p className={styles.statValue}>78%</p>
-                    <p className={styles.statLabel}>Average Recovery Rate</p>
-                  </div>
-                </div>
-              </div>
+              )}
               <div className={styles.statsCardFooter}>
                 <span className={styles.statsGoodBusinesses}>
                   "GOOD BUSINESSES DON'T LET STOCK GO TO WASTE."
@@ -379,7 +411,7 @@ export default function LandingPage() {
               <MapPin size={28} className={styles.valueIcon} />
               <div>
                 <h3 className={styles.valueTitle}>All India Coverage</h3>
-                <p className={styles.valueDesc}>Serving 200+ cities with a network of {platformStats.verifiedBusinesses} verified businesses</p>
+                <p className={styles.valueDesc}>Sellers and buyers across India, in one verified marketplace</p>
               </div>
             </div>
           </div>
@@ -389,36 +421,23 @@ export default function LandingPage() {
       {/* ════════════════════════════════════════════
           BOTTOM STATS BAR
       ════════════════════════════════════════════ */}
-      <section className={styles.statsBar} aria-label="Platform statistics">
-        <div className={styles.sectionContainer}>
-          <div className={styles.statsBarGrid}>
-            <div className={styles.statsBarItem}>
-              <span className={styles.statsBarValue}>{platformStats.verifiedBusinesses}</span>
-              <span className={styles.statsBarLabel}>Verified Businesses</span>
-            </div>
-            <div className={styles.statsBarDivider} />
-            <div className={styles.statsBarItem}>
-              <span className={styles.statsBarValue}>{platformStats.inventoryValueListed}</span>
-              <span className={styles.statsBarLabel}>Inventory Value Listed</span>
-            </div>
-            <div className={styles.statsBarDivider} />
-            <div className={styles.statsBarItem}>
-              <span className={styles.statsBarValue}>{platformStats.productsAcrossCategories}</span>
-              <span className={styles.statsBarLabel}>Products Across Categories</span>
-            </div>
-            <div className={styles.statsBarDivider} />
-            <div className={styles.statsBarItem}>
-              <span className={styles.statsBarValue}>{platformStats.averageRecoveryRate}</span>
-              <span className={styles.statsBarLabel}>Average Recovery Rate</span>
-            </div>
-            <div className={styles.statsBarDivider} />
-            <div className={styles.statsBarItem}>
-              <span className={styles.statsBarValue}>{platformStats.citiesCovered}</span>
-              <span className={styles.statsBarLabel}>Cities Covered</span>
+      {statsItems.length >= 2 && (
+        <section className={styles.statsBar} aria-label="Platform statistics">
+          <div className={styles.sectionContainer}>
+            <div className={styles.statsBarGrid}>
+              {statsItems.map((item, index) => (
+                <React.Fragment key={item.label}>
+                  {index > 0 && <div className={styles.statsBarDivider} />}
+                  <div className={styles.statsBarItem}>
+                    <span className={styles.statsBarValue}>{item.value}</span>
+                    <span className={styles.statsBarLabel}>{item.label}</span>
+                  </div>
+                </React.Fragment>
+              ))}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ════════════════════════════════════════════
           CTA SECTION
@@ -437,7 +456,7 @@ export default function LandingPage() {
               <p className={styles.ctaSubtitle}>
                 {isBuyer
                   ? 'Discover verified industrial inventory from trusted businesses across India.'
-                  : 'Join 2,500+ verified businesses already using Dead2Deal to recover value from surplus stock.'}
+                  : 'List your surplus stock and start receiving offers from verified buyers.'}
               </p>
               <div className={styles.ctaActions}>
                 {!isBuyer && (

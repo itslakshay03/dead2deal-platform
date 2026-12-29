@@ -62,11 +62,3 @@ export const recoveryInsights = [
     bgColor: '#ecfdf5',
   },
 ];
-
-export const platformStats = {
-  verifiedBusinesses: '2,500+',
-  inventoryValueListed: '₹850Cr+',
-  productsAcrossCategories: '45,000+',
-  averageRecoveryRate: '78%',
-  citiesCovered: '200+',
-};
