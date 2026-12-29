@@ -1,14 +1,94 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, ArrowRight, Clock, MessageSquare, ChevronDown } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import { useAuth } from '../../context/AuthContext';
 import {
-  loadOffers, OFFER_STATUS, MOCK_BUYERS,
+  OFFER_STATUS,
   formatTimestamp, getDaysRemaining, sortOffers,
 } from '../../data/offers';
+import { getOffers } from '../../services/offerService';
+import { getRFQs } from '../../services/rfqService';
 import styles from './Offers.module.css';
+
+/* ── API -> row mapping ──────────────────────────────────────── */
+// The offers page shows two things: RFQs a buyer sent, and the offers exchanged on them.
+// Both come from the API; nothing here is invented on the client.
+const OFFER_STATUS_MAP = {
+  SUBMITTED: OFFER_STATUS.PENDING,
+  COUNTER_OFFER: OFFER_STATUS.COUNTERED,
+  ACCEPTED: OFFER_STATUS.ACCEPTED,
+  REJECTED: OFFER_STATUS.REJECTED,
+  EXPIRED: OFFER_STATUS.EXPIRED,
+};
+
+const RFQ_STATUS_MAP = {
+  SUBMITTED: OFFER_STATUS.SUBMITTED,
+  UNDER_REVIEW: OFFER_STATUS.UNDER_REVIEW,
+  NEGOTIATING: OFFER_STATUS.NEGOTIATING,
+  ACCEPTED: OFFER_STATUS.ACCEPTED,
+  REJECTED: OFFER_STATUS.REJECTED,
+  EXPIRED: OFFER_STATUS.EXPIRED,
+};
+
+const num = (value) => (value === null || value === undefined ? null : Number(value));
+
+const companyOf = (user) => user?.company?.companyName || user?.name || null;
+
+const normalizeOffer = (offer) => {
+  const item = offer.rfq?.inventoryItem || {};
+  const sender = offer.sender || {};
+  return {
+    id: offer.id,
+    type: 'Offer',
+    rfqId: offer.rfqId,
+    buyerId: sender.id,
+    buyerCompany: companyOf(sender),
+    buyerVerified: Boolean(sender.company?.isVerified),
+    buyerLocation: [sender.company?.city, sender.company?.state].filter(Boolean).join(', ') || null,
+    sellerName: companyOf(offer.rfq?.seller),
+    productTitle: item.title || item.productName || 'Inventory item',
+    productCondition: item.category || '',
+    quantity: offer.quantity,
+    offerPrice: num(offer.amount),
+    targetPrice: num(offer.rfq?.requestedPrice),
+    message: offer.message || offer.rfq?.message || '',
+    submittedAt: offer.createdAt,
+    updatedAt: offer.updatedAt,
+    status: OFFER_STATUS_MAP[offer.status] || offer.status,
+    expiresAt: null,
+    history: Array.isArray(offer.history) ? offer.history : [],
+    apiStatus: offer.status,
+  };
+};
+
+const normalizeRFQ = (rfq) => {
+  const item = rfq.inventoryItem || {};
+  const buyer = rfq.buyer || {};
+  return {
+    id: rfq.id,
+    type: 'RFQ',
+    rfqId: rfq.id,
+    buyerId: buyer.id,
+    buyerCompany: companyOf(buyer),
+    buyerVerified: Boolean(buyer.company?.isVerified),
+    buyerLocation: [buyer.company?.city, buyer.company?.state].filter(Boolean).join(', ') || null,
+    sellerName: companyOf(rfq.seller),
+    productTitle: item.title || item.productName || 'Inventory item',
+    productCondition: item.category || '',
+    quantity: rfq.quantity,
+    offerPrice: null,
+    targetPrice: num(rfq.requestedPrice),
+    message: rfq.message || rfq.notes || '',
+    submittedAt: rfq.createdAt,
+    updatedAt: rfq.updatedAt,
+    status: RFQ_STATUS_MAP[rfq.status] || rfq.status,
+    expiresAt: null,
+    history: [],
+    apiStatus: rfq.status,
+  };
+};
 
 /* ── helpers ────────────────────────────────────────────────── */
 const fmtINR = n =>
@@ -98,7 +178,6 @@ function OffersTable({ offers, isSeller }) {
         </thead>
         <tbody>
           {offers.map(offer => {
-            const buyer = MOCK_BUYERS[offer.buyerId];
             const price = offer.offerPrice ?? offer.targetPrice;
             const daysLeft = getDaysRemaining(offer.expiresAt);
             const sc = STATUS_CLASS[offer.status] || styles.statusPending;
@@ -124,16 +203,16 @@ function OffersTable({ offers, isSeller }) {
                   <div className={styles.entityCell}>
                     <span className={styles.entityName}>
                       {isSeller
-                        ? (buyer?.company || offer.buyerCompany || 'Buyer')
+                        ? (offer.buyerCompany || 'Buyer')
                         : offer.sellerName}
-                      {buyer?.verified && isSeller && (
+                      {offer.buyerVerified && isSeller && (
                         <span className={styles.verifiedDot} title="Verified Business" />
                       )}
                     </span>
                     <span className={styles.entityLoc}>
                       {isSeller
-                        ? (buyer?.location || offer.deliveryLocation || '—')
-                        : (offer.deliveryLocation || '—')}
+                        ? (offer.buyerLocation || '—')
+                        : (offer.buyerLocation || '—')}
                     </span>
                   </div>
                 </td>
@@ -251,7 +330,33 @@ export default function OffersPage() {
   const navigate = useNavigate();
   const isSeller = user?.role === 'seller';
 
-  const allOffers = loadOffers();
+  const [allOffers, setAllOffers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [offerRes, rfqRes] = await Promise.all([
+        getOffers({ limit: 100 }),
+        getRFQs({ limit: 100 }).catch(() => ({ rfqs: [] })),
+      ]);
+      const offers = (offerRes?.offers || []).map(normalizeOffer);
+      const rfqs = (rfqRes?.rfqs || rfqRes?.rfq || []).map(normalizeRFQ);
+      // An RFQ that already has offers is represented by those offers.
+      const covered = new Set(offers.map(o => o.rfqId));
+      setAllOffers([...offers, ...rfqs.filter(r => !covered.has(r.id))]);
+    } catch (err) {
+      setLoadError(err?.message || 'Your offers could not be loaded.');
+      setAllOffers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
   const [activeTab, setActiveTab] = useState('All');
   const [search,    setSearch]    = useState('');
   const [sortBy,    setSortBy]    = useState('newest');
@@ -265,7 +370,7 @@ export default function OffersPage() {
       list = list.filter(o =>
         o.productTitle?.toLowerCase().includes(q) ||
         o.id?.toLowerCase().includes(q) ||
-        (MOCK_BUYERS[o.buyerId]?.company?.toLowerCase().includes(q)) ||
+        o.buyerCompany?.toLowerCase().includes(q) ||
         o.buyerCompany?.toLowerCase().includes(q) ||
         o.sellerName?.toLowerCase().includes(q)
       );
@@ -407,7 +512,30 @@ export default function OffersPage() {
       </div>
 
       {/* Table */}
-      <OffersTable offers={filtered} isSeller={isSeller} />
+      {loading && (
+        <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--color-gray-500)', fontSize: 14 }}>
+          Loading your offers…
+        </div>
+      )}
+
+      {!loading && loadError && (
+        <div role="alert" style={{
+          background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b',
+          borderRadius: 10, padding: '12px 16px', margin: '16px 24px', fontSize: 14,
+          display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap',
+        }}>
+          <span><strong>Your offers could not be loaded.</strong> {loadError}</span>
+          <button
+            type="button"
+            onClick={load}
+            style={{ border: '1px solid #991b1b', background: '#fff', color: '#991b1b', borderRadius: 8, padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!loading && !loadError && <OffersTable offers={filtered} isSeller={isSeller} />}
     </div>
   );
 

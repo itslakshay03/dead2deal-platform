@@ -13,6 +13,39 @@ export const offerRepository = {
         where,
         skip,
         take: limit,
+        orderBy: { createdAt: 'desc' },
+        // The list has to render who made the offer, on what, so the rows carry the
+        // relations instead of leaving the client to guess from ids.
+        include: {
+          sender: {
+            select: {
+              id: true,
+              name: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              company: { select: { id: true, companyName: true, city: true, state: true } },
+            },
+          },
+          rfq: {
+            include: {
+              inventoryItem: {
+                select: {
+                  id: true,
+                  productName: true,
+                  title: true,
+                  category: true,
+                  unit: true,
+                  quantity: true,
+                  unitPrice: true,
+                  images: true,
+                },
+              },
+              buyer: { select: { id: true, name: true, company: { select: { id: true, companyName: true } } } },
+              seller: { select: { id: true, name: true, company: { select: { id: true, companyName: true } } } },
+            },
+          },
+        },
       }),
       db.offer.count({ where }),
     ]);
