@@ -4,6 +4,9 @@ import { Package, ArrowRight } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { getOrders, updateOrderStatus } from '../../services/orderService';
+import {
+  getPaymentConfig, listPayments, createPaymentIntent, simulatePayment, releasePayment,
+} from '../../services/paymentService';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -25,10 +28,19 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [payments, setPayments] = useState({});
+  const [payMode, setPayMode] = useState('test');
+  const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     try {
-      const res = await getOrders({ limit: 100 });
+      const [res, paymentRows, config] = await Promise.all([
+        getOrders({ limit: 100 }),
+        listPayments().catch(() => []),
+        getPaymentConfig().catch(() => ({ mode: 'test' })),
+      ]);
+      setPayments(Object.fromEntries(paymentRows.map((p) => [p.orderId, p])));
+      setPayMode(config?.mode || 'test');
       setOrders(res.orders || []);
       setError('');
     } catch (err) {
@@ -48,6 +60,78 @@ export default function OrdersPage() {
     } catch (err) {
       setError(err.message || 'The order could not be updated.');
     } finally {
+      setBusyId('');
+    }
+  };
+
+  const payFor = (order) => payments[order.id] || null;
+
+  const startPayment = async (order) => {
+    setBusyId(order.id);
+    setError('');
+    setNotice('');
+    try {
+      // The browser sends the order id; the server prices the intent from the order it stored.
+      await createPaymentIntent(order.id);
+      await load();
+      setNotice(
+        payMode === 'test'
+          ? 'Payment started in test mode. No real money moves: use "Simulate payment" to send the gateway confirmation.'
+          : 'Payment started. Complete it in the gateway window that just opened.'
+      );
+    } catch (err) {
+      setError(err?.message || 'The payment could not be started.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const simulate = async (payment) => {
+    setBusyId(payment.orderId);
+    setError('');
+    try {
+      await simulatePayment(payment.id);
+      await load();
+      setNotice('Test-mode confirmation received. The funds are now held by the platform until delivery is confirmed.');
+    } catch (err) {
+      setError(err?.message || 'The test confirmation could not be sent.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const release = async (payment) => {
+    setBusyId(payment.orderId);
+    setError('');
+    try {
+      const res = await releasePayment(payment.id);
+      await load();
+      const net = res?.payout?.net;
+      setNotice(
+        net != null
+          ? `Delivery confirmed. ₹${Number(net).toLocaleString('en-IN')} is released to the seller after the platform fee.`
+          : 'Delivery confirmed and the funds were released.'
+      );
+    } catch (err) {
+      setError(err?.message || 'The funds could not be released.');
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const confirmDelivery = async (order) => {
+    setBusyId(order.id);
+    setError('');
+    try {
+      await updateOrderStatus(order.id, { status: 'COMPLETED' });
+      const payment = payFor(order);
+      if (payment && payment.status === 'HELD') {
+        await release(payment);
+      } else {
+        await load();
+      }
+    } catch (err) {
+      setError(err?.message || 'Delivery could not be confirmed.');
       setBusyId('');
     }
   };
@@ -73,6 +157,12 @@ export default function OrdersPage() {
         {error && (
           <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: 10, padding: '12px 16px', marginBottom: 16 }}>
             {error}
+          </div>
+        )}
+
+        {notice && (
+          <div role="status" style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14 }}>
+            {notice}
           </div>
         )}
 
@@ -106,6 +196,7 @@ export default function OrdersPage() {
                   <th style={th}>Qty</th>
                   <th style={th}>Total</th>
                   <th style={th}>Status</th>
+                  <th style={th}>Payment</th>
                   <th style={th}>Placed</th>
                   <th style={th}>Action</th>
                 </tr>
@@ -125,6 +216,28 @@ export default function OrdersPage() {
                           {order.status.replace('_', ' ')}
                         </span>
                       </td>
+                      <td style={td}>
+                        {(() => {
+                          const payment = payFor(order);
+                          if (!payment) return <span style={{ color: '#9ca3af', fontSize: 12 }}>Not started</span>;
+                          const tone = {
+                            PENDING: { bg: '#fef3c7', color: '#92400e' },
+                            PAID: { bg: '#dbeafe', color: '#1e40af' },
+                            HELD: { bg: '#e0f2fe', color: '#075985' },
+                            RELEASED: { bg: '#dcfce7', color: '#166534' },
+                            REFUNDED: { bg: '#ede9fe', color: '#5b21b6' },
+                            FAILED: { bg: '#fee2e2', color: '#991b1b' },
+                          }[payment.status] || { bg: '#f3f4f6', color: '#374151' };
+                          return (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                              <span style={{ background: tone.bg, color: tone.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700, alignSelf: 'flex-start' }}>
+                                {payment.status === 'HELD' ? 'Held by platform' : payment.status.toLowerCase()}
+                              </span>
+                              <span style={{ fontSize: 11, color: '#9ca3af' }}>{inr(payment.amount)}</span>
+                            </div>
+                          );
+                        })()}
+                      </td>
                       <td style={{ ...td, color: '#6b7280' }}>
                         {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                       </td>
@@ -142,7 +255,7 @@ export default function OrdersPage() {
                           </button>
                         )}
                         {!isSeller && order.status === 'DELIVERED' && (
-                          <button onClick={() => changeStatus(order.id, 'COMPLETED')} disabled={busyId === order.id}
+                          <button onClick={() => confirmDelivery(order)} disabled={busyId === order.id}
                             style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
                             Confirm received
                           </button>
@@ -150,6 +263,24 @@ export default function OrdersPage() {
                         {((isSeller && ['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(order.status)) ||
                           (!isSeller && ['COMPLETED', 'CANCELLED'].includes(order.status))) && (
                           <span style={{ color: '#9ca3af', fontSize: 12 }}>No action</span>
+                        )}
+                        {!isSeller && !payFor(order) && order.status !== 'CANCELLED' && (
+                          <button onClick={() => startPayment(order)} disabled={busyId === order.id}
+                            style={{ border: '1px solid #059669', background: '#059669', color: '#fff', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: 'pointer', marginRight: 8 }}>
+                            Pay now
+                          </button>
+                        )}
+                        {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
+                          <button onClick={() => simulate(payFor(order))} disabled={busyId === order.id}
+                            style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
+                            Simulate payment
+                          </button>
+                        )}
+                        {!isSeller && payFor(order)?.status === 'HELD' && ['DELIVERED', 'COMPLETED'].includes(order.status) && (
+                          <button onClick={() => release(payFor(order))} disabled={busyId === order.id}
+                            style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
+                            Release payment
+                          </button>
                         )}
                         {!isSeller && order.status === 'PROCESSING' && (
                           <button onClick={() => changeStatus(order.id, 'CANCELLED')} disabled={busyId === order.id}

@@ -13,6 +13,13 @@ export const orderRepository = {
         where,
         skip,
         take: limit,
+        orderBy: { createdAt: 'desc' },
+        // The orders table renders the item and the other party, so the rows carry them.
+        include: {
+          inventoryItem: { select: { id: true, title: true, productName: true, category: true, images: true } },
+          buyer: { select: { id: true, name: true, company: { select: { companyName: true } } } },
+          seller: { select: { id: true, name: true, company: { select: { companyName: true } } } },
+        },
       }),
       db.order.count({ where }),
     ]);

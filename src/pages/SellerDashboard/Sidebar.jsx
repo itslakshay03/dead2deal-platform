@@ -25,7 +25,8 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
   const navigate = useNavigate();
   const { unreadCount } = useNotifications();
 
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const role = String(user?.role || '').toLowerCase();
 
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
@@ -43,7 +44,7 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
           {!collapsed && (
             <div className={styles.brandText}>
               <span className={styles.brandName}>Dead2Deal</span>
-              <span className={styles.brandTag}>Seller Portal</span>
+              <span className={styles.brandTag}>{role === 'buyer' ? 'Buyer Portal' : 'Seller Portal'}</span>
             </div>
           )}
         </div>

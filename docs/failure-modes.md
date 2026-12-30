@@ -43,3 +43,7 @@ redo work; **S3** rough edge, recoverable without help.
 | 31 | Payments | Commission rate not configured | S1 | Verified: payout engine refuses with a config error instead of guessing a rate | done |
 | 32 | Payments | Gateway timeout or 5xx during intent creation | S2 | Surfaced to the buyer as an error; the intent is only stored after the gateway answers. Retry-safe via idempotency key | done |
 | 33 | Payments | Test-mode simulate route reachable in production | S1 | Route returns 404 unless the gateway is in test mode | done |
+| 34 | Orders list | Seller and item columns blank - the list query returned ids only | S2 | Fixed: list includes the item and both parties | done |
+| 35 | Orders / payments | "Release payment" offered before delivery (server would refuse) | S2 | Fixed: the button appears only once the order is DELIVERED or COMPLETED | done |
+| 36 | Shell | Buyers saw "SELLER PORTAL" | S2 | Fixed: the shell names the role that is signed in | done |
+| 37 | Shell | Buyer nav still lists seller-only items (Inventory, Buyer Matching, Add Inventory) | S2 | Give buyers their own navigation | open |
