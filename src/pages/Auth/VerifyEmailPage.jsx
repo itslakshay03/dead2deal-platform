@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import AuthLayout from '../../components/auth/AuthLayout';
@@ -15,24 +15,24 @@ export default function VerifyEmailPage() {
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const [state, setState] = useState({ status: token ? 'working' : 'missing', message: '' });
+  // One confirmation attempt per token: a second call would consume the link and report "already confirmed".
+  const attempted = useRef('');
 
   useEffect(() => {
     if (!token) return;
-    let cancelled = false;
+    if (attempted.current === token) return;
+    attempted.current = token;
     apiClient
       .post('/auth/verify-email', { token })
       .then((res) => {
-        if (cancelled) return;
         setState({
           status: res?.alreadyVerified ? 'already' : 'done',
           message: res?.message || 'Email address confirmed.',
         });
       })
       .catch((err) => {
-        if (cancelled) return;
         setState({ status: 'failed', message: err?.message || 'This confirmation link is not valid.' });
       });
-    return () => { cancelled = true; };
   }, [token]);
 
   const good = state.status === 'done' || state.status === 'already';
@@ -46,7 +46,11 @@ export default function VerifyEmailPage() {
       altLinkTo="/login"
     >
       <div className={f.authCard}>
-        <div className={good ? f.alertSuccess : f.alertError} role="status">
+        <div
+          className={good ? f.alertSuccess : f.alertError}
+          role="status"
+          style={{ flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 'var(--space-2)' }}
+        >
           <div className={f.alertSuccessIcon}>{good ? <CheckCircle2 size={26} color="#059669" /> : <AlertCircle size={26} color="#b91c1c" />}</div>
           <strong>
             {state.status === 'working' && 'Confirming…'}
