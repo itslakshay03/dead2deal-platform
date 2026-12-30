@@ -14,6 +14,7 @@ import AdminLoginPage     from './pages/Auth/AdminLoginPage';
 import SignupPage         from './pages/Auth/SignupPage';
 import ForgotPasswordPage from './pages/Auth/ForgotPasswordPage';
 import ResetPasswordPage  from './pages/Auth/ResetPasswordPage';
+import VerifyEmailPage    from './pages/Auth/VerifyEmailPage';
 
 // Lazy-loaded feature pages
 const MarketplacePage     = React.lazy(() => import('./pages/Marketplace/MarketplacePage'));
@@ -135,6 +136,7 @@ export default function App() {
                 <Route path="/signup"          element={<SignupPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password"   element={<ResetPasswordPage />} />
+                <Route path="/verify-email"     element={<VerifyEmailPage />} />
 
                 {/* ── Protected: Seller Dashboard ── */}
                 <Route

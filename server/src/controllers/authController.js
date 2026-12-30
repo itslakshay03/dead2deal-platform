@@ -13,7 +13,8 @@ import {
 } from '../utils/jwt.js';
 import { userRepository } from '../repositories/userRepository.js';
 import { passwordResetService } from '../services/passwordResetService.js';
-import { sendPasswordResetEmail, isMailConfigured } from '../utils/mailer.js';
+import { sendPasswordResetEmail, sendEmailVerificationEmail, isMailConfigured } from '../utils/mailer.js';
+import { emailVerificationService } from '../services/emailVerificationService.js';
 import { env } from '../config/env.js';
 
 /**
@@ -88,6 +89,23 @@ export async function register(req, res, next) {
       expiresAt,
     });
 
+    // Ask the new account to confirm its address. Registration succeeds either way; the account
+    // simply stays unverified until the link is used, and the response says whether mail could
+    // actually leave this server.
+    let verificationDelivery = { configured: isMailConfigured(), sent: false, note: null };
+    try {
+      const issued = emailVerificationService.issue(newUser.id);
+      const verifyUrl = `${env.CLIENT_URL.replace(/\/+$/, '')}/verify-email?token=${encodeURIComponent(issued.token)}`;
+      const delivery = await sendEmailVerificationEmail({ to: newUser.email, name: newUser.name, verifyUrl, expiresAt: issued.expiresAt });
+      verificationDelivery = {
+        configured: isMailConfigured(),
+        sent: Boolean(delivery?.delivered),
+        note: isMailConfigured() ? null : 'Email delivery is not set up on this server yet, so the confirmation link was written to the server log instead of being sent.',
+      };
+    } catch (mailError) {
+      console.error('❌ Failed to send the email verification mail:', mailError.message);
+    }
+
     res.status(201).json({
       success: true,
       message: 'Account created successfully.',
@@ -102,6 +120,7 @@ export async function register(req, res, next) {
       },
       accessToken,
       refreshToken,
+      emailVerification: verificationDelivery,
     });
   } catch (err) {
     next(err);
@@ -364,6 +383,80 @@ export async function resetPassword(req, res, next) {
       success: true,
       message: 'Password updated. Please sign in with your new password.',
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Confirm an email address from the link sent at signup (or resent later).
+ */
+export async function verifyEmail(req, res, next) {
+  try {
+    const { token } = req.body || {};
+    const result = await emailVerificationService.verify(token);
+
+    if (!result.ok) {
+      const message = result.reason === 'expired'
+        ? 'This confirmation link has expired. Sign in and ask for a new one.'
+        : 'This confirmation link is not valid.';
+      return res.status(400).json({ success: false, message });
+    }
+
+    return res.status(200).json({
+      success: true,
+      alreadyVerified: Boolean(result.alreadyVerified),
+      message: result.alreadyVerified
+        ? 'This address was already confirmed.'
+        : 'Email address confirmed.',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Send the confirmation link again. Requires a signed-in account, so it cannot be used to post
+ * mail at arbitrary addresses.
+ */
+export async function resendVerificationEmail(req, res, next) {
+  try {
+    const verified = await emailVerificationService.isVerified(req.user.id);
+    if (verified) {
+      return res.status(200).json({ success: true, alreadyVerified: true, message: 'This email address is already confirmed.' });
+    }
+
+    const user = await userRepository.findById(req.user.id);
+    if (!user) return res.status(404).json({ success: false, message: 'Account not found.' });
+
+    const issued = emailVerificationService.issue(user.id);
+    const verifyUrl = `${env.CLIENT_URL.replace(/\/+$/, '')}/verify-email?token=${encodeURIComponent(issued.token)}`;
+
+    let delivery = { configured: isMailConfigured(), sent: false, note: null };
+    try {
+      const sent = await sendEmailVerificationEmail({ to: user.email, name: user.name, verifyUrl, expiresAt: issued.expiresAt });
+      delivery = {
+        configured: isMailConfigured(),
+        sent: Boolean(sent?.delivered),
+        note: isMailConfigured() ? null : 'Email delivery is not set up on this server yet, so the confirmation link was written to the server log instead of being sent.',
+      };
+    } catch (mailError) {
+      console.error('❌ Failed to resend the email verification mail:', mailError.message);
+    }
+
+    return res.status(200).json({ success: true, alreadyVerified: false, delivery, message: 'A new confirmation link has been prepared.' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Whether this account's email is confirmed, for the banner that asks people to confirm it.
+ */
+export async function getEmailVerificationState(req, res, next) {
+  try {
+    const verified = await emailVerificationService.isVerified(req.user.id);
+    return res.status(200).json({ success: true, verified, mailConfigured: isMailConfigured() });
   } catch (err) {
     next(err);
   }

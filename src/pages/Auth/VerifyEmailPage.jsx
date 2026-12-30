@@ -1,0 +1,70 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
+import AuthLayout from '../../components/auth/AuthLayout';
+import f from '../../components/auth/AuthForm.module.css';
+import { apiClient } from '../../services/apiClient';
+
+/**
+ * The page the confirmation link opens.
+ *
+ * It reports exactly what the server said: confirmed, already confirmed, expired or not valid.
+ * It never says "your email is verified" on the strength of having opened a URL.
+ */
+export default function VerifyEmailPage() {
+  const [params] = useSearchParams();
+  const token = params.get('token') || '';
+  const [state, setState] = useState({ status: token ? 'working' : 'missing', message: '' });
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    apiClient
+      .post('/auth/verify-email', { token })
+      .then((res) => {
+        if (cancelled) return;
+        setState({
+          status: res?.alreadyVerified ? 'already' : 'done',
+          message: res?.message || 'Email address confirmed.',
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setState({ status: 'failed', message: err?.message || 'This confirmation link is not valid.' });
+      });
+    return () => { cancelled = true; };
+  }, [token]);
+
+  const good = state.status === 'done' || state.status === 'already';
+
+  return (
+    <AuthLayout
+      title="Confirm your email"
+      subtitle="One click, and buyers and sellers know the address reaches you."
+      altText="Signed in already?"
+      altLinkText="Back to your account"
+      altLinkTo="/login"
+    >
+      <div className={f.authCard}>
+        <div className={good ? f.alertSuccess : f.alertError} role="status">
+          <div className={f.alertSuccessIcon}>{good ? <CheckCircle2 size={26} color="#059669" /> : <AlertCircle size={26} color="#b91c1c" />}</div>
+          <strong>
+            {state.status === 'working' && 'Confirming…'}
+            {state.status === 'done' && 'Email address confirmed'}
+            {state.status === 'already' && 'Already confirmed'}
+            {state.status === 'failed' && 'That link did not work'}
+            {state.status === 'missing' && 'No confirmation link'}
+          </strong>
+          <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-600)', textAlign: 'center' }}>
+            {state.status === 'missing'
+              ? 'Open the link from your email. If it has expired, sign in and ask for a new one from your account.'
+              : state.message}
+          </p>
+          <Link to="/login" style={{ marginTop: 'var(--space-2)' }}>
+            <button className={f.submitBtn} style={{ marginTop: 0 }}>Go to sign in</button>
+          </Link>
+        </div>
+      </div>
+    </AuthLayout>
+  );
+}

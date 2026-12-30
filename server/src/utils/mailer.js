@@ -131,3 +131,48 @@ export async function sendVerificationEmail({ to, name, companyName, stage, note
   });
   return { delivered: true };
 }
+
+/**
+ * Verification mail for a new account's email address. Same honesty rule as the reset mail: when
+ * SMTP is not configured the link goes to the server log and the caller is told nothing was sent.
+ */
+export async function sendEmailVerificationEmail({ to, name, verifyUrl, expiresAt }) {
+  const hours = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 3600000));
+  const greeting = name ? `Hi ${name.split(' ')[0]},` : 'Hello,';
+
+  const text = [
+    greeting,
+    '',
+    'Confirm this is your email address for Dead2Deal:',
+    verifyUrl,
+    '',
+    `The link expires in ${hours} hours. If you did not create an account, you can ignore this email.`,
+    '',
+    'Dead2Deal',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
+      <h2 style="font-size:20px;margin:0 0 16px">Confirm your email address</h2>
+      <p style="margin:0 0 12px">${greeting}</p>
+      <p style="margin:0 0 20px">Confirm this is your email address for Dead2Deal.</p>
+      <p style="margin:0 0 24px">
+        <a href="${verifyUrl}" style="background:#059669;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block;font-weight:600">
+          Confirm email address
+        </a>
+      </p>
+      <p style="margin:0 0 8px;font-size:13px;color:#6b7280">The link expires in ${hours} hours. If you did not create an account, you can ignore this email.</p>
+      <p style="margin:0;font-size:13px;color:#9ca3af">Dead2Deal</p>
+    </div>
+  `;
+
+  const mailer = getTransporter();
+  if (!mailer) {
+    console.warn('[mailer] SMTP is not configured, so no verification email was sent.');
+    console.info(`[mailer] Email verification link for ${to}: ${verifyUrl}`);
+    return { delivered: false, previewUrl: verifyUrl };
+  }
+
+  await mailer.sendMail({ from: env.MAIL_FROM, to, subject: 'Confirm your email address for Dead2Deal', text, html });
+  return { delivered: true };
+}

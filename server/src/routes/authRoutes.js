@@ -7,6 +7,9 @@ import {
   refreshToken,
   forgotPassword,
   resetPassword,
+  verifyEmail,
+  resendVerificationEmail,
+  getEmailVerificationState,
 } from '../controllers/authController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { authLimiter, passwordResetLimiter } from '../middleware/rateLimiters.js';
@@ -17,6 +20,11 @@ router.post('/register', authLimiter, register);
 router.post('/login', authLimiter, login);
 router.post('/forgot-password', passwordResetLimiter, forgotPassword);
 router.post('/reset-password', passwordResetLimiter, resetPassword);
+
+// Email verification: the link from signup, resending it, and the state the banner reads.
+router.post('/verify-email', verifyEmail);
+router.post('/resend-verification', requireAuth, resendVerificationEmail);
+router.get('/email-verification', requireAuth, getEmailVerificationState);
 router.post('/logout', logout);
 router.get('/me', requireAuth, getMe);
 router.post('/refresh', refreshToken);
