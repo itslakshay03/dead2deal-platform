@@ -44,7 +44,16 @@ if (storageDriver === 'local') {
   app.use('/uploads', express.static(localUploadDir, { maxAge: '1h' }));
 }
 
-app.use(express.json({ limit: '1mb' }));
+// The raw body is kept so a gateway webhook can be verified byte-for-byte before its
+// contents are trusted.
+app.use(express.json({
+  limit: '1mb',
+  verify: (req, res, buf) => {
+    if (req.originalUrl && req.originalUrl.includes('/payments/webhook')) {
+      req.rawBody = Buffer.from(buf);
+    }
+  },
+}));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 app.get('/', (_req, res) => {

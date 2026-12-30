@@ -1,0 +1,23 @@
+# What the client still has to supply
+
+Running list, added to as each phase lands, so the consolidated ask at the end is complete
+rather than remembered. Each item says which phase needs it and what it blocks.
+
+## Phase 2 - listings and images
+- **Cloudinary account** (cloud name, API key, API secret) for real product images. Until then uploads use the server's local disk, which is fine for a demo and wrong for production.
+- **SMTP credentials and a from-address** (`MAIL_FROM`). Production refuses to boot without them, because password reset and verification email cannot work without a sender.
+
+## Phase 4 - payments (in progress, test mode)
+- **Gateway account in the client's name** with KYC completed (Razorpay by default): key id, key secret, and a webhook secret for the endpoint we register. KYC takes weeks, so this should start now.
+- **Commission percentage** the platform keeps per transaction. No default is assumed; payouts refuse to compute without it.
+- **Payout timing** - how many days after delivery the seller is paid. Same rule: no default.
+- **Platform GSTIN and legal name** for the platform fee invoice, plus the GST rate that applies to the fee if it differs from 18%.
+- **Refund policy** - who may refund, within what window, and what is deducted (gateway fees, restocking) so the refund rules can be enforced rather than improvised.
+- **Bank account and IFSC** for seller payouts, and whether payouts are per-order or batched.
+
+## Phase 5 - trust and verification
+- **GSTN API access or a verification vendor** for real GSTIN checks. Today the format and checksum are validated offline; the provider result field is wired but unset.
+
+## Launch
+- **Domain and hosting** for the app and the API, and who owns the DNS.
+- **Legal page content** - terms, privacy, refund policy, seller agreement - in the client's own words.

@@ -34,3 +34,12 @@ redo work; **S3** rough edge, recoverable without help.
 | 22 | RFQ form | Buyer cannot open it at all - the inventory route is seller-only, so a buyer gets 403 | S1 | Fixed: the form reads the public product route | done |
 | 23 | Public product payload | Reported `isVerified: true` for sellers with no company record | S2 | Fixed: verification reported only when a company record says so | done |
 | 24 | RFQ form | Static "Verified seller listing" line regardless of the listing's state | S3 | Make it reflect the listing's actual verification | open |
+| 25 | Payments | Duplicate gateway callback | S1 | Verified: replay is a no-op that returns 200 and adds no events (`server/tests/payments.test.mjs`) | done |
+| 26 | Payments | Callback for the wrong amount or currency | S1 | Verified: recorded as AMOUNT_MISMATCH, state unchanged, money does not move | done |
+| 27 | Payments | Callback that never arrives | S1 | Verified: reconciliation reads the gateway's own record and holds the funds, logged as RECONCILIATION | done |
+| 28 | Payments | Unsigned or badly signed callback | S1 | Verified: 400 before the payload is read, nothing written | done |
+| 29 | Payments | Release before delivery | S1 | Verified: 409 until the order is DELIVERED/COMPLETED; admin can override | done |
+| 30 | Payments | Refund after the seller was paid | S1 | Verified: payout ledger row is VOIDed, payment goes REFUNDED | done |
+| 31 | Payments | Commission rate not configured | S1 | Verified: payout engine refuses with a config error instead of guessing a rate | done |
+| 32 | Payments | Gateway timeout or 5xx during intent creation | S2 | Surfaced to the buyer as an error; the intent is only stored after the gateway answers. Retry-safe via idempotency key | done |
+| 33 | Payments | Test-mode simulate route reachable in production | S1 | Route returns 404 unless the gateway is in test mode | done |

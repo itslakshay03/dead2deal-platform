@@ -315,12 +315,92 @@ model Order {
   shippingAddress   String?
   offerId           String?       @unique
   offer             Offer?        @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  payment           Payment?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@index([buyerId])
   @@index([sellerId])
   @@index([status])
+}
+
+// ── Payments (Phase 4) ────────────────────────────────────────────────────────
+// Money never moves on an unverified callback. Every state change is an append-only
+// PaymentEvent row, and PayoutLedger holds what the platform owes each seller.
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  HELD
+  RELEASED
+  REFUNDED
+  FAILED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID_OUT
+  VOID
+}
+
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String        @unique
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider          String
+  providerOrderId   String        @unique
+  providerPaymentId String?
+  amount            Decimal       @db.Decimal(14, 2)
+  currency          String        @default("INR")
+  status            PaymentStatus @default(PENDING)
+  idempotencyKey    String        @unique
+  failureReason     String?
+  paidAt            DateTime?
+  heldAt            DateTime?
+  releasedAt        DateTime?
+  refundedAt        DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  events        PaymentEvent[]
+  payoutLedger  PayoutLedger?
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PaymentEvent {
+  id              String   @id @default(cuid())
+  paymentId       String
+  payment         Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  type            String
+  fromStatus      String?
+  toStatus        String?
+  source          String
+  signatureOk     Boolean?
+  providerEventId String?  @unique
+  amount          Decimal? @db.Decimal(14, 2)
+  detail          Json?
+  createdAt       DateTime @default(now())
+
+  @@index([paymentId])
+  @@index([createdAt])
+}
+
+model PayoutLedger {
+  id               String       @id @default(cuid())
+  paymentId        String       @unique
+  payment          Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  sellerId         String
+  gross            Decimal      @db.Decimal(14, 2)
+  commissionRate   Decimal      @db.Decimal(5, 2)
+  commission       Decimal      @db.Decimal(14, 2)
+  gstOnCommission  Decimal      @db.Decimal(14, 2)
+  net              Decimal      @db.Decimal(14, 2)
+  status           PayoutStatus @default(PENDING)
+  createdAt        DateTime     @default(now())
+
+  @@index([sellerId])
 }
 
 model Notification {

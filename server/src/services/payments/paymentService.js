@@ -1,0 +1,437 @@
+import crypto from 'node:crypto';
+import { db } from '../../config/db.js';
+import { gateway as defaultGateway } from './gateway.js';
+import { platformConfig, PaymentConfigError } from '../../config/payments.js';
+
+/**
+ * The payment engine.
+ *
+ * Rules this file exists to enforce:
+ * - Money never moves on an unverified callback.
+ * - Every state change is an append-only PaymentEvent row, in the same transaction.
+ * - Illegal transitions are refused, not silently coerced.
+ * - The seller is never paid at capture time: funds sit HELD until release.
+ * - The commission rate and payout hold are the client's numbers. If they are not set,
+ *   the payout engine refuses instead of inventing a rate.
+ */
+
+const TRANSITIONS = {
+  PENDING: ['PAID', 'FAILED'],
+  PAID: ['HELD', 'REFUNDED', 'FAILED'],
+  HELD: ['RELEASED', 'REFUNDED'],
+  RELEASED: ['REFUNDED'],
+  REFUNDED: [],
+  FAILED: [],
+};
+
+const toPaise = (value) => Math.round(Number(value) * 100);
+const toRupees = (paise) => Number((paise / 100).toFixed(2));
+
+export class PaymentStateError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'PaymentStateError';
+    this.statusCode = 409;
+    this.code = 'PAYMENT_STATE_INVALID';
+  }
+}
+
+export function canTransition(from, to) {
+  return (TRANSITIONS[from] || []).includes(to);
+}
+
+async function applyTransition(tx, payment, to, meta = {}) {
+  if (!canTransition(payment.status, to)) {
+    throw new PaymentStateError(`A payment cannot go from ${payment.status} to ${to}.`);
+  }
+  const now = new Date();
+  const stamp = {
+    PAID: { paidAt: now },
+    HELD: { heldAt: now },
+    RELEASED: { releasedAt: now },
+    REFUNDED: { refundedAt: now },
+  }[to] || {};
+
+  const updated = await tx.payment.update({
+    where: { id: payment.id },
+    data: { status: to, ...stamp },
+  });
+
+  await tx.paymentEvent.create({
+    data: {
+      paymentId: payment.id,
+      type: meta.type || `STATUS_${to}`,
+      fromStatus: payment.status,
+      toStatus: to,
+      source: meta.source || 'API',
+      signatureOk: meta.signatureOk ?? null,
+      providerEventId: meta.providerEventId ?? null,
+      amount: meta.amount ?? null,
+      detail: meta.detail ?? undefined,
+    },
+  });
+
+  return updated;
+}
+
+/** Fee maths in paise, so nothing drifts. Refuses without the client's rate. */
+export function computePayout({ grossAmount, commissionPercent, gstRatePercent = '18' }) {
+  if (commissionPercent === null || commissionPercent === undefined || commissionPercent === '') {
+    throw new PaymentConfigError(
+      'The commission rate is not configured, so a payout cannot be computed.',
+      ['PLATFORM_COMMISSION_PERCENT']
+    );
+  }
+  const gross = toPaise(grossAmount);
+  const rate = Number(commissionPercent);
+  const commission = Math.round((gross * rate) / 100);
+  const gst = Math.round((commission * Number(gstRatePercent)) / 100);
+  const net = gross - commission - gst;
+  return {
+    gross: toRupees(gross),
+    commissionRate: rate,
+    commission: toRupees(commission),
+    gstOnCommission: toRupees(gst),
+    net: toRupees(net),
+  };
+}
+
+/** Create (or return) the payment intent for an order the buyer owns. */
+export async function createIntent({ orderId, userId, idempotencyKey, gateway = defaultGateway }) {
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order) {
+    const err = new Error('Order not found.');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (order.buyerId !== userId) {
+    const err = new Error('Forbidden. This order belongs to another buyer.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (order.status === 'CANCELLED') {
+    throw new PaymentStateError('A cancelled order cannot be paid.');
+  }
+
+  const existing = await db.payment.findUnique({ where: { orderId } });
+  if (existing) return { payment: existing, reused: true };
+
+  const key = idempotencyKey || crypto.randomUUID();
+  const keyClash = await db.payment.findUnique({ where: { idempotencyKey: key } });
+  if (keyClash) return { payment: keyClash, reused: true };
+
+  const amount = Number(order.totalAmount);
+  const created = await gateway.createOrder({ amount, currency: 'INR', receipt: order.id });
+
+  const payment = await db.$transaction(async (tx) => {
+    const row = await tx.payment.create({
+      data: {
+        orderId: order.id,
+        provider: gateway.name,
+        providerOrderId: created.id,
+        amount,
+        currency: created.currency || 'INR',
+        idempotencyKey: key,
+        status: 'PENDING',
+      },
+    });
+    await tx.paymentEvent.create({
+      data: {
+        paymentId: row.id,
+        type: 'INTENT_CREATED',
+        toStatus: 'PENDING',
+        source: 'API',
+        amount,
+        detail: { providerOrderId: created.id, mode: gateway.mode },
+      },
+    });
+    return row;
+  });
+
+  return { payment, reused: false };
+}
+
+/**
+ * Handle a gateway callback. The signature is checked before the payload is read, the
+ * event id makes a duplicate a no-op, and the amount is checked against what we asked for.
+ */
+export async function handleWebhook({ rawBody, signature, eventId, gateway = defaultGateway }) {
+  const verification = gateway.verifyWebhook({ rawBody, signature });
+  if (!verification.ok) {
+    const err = new Error('Webhook signature could not be verified.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(rawBody);
+  } catch {
+    const err = new Error('Webhook body is not valid JSON.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const entity = payload?.payload?.payment?.entity || {};
+  const providerOrderId = entity.order_id;
+  const providerEventId = eventId || payload?.id || null;
+
+  if (!providerOrderId) return { handled: false, reason: 'no_order_id' };
+
+  const payment = await db.payment.findUnique({ where: { providerOrderId } });
+  if (!payment) return { handled: false, reason: 'unknown_order' };
+
+  if (providerEventId) {
+    const seen = await db.paymentEvent.findUnique({ where: { providerEventId } });
+    if (seen) return { handled: true, duplicate: true, paymentId: payment.id };
+  }
+
+  const captured = payload.event === 'payment.captured' || entity.status === 'captured';
+  const failed = payload.event === 'payment.failed' || entity.status === 'failed';
+
+  // Amount and currency must match the intent. A mismatch is recorded and changes nothing.
+  const amountMatches = entity.amount === undefined || toPaise(payment.amount) === Number(entity.amount);
+  const currencyMatches = !entity.currency || entity.currency === payment.currency;
+  if (!amountMatches || !currencyMatches) {
+    await db.paymentEvent.create({
+      data: {
+        paymentId: payment.id,
+        type: 'AMOUNT_MISMATCH',
+        fromStatus: payment.status,
+        toStatus: payment.status,
+        source: 'WEBHOOK',
+        signatureOk: true,
+        providerEventId,
+        amount: entity.amount ? toRupees(Number(entity.amount)) : null,
+        detail: {
+          expectedAmount: Number(payment.amount),
+          receivedAmount: entity.amount ? toRupees(Number(entity.amount)) : null,
+          expectedCurrency: payment.currency,
+          receivedCurrency: entity.currency || null,
+        },
+      },
+    });
+    await db.payment.update({
+      where: { id: payment.id },
+      data: { failureReason: 'Gateway amount or currency did not match the intent.' },
+    });
+    return { handled: true, mismatch: true, paymentId: payment.id };
+  }
+
+  if (captured) {
+    const result = await db.$transaction(async (tx) => {
+      const current = await tx.payment.findUnique({ where: { id: payment.id } });
+      let row = current;
+      if (row.status === 'PENDING') {
+        row = await applyTransition(tx, row, 'PAID', {
+          type: 'PAYMENT_CAPTURED',
+          source: 'WEBHOOK',
+          signatureOk: true,
+          providerEventId,
+          amount: Number(row.amount),
+        });
+      }
+      if (row.status === 'PAID') {
+        row = await applyTransition(tx, row, 'HELD', {
+          type: 'FUNDS_HELD',
+          source: 'WEBHOOK',
+          signatureOk: true,
+        });
+      }
+      if (entity.id) {
+        await tx.payment.update({ where: { id: row.id }, data: { providerPaymentId: entity.id } });
+      }
+      await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
+      return row;
+    });
+    return { handled: true, paymentId: result.id, status: result.status };
+  }
+
+  if (failed) {
+    const result = await db.$transaction(async (tx) => {
+      const current = await tx.payment.findUnique({ where: { id: payment.id } });
+      if (current.status !== 'PENDING') return current;
+      const row = await applyTransition(tx, current, 'FAILED', {
+        type: 'PAYMENT_FAILED',
+        source: 'WEBHOOK',
+        signatureOk: true,
+        providerEventId,
+        detail: { reason: entity.error_description || entity.error_code || null },
+      });
+      return row;
+    });
+    return { handled: true, paymentId: result.id, status: result.status };
+  }
+
+  return { handled: false, reason: 'unhandled_event' };
+}
+
+/** Delivery confirmed: release the held funds and write the seller's ledger row. */
+export async function releasePayment({ paymentId, actorId, actorRole }) {
+  const payment = await db.payment.findUnique({ where: { id: paymentId }, include: { order: true } });
+  if (!payment) {
+    const err = new Error('Payment not found.');
+    err.statusCode = 404;
+    throw err;
+  }
+  const isBuyer = payment.order.buyerId === actorId;
+  const isAdmin = actorRole === 'ADMIN';
+  if (!isBuyer && !isAdmin) {
+    const err = new Error('Forbidden. Only the buyer or an admin can confirm delivery.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (!['DELIVERED', 'COMPLETED'].includes(payment.order.status) && !isAdmin) {
+    throw new PaymentStateError('Funds are released after the buyer confirms delivery.');
+  }
+  if (payment.status === 'RELEASED') return { payment, alreadyReleased: true };
+
+  const payout = computePayout({
+    grossAmount: payment.amount,
+    commissionPercent: platformConfig.commissionPercent,
+    gstRatePercent: platformConfig.gstRatePercent,
+  });
+
+  const result = await db.$transaction(async (tx) => {
+    const current = await tx.payment.findUnique({ where: { id: paymentId } });
+    const row = await applyTransition(tx, current, 'RELEASED', {
+      type: 'FUNDS_RELEASED',
+      source: 'API',
+      amount: Number(current.amount),
+      detail: payout,
+    });
+    await tx.payoutLedger.create({
+      data: {
+        paymentId: row.id,
+        sellerId: payment.order.sellerId,
+        gross: payout.gross,
+        commissionRate: payout.commissionRate,
+        commission: payout.commission,
+        gstOnCommission: payout.gstOnCommission,
+        net: payout.net,
+        status: 'PENDING',
+      },
+    });
+    await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'PAYOUT_RELEASED' } });
+    return row;
+  });
+
+  return { payment: result, payout };
+}
+
+/** Refund, from held funds or after release (which voids the seller's ledger row). */
+export async function refundPayment({ paymentId, amount, reason, actorRole }) {
+  if (actorRole !== 'ADMIN') {
+    const err = new Error('Forbidden. Only an admin can refund a payment.');
+    err.statusCode = 403;
+    throw err;
+  }
+  const payment = await db.payment.findUnique({ where: { id: paymentId } });
+  if (!payment) {
+    const err = new Error('Payment not found.');
+    err.statusCode = 404;
+    throw err;
+  }
+  if (!payment.providerPaymentId) throw new PaymentStateError('This payment was never captured, so it cannot be refunded.');
+  const refundAmount = amount ? Number(amount) : Number(payment.amount);
+  if (toPaise(refundAmount) > toPaise(payment.amount)) {
+    throw new PaymentStateError('A refund cannot be larger than the payment.');
+  }
+
+  const gateway = defaultGateway;
+  const refundResult = await gateway.refund({
+    providerPaymentId: payment.providerPaymentId,
+    amount: refundAmount,
+  });
+
+  const result = await db.$transaction(async (tx) => {
+    const current = await tx.payment.findUnique({ where: { id: paymentId } });
+    const row = await applyTransition(tx, current, 'REFUNDED', {
+      type: 'PAYMENT_REFUNDED',
+      source: 'API',
+      amount: refundAmount,
+      detail: { reason: reason || null, providerRefundId: refundResult.id, previousStatus: current.status },
+    });
+    if (current.status === 'RELEASED') {
+      await tx.payoutLedger.updateMany({ where: { paymentId: row.id }, data: { status: 'VOID' } });
+    }
+    await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_PENDING' } });
+    return row;
+  });
+
+  return { payment: result, refund: refundResult };
+}
+
+/** A payment that succeeded at the gateway but never reached us by callback. */
+export async function reconcilePayments({ gateway = defaultGateway, olderThanMinutes = 10, limit = 50 } = {}) {
+  const cutoff = new Date(Date.now() - olderThanMinutes * 60 * 1000);
+  const pending = await db.payment.findMany({
+    where: { status: 'PENDING', createdAt: { lt: cutoff } },
+    take: limit,
+  });
+
+  const summary = { checked: pending.length, recovered: 0, stillPending: 0, failed: 0 };
+  for (const payment of pending) {
+    let payments = [];
+    try {
+      payments = await gateway.fetchOrderPayments(payment.providerOrderId);
+    } catch {
+      summary.failed += 1;
+      continue;
+    }
+    const captured = payments.find((p) => p.status === 'captured');
+    if (!captured) {
+      summary.stillPending += 1;
+      continue;
+    }
+    if (toPaise(payment.amount) !== Number(captured.amount)) {
+      await db.paymentEvent.create({
+        data: {
+          paymentId: payment.id,
+          type: 'AMOUNT_MISMATCH',
+          fromStatus: payment.status,
+          toStatus: payment.status,
+          source: 'RECONCILIATION',
+          amount: toRupees(Number(captured.amount)),
+          detail: { expectedAmount: Number(payment.amount), receivedAmount: toRupees(Number(captured.amount)) },
+        },
+      });
+      summary.failed += 1;
+      continue;
+    }
+    await db.$transaction(async (tx) => {
+      let row = await tx.payment.findUnique({ where: { id: payment.id } });
+      row = await applyTransition(tx, row, 'PAID', {
+        type: 'PAYMENT_RECONCILED',
+        source: 'RECONCILIATION',
+        signatureOk: null,
+        amount: Number(row.amount),
+        detail: { providerPaymentId: captured.id },
+      });
+      row = await applyTransition(tx, row, 'HELD', { type: 'FUNDS_HELD', source: 'RECONCILIATION' });
+      await tx.payment.update({ where: { id: row.id }, data: { providerPaymentId: captured.id } });
+      await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
+    });
+    summary.recovered += 1;
+  }
+  return summary;
+}
+
+export async function getPaymentForUser({ paymentId, userId, role }) {
+  const payment = await db.payment.findUnique({
+    where: { id: paymentId },
+    include: { order: true, events: { orderBy: { createdAt: 'asc' } }, payoutLedger: true },
+  });
+  if (!payment) {
+    const err = new Error('Payment not found.');
+    err.statusCode = 404;
+    throw err;
+  }
+  const allowed = role === 'ADMIN' || payment.order.buyerId === userId || payment.order.sellerId === userId;
+  if (!allowed) {
+    const err = new Error('Forbidden.');
+    err.statusCode = 403;
+    throw err;
+  }
+  return payment;
+}
