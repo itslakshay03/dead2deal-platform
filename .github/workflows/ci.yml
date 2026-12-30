@@ -1,0 +1,72 @@
+name: build and test
+
+# The build runs here because a full production build is not reliable on a slow
+# filesystem: the transform phase reads thousands of small files and takes minutes.
+# CI is the honest place to prove the artifact builds and the suite passes.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  web:
+    name: web build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist
+          retention-days: 7
+
+  api:
+    name: api tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dead2deal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/dead2deal
+      CLIENT_URL: http://localhost:4173
+      JWT_SECRET: ci_only_access_secret_value_that_is_long_enough_01
+      JWT_REFRESH_SECRET: ci_only_refresh_secret_value_that_is_long_enough_02
+      PAYMENT_WEBHOOK_SECRET: ci-webhook-secret
+      PLATFORM_COMMISSION_PERCENT: '5'
+      PAYOUT_HOLD_DAYS: '7'
+      GSTIN_PROVIDER: manual
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: install
+        working-directory: server
+        run: npm ci
+      - name: migrate
+        working-directory: server
+        run: npx prisma migrate deploy
+      - name: test
+        working-directory: server
+        run: node --test --test-concurrency=1 tests/*.test.mjs

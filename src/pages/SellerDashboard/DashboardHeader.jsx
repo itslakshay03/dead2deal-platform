@@ -25,10 +25,12 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
         </button>
         <div>
           <h1 className={styles.greeting}>
-            {greeting}, <span className={styles.sellerHighlight}>{seller?.contactName || seller?.name || 'Seller'}</span> 👋
+            {greeting}, <span className={styles.sellerHighlight}>{seller?.contactName || seller?.name || user?.name || 'there'}</span> 👋
           </h1>
           <p className={styles.subtitle}>
-            Monitor inventory health, recovery opportunities and buyer activity.
+            {String(user?.role || '').toLowerCase() === 'buyer'
+              ? 'Your orders, quotes and deals in one place.'
+              : 'Monitor inventory health, recovery opportunities and buyer activity.'}
           </p>
         </div>
       </div>
