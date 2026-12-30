@@ -497,7 +497,7 @@ export default function CreateRFQPage() {
             <div className={styles.trustCard}>
               <p className={styles.trustTitle}>B2B Trust &amp; Transparency</p>
               <ul className={styles.trustList}>
-                <li>✓ Verified seller listing</li>
+                <li>✓ {product?.seller?.isVerified ? 'Verified seller listing' : 'Seller-declared listing'}</li>
                 <li>✓ Seller-declared condition</li>
                 <li>✓ Your RFQ is secure and private</li>
                 <li>✓ No commitment until offer accepted</li>

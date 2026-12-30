@@ -1,5 +1,5 @@
 import puppeteer from 'puppeteer-core';
-const GOOD = 'http://127.0.0.1:4178';
+const GOOD = process.env.APP_URL || 'http://127.0.0.1:4178';
 const DEAD = 'http://127.0.0.1:4179';
 const ONLY = (process.env.ONLY || 'all').split(',');
 const want = (k) => ONLY.includes('all') || ONLY.includes(k);

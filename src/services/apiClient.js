@@ -87,12 +87,27 @@ class ApiClient {
     }
 
     let response;
+    // A request with no answer must not hang the screen forever: without this a stalled network
+    // leaves a spinner running and the user with no idea whether anything happened.
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutMs = options.timeoutMs || 20000;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
       response = await fetch(url, {
         ...options,
         headers,
+        ...(controller ? { signal: controller.signal } : {}),
       });
+      if (timer) clearTimeout(timer);
     } catch (networkError) {
+      if (timer) clearTimeout(timer);
+      if (networkError?.name === 'AbortError') {
+        const timeoutError = new Error('The platform took too long to answer. Check your connection and try again.');
+        timeoutError.isNetworkError = true;
+        timeoutError.status = 0;
+        timeoutError.isTimeout = true;
+        throw timeoutError;
+      }
       // Two different situations, and a visitor should be able to tell them apart: a build
       // that was never pointed at an API (the deployed preview today) and a build whose API
       // is configured but not answering.
@@ -199,7 +214,9 @@ class ApiClient {
 
   // Health
   async checkHealth() {
-    return this.get('/health');
+    // The banner that reads this must decide quickly: a slow answer is not the same as no
+    // platform, and a 20s wait would flash a false alarm on every cold start.
+    return this.get('/health', { timeoutMs: 6000 });
   }
 
   // Auth Operations
