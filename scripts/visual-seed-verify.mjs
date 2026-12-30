@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import bcrypt from '/workspace/d2d/server/node_modules/bcryptjs/index.js';
-const BASE = 'http://127.0.0.1:5055/api';
+const BASE = process.env.API_URL || 'http://127.0.0.1:5055/api';
 const api = async (method, path, { body, token } = {}) => {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';

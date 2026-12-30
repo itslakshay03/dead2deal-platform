@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Tag, CheckCircle } from 'lucide-react';
 import styles from './Modal.module.css';
-import { createOfferFromModal, addOffer } from '../../data/offers';
+import { createRFQ } from '../../services/rfqService';
 import { useAuth } from '../../context/AuthContext';
 
 const formatINR = (n) =>
@@ -20,6 +20,8 @@ export default function OfferModal({ isOpen, onClose, product }) {
     validFor: '7',
   });
   const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const firstInputRef = useRef(null);
 
   useEffect(() => {
@@ -65,24 +67,31 @@ export default function OfferModal({ isOpen, onClose, product }) {
     return e;
   };
 
-  const handleSubmit = (e) => {
+  // A buyer's offer is a request for quotation: it has to reach the platform so the seller can
+  // see it. This used to write the offer into the browser's localStorage and show a success
+  // screen, so nothing ever arrived at the other side.
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
-    // Persist to localStorage via offers.js
-    const newOffer = createOfferFromModal({
-      type: 'Offer',
-      product,
-      formData: form,
-      buyerInfo: {
-        sellerName: product.seller || 'Seller',
-        buyerId: user?.id || 'buyer_001',
-        company: form.companyName || user?.company || 'Company',
-      },
-    });
-    addOffer(newOffer);
-    setSubmittedId(newOffer.id);
-    setStep('success');
+
+    setSubmitError('');
+    setSubmitting(true);
+    try {
+      const rfq = await createRFQ({
+        inventoryItemId: product.id,
+        quantity: Number(form.quantity),
+        requestedPrice: Number(form.offerPrice),
+        message: form.message || undefined,
+      });
+      setSubmittedId(rfq?.id || null);
+      setStep('success');
+    } catch (err) {
+      setSubmitError(err?.message || 'Could not send your offer. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleChange = (field, value) => {
@@ -118,7 +127,7 @@ export default function OfferModal({ isOpen, onClose, product }) {
                 src={product.images[0]}
                 alt={product.title}
                 className={styles.summaryImg}
-                onError={e => { e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=80&q=60'; }}
+                onError={e => { e.target.style.display = 'none'; }}
               />
               <div className={styles.summaryInfo}>
                 <span className={styles.summaryTitle}>{product.title}</span>
@@ -233,12 +242,22 @@ export default function OfferModal({ isOpen, onClose, product }) {
               </div>
             </div>
 
-            <div className={styles.modalFooter}>
-              <button type="button" className={styles.cancelBtn} onClick={onClose}>Cancel</button>
-              <button type="submit" className={`${styles.submitBtn} ${styles.offerBtn}`} id="offer-submit-btn">
-                <Tag size={15} />
-                Submit Offer
-              </button>
+            <div className={styles.modalFooter} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10 }}>
+              {submitError && (
+                <p role="alert" style={{ margin: 0, color: '#b91c1c', fontSize: 13 }}>{submitError}</p>
+              )}
+              <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                <button type="button" className={styles.cancelBtn} onClick={onClose} disabled={submitting}>Cancel</button>
+                <button
+                  type="submit"
+                  className={`${styles.submitBtn} ${styles.offerBtn}`}
+                  id="offer-submit-btn"
+                  disabled={submitting}
+                >
+                  <Tag size={15} />
+                  {submitting ? 'Sending...' : 'Submit Offer'}
+                </button>
+              </div>
             </div>
           </form>
         ) : (
@@ -249,17 +268,17 @@ export default function OfferModal({ isOpen, onClose, product }) {
             <h3 className={styles.successTitle}>Offer Submitted!</h3>
             <p className={styles.successDesc}>
               Your offer of <strong>₹{formatINR(Number(form.offerPrice))} / unit</strong> for{' '}
-              <strong>{form.quantity} units</strong> has been sent to the seller.
-              The seller will review and respond within 48 hours.
+              <strong>{form.quantity} units</strong> has been sent to the seller on the platform.
+              The seller will see it in their requests and can respond with an offer.
             </p>
             <div className={styles.successRef}>
               <span>Offer Reference</span>
-              <strong>{submittedId || `D2D-OFR-${Date.now().toString().slice(-8)}`}</strong>
+              <strong>{submittedId || 'Not recorded'}</strong>
             </div>
             <div style={{ display: 'flex', gap: 12, marginTop: 'var(--space-4)', flexWrap: 'wrap' }}>
               {submittedId && (
                 <Link
-                  to={`/offers/${submittedId}`}
+                  to={`/offers/rfq/${submittedId}`}
                   className={`${styles.submitBtn} ${styles.offerBtn}`}
                   onClick={onClose}
                   style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}

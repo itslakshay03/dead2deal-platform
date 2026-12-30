@@ -11,7 +11,8 @@ import Footer from '../../components/layout/Footer';
 import ImageGallery from '../../components/ui/ImageGallery';
 import RFQModal from '../../components/ui/RFQModal';
 import OfferModal from '../../components/ui/OfferModal';
-import { getProductById } from '../../data/products';
+import { getProductById as fetchProductById } from '../../services/productService';
+import { toCardProduct } from '../../services/marketplaceService';
 import { getSellerById } from '../../data/sellers';
 import { useAuth } from '../../context/AuthContext';
 import { useCommerce } from '../../context/CommerceContext';
@@ -82,7 +83,32 @@ function LoginPrompt({ productId, onClose }) {
 export default function ProductDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const product = useMemo(() => getProductById(id), [id]);
+  // The listing comes from the platform. It used to be looked up in the local demo catalogue,
+  // so every real listing's page said "Listing Not Found".
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setMissing(false);
+    fetchProductById(id)
+      .then((found) => {
+        if (cancelled) return;
+        setProduct(found ? toCardProduct(found) : null);
+        setMissing(!found);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setProduct(null);
+        // A 404 means the listing is gone; anything else means we could not ask.
+        setMissing(err?.status === 404);
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [id]);
+
   const seller = useMemo(() => product ? getSellerById(product.sellerId) : null, [product]);
   const { isBuyer } = useAuth();
   const { addToCart, toggleCart, isInCart, toggleWishlist, isInWishlist } = useCommerce();
@@ -99,7 +125,24 @@ export default function ProductDetailPage() {
     window.scrollTo(0, 0);
   }, [id, product]);
 
-  if (!product) return <ProductNotFound />;
+  if (loading) {
+    return (
+      <div style={{ padding: '120px 24px', textAlign: 'center', color: '#6b7280' }}>
+        Loading listing...
+      </div>
+    );
+  }
+  if (!product) {
+    return missing ? <ProductNotFound /> : (
+      <div style={{ padding: '80px 24px', maxWidth: 640, margin: '0 auto', color: '#92400e' }}>
+        <h2 style={{ marginTop: 0 }}>This listing cannot load right now</h2>
+        <p style={{ lineHeight: 1.6 }}>
+          The platform did not answer, so nothing is shown here rather than a placeholder listing.
+          Please try again in a moment.
+        </p>
+      </div>
+    );
+  }
 
   const inCart = isInCart(product.id);
   const inWishlist = isInWishlist(product.id);
