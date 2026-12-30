@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Package, ShieldCheck, TrendingUp, Users, Award,
@@ -6,15 +6,45 @@ import {
   Cpu, Layers, Sparkles
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
+import { getPlatformStats } from '../../services/statsService';
 import Footer from '../../components/layout/Footer';
 import styles from './AboutPage.module.css';
 
-const STATS = [
-  { label: 'Surplus Value Unlocked', value: '₹850 Cr+', desc: 'Recovered into active balance sheets' },
-  { label: 'Verified Indian Businesses', value: '2,500+', desc: 'Manufacturers, EPC contractors & traders' },
-  { label: 'Active Industrial SKU Listings', value: '45,000+', desc: 'Across 10 core capital categories' },
-  { label: 'Average Recovery Rate', value: '78%', desc: 'Realization vs historical book cost' },
-];
+// These were fixed marketing numbers (₹850Cr, 2,500 businesses, 78% recovery). They are now the
+// platform's own counts, and a tile only appears when the number behind it is real.
+function buildStats(stats) {
+  if (!stats) return [];
+  const rows = [];
+  if (stats.inventoryValueListed > 0) {
+    rows.push({
+      label: 'Inventory Value Listed',
+      value: `\u20b9${Math.round(stats.inventoryValueListed).toLocaleString('en-IN')}`,
+      desc: 'Across live listings today',
+    });
+  }
+  if (stats.verifiedBusinesses > 0) {
+    rows.push({
+      label: 'Verified Businesses',
+      value: stats.verifiedBusinesses.toLocaleString('en-IN'),
+      desc: 'GSTIN-verified buyers and sellers',
+    });
+  }
+  if (stats.activeListings > 0) {
+    rows.push({
+      label: 'Live Listings',
+      value: stats.activeListings.toLocaleString('en-IN'),
+      desc: 'Surplus inventory open for offers',
+    });
+  }
+  if (stats.completedDeals > 0) {
+    rows.push({
+      label: 'Deals Completed',
+      value: stats.completedDeals.toLocaleString('en-IN'),
+      desc: 'Orders delivered through the platform',
+    });
+  }
+  return rows;
+}
 
 const VALUES = [
   {
@@ -61,6 +91,13 @@ const LEADERSHIP = [
 ];
 
 export default function AboutPage() {
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    getPlatformStats().then((s) => { if (!cancelled) setStats(s); });
+    return () => { cancelled = true; };
+  }, []);
+  const statsRows = buildStats(stats);
   return (
     <div className={styles.page}>
       <PublicNavbar />
@@ -86,7 +123,7 @@ export default function AboutPage() {
       <section className={styles.statsSection}>
         <div className={styles.container}>
           <div className={styles.statsGrid}>
-            {STATS.map((stat, i) => (
+            {statsRows.map((stat, i) => (
               <div key={i} className={styles.statCard}>
                 <span className={styles.statValue}>{stat.value}</span>
                 <span className={styles.statLabel}>{stat.label}</span>
@@ -205,7 +242,7 @@ export default function AboutPage() {
           <div className={styles.ctaCard}>
             <div>
               <h2>Ready to Turn Your Surplus into Working Capital?</h2>
-              <p>Join over 2,500 manufacturers and enterprise buyers trading on India’s most trusted surplus marketplace.</p>
+              <p>Manufacturers and enterprise buyers trade their surplus inventory here, with every counterparty verified before they can trade.</p>
             </div>
             <div className={styles.ctaActions}>
               <Link to="/marketplace" className={styles.ctaPrimary}>

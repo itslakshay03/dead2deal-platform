@@ -1,9 +1,40 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package } from 'lucide-react';
+import { getPlatformStats } from '../../services/statsService';
 import styles from './AuthLayout.module.css';
 
+/**
+ * The numbers beside the sign-in form are the platform's own counts.
+ *
+ * This panel used to claim 2,500 verified businesses, ₹850Cr listed and a 78% recovery rate,
+ * and carried a testimonial from a named person who does not exist. Those are claims a visitor
+ * would reasonably believe, so they now come from /stats and are shown only when they are real.
+ */
+function useTrustStats() {
+  const [stats, setStats] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    getPlatformStats().then((s) => { if (!cancelled) setStats(s); });
+    return () => { cancelled = true; };
+  }, []);
+  return stats;
+}
+
+const formatINRShort = (value) => {
+  const n = Number(value) || 0;
+  if (n >= 1e7) return `\u20b9${(n / 1e7).toFixed(n >= 1e8 ? 0 : 1)}Cr+`;
+  if (n >= 1e5) return `\u20b9${(n / 1e5).toFixed(0)}L+`;
+  return `\u20b9${n.toLocaleString('en-IN')}`;
+};
+
 export default function AuthLayout({ children, title, subtitle, altText, altLinkText, altLinkTo }) {
+  const stats = useTrustStats();
+  const trustTiles = [];
+  if (stats?.verifiedBusinesses > 0) trustTiles.push({ value: stats.verifiedBusinesses.toLocaleString('en-IN'), label: 'Verified Businesses' });
+  if (stats?.inventoryValueListed > 0) trustTiles.push({ value: formatINRShort(stats.inventoryValueListed), label: 'Inventory Listed' });
+  if (stats?.activeListings > 0) trustTiles.push({ value: stats.activeListings.toLocaleString('en-IN'), label: 'Live Listings' });
+
   return (
     <div className={styles.page}>
       {/* Left panel — brand side */}
@@ -28,27 +59,17 @@ export default function AuthLayout({ children, title, subtitle, altText, altLink
             </p>
           </div>
 
-          {/* Trust stats */}
-          <div className={styles.trustStats}>
-            <div className={styles.trustStat}>
-              <span className={styles.trustNum}>2,500+</span>
-              <span className={styles.trustLabel}>Verified Businesses</span>
+          {/* Real platform counts; nothing is shown until there is something to show. */}
+          {trustTiles.length > 0 && (
+            <div className={styles.trustStats}>
+              {trustTiles.map((tile) => (
+                <div className={styles.trustStat} key={tile.label}>
+                  <span className={styles.trustNum}>{tile.value}</span>
+                  <span className={styles.trustLabel}>{tile.label}</span>
+                </div>
+              ))}
             </div>
-            <div className={styles.trustStat}>
-              <span className={styles.trustNum}>₹850Cr+</span>
-              <span className={styles.trustLabel}>Inventory Listed</span>
-            </div>
-            <div className={styles.trustStat}>
-              <span className={styles.trustNum}>78%</span>
-              <span className={styles.trustLabel}>Avg. Recovery Rate</span>
-            </div>
-          </div>
-
-          {/* Quote */}
-          <blockquote className={styles.quote}>
-            "Dead2Deal helped us recover ₹18L from inventory that had been sitting for over 6 months."
-            <cite className={styles.quoteCite}>— Rajesh Kumar, ABC Industrial Solutions</cite>
-          </blockquote>
+          )}
         </div>
       </div>
 

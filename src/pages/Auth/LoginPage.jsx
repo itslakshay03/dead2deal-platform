@@ -68,15 +68,6 @@ export default function LoginPage() {
     >
       <div className={f.authCard}>
 
-        {/* Demo credentials hint */}
-        <div className={f.kycNotice}>
-          <span>💡</span>
-          <span>
-            <strong>Demo:</strong> Seller — <code>raj@ksbindia.com</code> / <code>seller123</code>
-            &nbsp;|&nbsp; Buyer — <code>priya@buildright.in</code> / <code>buyer123</code>
-          </span>
-        </div>
-
         {/* API error */}
         {apiError && (
           <div className={f.alertError} role="alert">

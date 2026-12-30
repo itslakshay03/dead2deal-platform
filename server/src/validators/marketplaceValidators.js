@@ -13,8 +13,15 @@ const CONTACT_MSG =
   'Direct contact details (phone, email, WhatsApp, etc.) are not permitted in messages. ' +
   'All communication must remain within the Dead2Deal platform.';
 
+const LISTING_CONTACT_MSG =
+  'Direct contact details (phone, email, WhatsApp, etc.) are not permitted in a listing. ' +
+  'All communication must remain within the Dead2Deal platform.';
+
 export const inventorySchema = z.object({
-  title: z.string().min(3, 'Title must be at least 3 characters long'),
+  title: z
+    .string()
+    .min(3, 'Title must be at least 3 characters long')
+    .refine(noContactInfo, { message: LISTING_CONTACT_MSG }),
   category: z.string().min(2, 'Category is required'),
   quantity: z.coerce.number().int().positive('Quantity must be a positive integer'),
   unitPrice: z.coerce.number().positive('Unit price must be greater than 0'),
@@ -25,7 +32,9 @@ export const inventorySchema = z.object({
     }),
   }),
   status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD']).optional().default('ACTIVE'),
-  description: z.string().optional(),
+  // A seller could otherwise put a phone number in the description and take the deal
+  // off-platform, which is exactly what the contact rule exists to prevent.
+  description: z.string().optional().refine(noContactInfo, { message: LISTING_CONTACT_MSG }),
   warehouseLocation: z.string().optional(),
   locationCity: z.string().optional(),
   locationState: z.string().optional(),

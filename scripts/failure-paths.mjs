@@ -100,6 +100,7 @@ batch2.push(show('listing: zero quantity', await api('POST', '/inventory', { tok
 batch2.push(show('listing: negative price', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 1, unitPrice: -50 } }), [400, 422]));
 batch2.push(show('listing: bad condition value', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 1, unitPrice: 100, condition: 'MELTED' } }), [400, 422]));
 batch2.push(show('listing: phone number in description', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 1, unitPrice: 100, description: 'Call me on 9876543210 to close fast' } }), [400, 422]));
+batch2.push(show('listing: email in title', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, title: 'Bulk pumps mail me at seller@example.com', quantity: 1, unitPrice: 100 } }), [400, 422]));
 batch2.push(show('listing: not found', await api('GET', '/inventory/does-not-exist', { token: sellerToken }), [400, 404]));
 batch2.push(show('payment intent: no order id', await api('POST', '/payments/intent', { token: buyerToken, body: {} }), [400]));
 batch2.push(show('payment intent: unknown order', await api('POST', '/payments/intent', { token: buyerToken, body: { orderId: 'does-not-exist' } }), [400, 403, 404]));

@@ -196,7 +196,7 @@ export default function HowItWorksPage() {
               <h4>For Industrial Sellers</h4>
               <ul>
                 <li>✓ Monetize slow-moving, obsolete, or cancelled-project inventory</li>
-                <li>✓ Access 25,000+ verified manufacturing and infra procurement buyers</li>
+                <li>✓ Reach the verified manufacturing and infra buyers already registered on the platform</li>
                 <li>✓ Complete control over pricing, MOQs, and accepted terms</li>
                 <li>✓ Guaranteed settlement directly to corporate bank account</li>
               </ul>
