@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { CommerceProvider } from './context/CommerceContext';
@@ -80,7 +80,8 @@ function NotFound() {
       <div style={{ width: 64, height: 64, borderRadius: 16, background: 'linear-gradient(135deg, #059669, #10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28 }}>🔍</div>
       <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: 0 }}>Page Not Found</h1>
       <p style={{ color: '#6b7280', margin: 0 }}>The page you are looking for does not exist.</p>
-      <a href="/" style={{ color: '#059669', fontWeight: 600, marginTop: 8 }}>← Back to Home</a>
+      {/* A plain href would leave the app when it is served under a subpath. */}
+      <Link to="/" style={{ color: '#059669', fontWeight: 600, marginTop: 8 }}>← Back to Home</Link>
     </div>
   );
 }
