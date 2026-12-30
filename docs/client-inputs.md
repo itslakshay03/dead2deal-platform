@@ -27,6 +27,8 @@ rather than remembered. Each item says which phase needs it and what it blocks.
 - **Who operates the admin desk** - verification queue, account suspensions, refunds - and whether that is the client's staff or ours.
 - **Dispute policy** if disputes are to be built: who decides, within what window, and what evidence is required. Nothing exists today and the admin page says so rather than showing invented cases.
 
+- **API hosting and its public address** - the deployed site has no API behind it yet, so every data screen is empty until the API is hosted and `VITE_API_BASE_URL` is set to its address at build time.
+
 ## Launch
 - **Domain and hosting** for the app and the API, and who owns the DNS.
 - **Legal page content** - terms, privacy, refund policy, seller agreement - in the client's own words.

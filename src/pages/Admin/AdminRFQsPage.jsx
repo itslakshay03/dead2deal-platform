@@ -1,47 +1,71 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, Eye, FileText, ArrowRight, Shield } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Search, RefreshCw } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
-import RFQDetailModal from './components/RFQDetailModal';
-import { loadOffers } from '../../data/offers';
+import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 
-const STATUS_FILTERS = ['All Statuses', 'Submitted', 'Under Review', 'Negotiating', 'Accepted', 'Rejected', 'Expired'];
-
+/**
+ * RFQs as buyers actually submitted them.
+ *
+ * The prototype read RFQs out of the mock offers module, so an operator saw invented requests
+ * from invented companies. This reads the platform's own RFQ table instead.
+ */
 export default function AdminRFQsPage() {
-  const [rfqs, setRfqs] = useState(loadOffers);
+  const [rfqs, setRfqs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Statuses');
-  const [selectedRfq, setSelectedRfq] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
 
-  const filteredRfqs = useMemo(() => {
-    return rfqs.filter(r => {
-      const buyerText = (r.buyerName || r.buyerCompany || r.buyer?.name || 'Priya Sharma').toLowerCase();
-      const sellerText = (r.sellerName || r.sellerCompany || r.seller?.name || 'Raj Mehta').toLowerCase();
-      const productText = (r.productTitle || r.product?.title || '').toLowerCase();
-      const rfqId = (r.id || '').toLowerCase();
+  const fetchRFQs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminService.getRFQs({ status: statusFilter, page, limit: 15 });
+      if (res && res.success) {
+        setRfqs(res.items || []);
+        setTotalPages(res.totalPages || 1);
+        setTotal(res.total || 0);
+      }
+    } catch (err) {
+      setError(err.message || 'Could not load RFQs from the server.');
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, page]);
 
-      const matchSearch =
-        buyerText.includes(search.toLowerCase()) ||
-        sellerText.includes(search.toLowerCase()) ||
-        productText.includes(search.toLowerCase()) ||
-        rfqId.includes(search.toLowerCase());
+  useEffect(() => {
+    fetchRFQs();
+  }, [fetchRFQs]);
 
-      const matchStatus =
-        statusFilter === 'All Statuses' ||
-        (r.status || 'Negotiating').toLowerCase() === statusFilter.toLowerCase();
-
-      return matchSearch && matchStatus;
-    });
-  }, [rfqs, search, statusFilter]);
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return rfqs;
+    return rfqs.filter((rfq) =>
+      [rfq.id, rfq.inventoryItem?.productName, rfq.inventoryItem?.title, rfq.inventoryItem?.category, rfq.buyer?.name, rfq.seller?.name, rfq.status]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(term)
+    );
+  }, [rfqs, search]);
 
   return (
     <AdminLayout>
       <div className={styles.pageHeader}>
         <div className={styles.pageHeaderLeft}>
-          <h1 className={styles.pageTitle}>RFQs &amp; Offers Monitoring</h1>
+          <h1 className={styles.pageTitle}>Requests for Quotation</h1>
           <p className={styles.pageSubtitle}>
-            Monitor bilateral price negotiations, counter-offers, and commercial quote lifecycles across the platform.
+            Buyer demand as submitted on the platform. Nothing on this page is estimated.
           </p>
+        </div>
+        <div className={styles.headerActions}>
+          <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={fetchRFQs}>
+            <RefreshCw size={14} /> Refresh
+          </button>
         </div>
       </div>
 
@@ -52,134 +76,111 @@ export default function AdminRFQsPage() {
               <Search size={15} color="#64748b" />
               <input
                 type="text"
-                placeholder="Search RFQ ID, buyer, seller, product..."
+                placeholder="Filter this page by buyer, category or status"
                 className={styles.searchInput}
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-
             <select
               className={styles.selectBox}
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              aria-label="Filter by Status"
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by RFQ status"
             >
-              {STATUS_FILTERS.map(s => (
-                <option key={s} value={s}>{s}</option>
-              ))}
+              <option value="">All statuses</option>
+              <option value="SUBMITTED">Submitted</option>
+              <option value="UNDER_REVIEW">Under review</option>
+              <option value="NEGOTIATING">Negotiating</option>
+              <option value="ACCEPTED">Accepted</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="EXPIRED">Expired</option>
             </select>
           </div>
-
           <span style={{ fontSize: 13, color: '#64748b' }}>
-            Showing <strong>{filteredRfqs.length}</strong> active &amp; historical negotiations
+            {total} request{total === 1 ? '' : 's'} on the platform
           </span>
         </div>
 
-        {/* Table */}
+        {error && (
+          <div style={{ padding: '12px 16px', background: '#fee2e2', color: '#b91c1c', fontSize: 13 }}>{error}</div>
+        )}
+
         <div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>RFQ Reference</th>
+                <th>Request</th>
                 <th>Buyer</th>
                 <th>Seller</th>
-                <th>Product</th>
-                <th>Qty</th>
-                <th>Requested Value</th>
-                <th>Current Offer</th>
+                <th>Quantity</th>
+                <th>Asked price</th>
                 <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Audit</th>
+                <th>Submitted</th>
               </tr>
             </thead>
             <tbody>
-              {filteredRfqs.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
-                    No RFQs match the selected search criteria.
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>Loading RFQs...</td>
+                </tr>
+              ) : visible.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                    {rfqs.length === 0
+                      ? 'No buyer has submitted an RFQ on the platform yet.'
+                      : 'No RFQs on this page match that filter.'}
                   </td>
                 </tr>
               ) : (
-                filteredRfqs.map(rfq => {
-                  const targetPrice = rfq.targetPrice || rfq.offerPrice || 1200000;
-                  const currentOffer = rfq.counterOfferPrice || rfq.currentOffer || targetPrice;
-                  const status = rfq.status || 'Negotiating';
-
-                  return (
-                    <tr key={rfq.id}>
-                      <td style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f172a' }}>
-                        {rfq.id}
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 600, color: '#0f172a', display: 'block' }}>
-                          {rfq.buyerName || rfq.buyer?.name || 'Priya Sharma'}
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748b' }}>
-                          {rfq.buyerCompany || rfq.buyer?.company || 'BuildRight Infra Ltd.'}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 600, color: '#0f172a', display: 'block' }}>
-                          {rfq.sellerName || rfq.seller?.name || 'Raj Mehta'}
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748b' }}>
-                          {rfq.sellerCompany || rfq.seller?.company || 'KSB India Pvt. Ltd.'}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 500, color: '#1e293b' }}>
-                          {rfq.productTitle || rfq.product?.title || 'Industrial Surplus Lot'}
-                        </span>
-                      </td>
-                      <td style={{ fontWeight: 600 }}>{rfq.quantity || 1}</td>
-                      <td>
-                        <span style={{ fontWeight: 600, color: '#0284c7' }}>
-                          ₹{Number(targetPrice).toLocaleString('en-IN')}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 700, color: '#059669' }}>
-                          ₹{Number(currentOffer).toLocaleString('en-IN')}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`${styles.badge} ${
-                          status === 'Accepted' ? styles.badgeSuccess :
-                          status === 'Rejected' || status === 'Expired' ? styles.badgeDanger :
-                          status === 'Negotiating' ? styles.badgeInfo : styles.badgeWarning
-                        }`}>
-                          {status}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
-                          onClick={() => setSelectedRfq(rfq)}
-                          title="Inspect complete negotiation trail"
-                        >
-                          <Eye size={12} /> Inspect
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
+                visible.map((rfq) => (
+                  <tr key={rfq.id}>
+                    <td>
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>
+                        {rfq.inventoryItem?.productName || rfq.inventoryItem?.title || 'Listing not recorded'}
+                      </div>
+                      <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>{rfq.id}</div>
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 500, color: '#334155' }}>{rfq.buyer?.name || 'Unknown buyer'}</div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{rfq.buyer?.email || ''}</div>
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 500, color: '#334155' }}>{rfq.seller?.name || 'Unknown seller'}</div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{rfq.seller?.email || ''}</div>
+                    </td>
+                    <td style={{ fontSize: 12, color: '#475569' }}>{rfq.quantity ?? 'Not set'}</td>
+                    <td style={{ fontSize: 12, color: '#475569' }}>
+                      {rfq.requestedPrice === null || rfq.requestedPrice === undefined
+                        ? 'Not set'
+                        : `₹${Number(rfq.requestedPrice).toLocaleString('en-IN')}`}
+                    </td>
+                    <td>
+                      <span className={`${styles.badge} ${rfq.status === 'SUBMITTED' || rfq.status === 'NEGOTIATING' ? styles.badgeInfo : styles.badgeNeutral}`}>
+                        {rfq.status || 'UNKNOWN'}
+                      </span>
+                    </td>
+                    <td style={{ fontSize: 12, color: '#64748b' }}>
+                      {rfq.createdAt ? new Date(rfq.createdAt).toLocaleDateString() : 'N/A'}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
 
-        <div className={styles.tableFooter}>
-          <span>RFQ Monitor • Commercial Integrity Protection</span>
-          <span style={{ color: '#64748b' }}>Admin Monitoring Mode: Bilateral negotiations remain commercial secret.</span>
-        </div>
+        {totalPages > 1 && (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '16px' }}>
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={`${styles.btn} ${styles.btnSecondary}`}>Previous</button>
+            <span style={{ display: 'flex', alignItems: 'center', fontSize: 13, color: '#64748b' }}>Page {page} of {totalPages}</span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className={`${styles.btn} ${styles.btnSecondary}`}>Next</button>
+          </div>
+        )}
       </div>
-
-      <RFQDetailModal
-        rfq={selectedRfq}
-        isOpen={!!selectedRfq}
-        onClose={() => setSelectedRfq(null)}
-      />
     </AdminLayout>
   );
 }

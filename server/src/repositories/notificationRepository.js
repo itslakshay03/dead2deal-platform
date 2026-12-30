@@ -49,6 +49,8 @@ export const notificationRepository = {
       db.notification.findMany({
         skip,
         take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: { user: { select: { id: true, name: true, email: true } } },
       }),
       db.notification.count(),
     ]);

@@ -1,0 +1,11 @@
+import puppeteer from 'puppeteer-core';
+const APP = process.env.APP_URL || 'http://127.0.0.1:4174';
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], protocolTimeout: 180000 });
+const page = await browser.newPage();
+await page.setViewport({ width: 1440, height: 950 });
+await page.goto(APP + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
+await new Promise((res) => setTimeout(res, 4000));
+await page.screenshot({ path: '/downloads/no-backend-banner.png', fullPage: false });
+console.log('== landing with no API -> /downloads/no-backend-banner.png');
+console.log((await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 400));
+await browser.close();

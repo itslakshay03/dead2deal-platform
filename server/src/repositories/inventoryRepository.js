@@ -23,6 +23,11 @@ export const inventoryRepository = {
         where,
         skip,
         take: limit,
+        // The admin catalogue shows who owns each listing, so the seller comes along. Only
+        // the fields an operator needs: never the password hash or refresh tokens.
+        include: {
+          seller: { select: { id: true, name: true, email: true, status: true } },
+        },
       }),
       db.inventoryItem.count({ where }),
     ]);

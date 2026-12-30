@@ -53,7 +53,7 @@ export default function AdminBuyersPage() {
         <div className={styles.headerActions}>
           <button
             type="button"
-            className={styles.actionBtn}
+            className={`${styles.btn} ${styles.btnSecondary}`}
             onClick={fetchBuyers}
             title="Refresh buyers list"
           >
@@ -187,7 +187,7 @@ export default function AdminBuyersPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className={styles.actionBtn}
+              className={`${styles.btn} ${styles.btnSecondary}`}
             >
               Previous
             </button>
@@ -198,7 +198,7 @@ export default function AdminBuyersPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className={styles.actionBtn}
+              className={`${styles.btn} ${styles.btnSecondary}`}
             >
               Next
             </button>

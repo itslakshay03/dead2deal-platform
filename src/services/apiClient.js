@@ -6,9 +6,20 @@
  * for connecting the React frontend to the Dead2Deal Express API.
  */
 
-const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL)
+// VITE_API_BASE_URL is set at build time. When it is missing (which is the case on the
+// deployed preview, where no API is hosted yet) we fall back to the local dev server, but we
+// remember that no address was configured so the UI can say "not connected" instead of
+// showing a visitor a connection error that looks like a crash.
+const CONFIGURED_API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL)
   ? import.meta.env.VITE_API_BASE_URL
-  : 'http://localhost:5000/api';
+  : '';
+
+export const apiConfig = {
+  baseUrl: (CONFIGURED_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, ''),
+  isConfigured: Boolean(CONFIGURED_API_BASE_URL),
+};
+
+const API_BASE_URL = apiConfig.baseUrl;
 
 const ACCESS_TOKEN_KEY = 'dead2deal_access_token';
 const REFRESH_TOKEN_KEY = 'dead2deal_refresh_token';
@@ -82,9 +93,16 @@ class ApiClient {
         headers,
       });
     } catch (networkError) {
-      // Friendly network error normalization
-      const error = new Error('Unable to connect to the Dead2Deal server. Please verify your connection or ensure the API server is active.');
+      // Two different situations, and a visitor should be able to tell them apart: a build
+      // that was never pointed at an API (the deployed preview today) and a build whose API
+      // is configured but not answering.
+      const error = new Error(
+        apiConfig.isConfigured
+          ? 'The platform server could not be reached. Check your connection and try again.'
+          : 'This preview has no backend connected yet, so nothing can be loaded.'
+      );
       error.isNetworkError = true;
+      error.apiNotConfigured = !apiConfig.isConfigured;
       error.status = 0;
       throw error;
     }

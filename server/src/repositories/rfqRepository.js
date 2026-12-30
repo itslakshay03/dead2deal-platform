@@ -14,6 +14,12 @@ export const rfqRepository = {
         where,
         skip,
         take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          inventoryItem: { select: { id: true, productName: true, title: true, category: true } },
+          buyer: { select: { id: true, name: true, email: true } },
+          seller: { select: { id: true, name: true, email: true } },
+        },
       }),
       db.rfq.count({ where }),
     ]);

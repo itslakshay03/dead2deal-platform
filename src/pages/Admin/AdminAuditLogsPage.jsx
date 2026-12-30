@@ -53,7 +53,7 @@ export default function AdminAuditLogsPage() {
         <div className={styles.headerActions}>
           <button
             type="button"
-            className={styles.actionBtn}
+            className={`${styles.btn} ${styles.btnSecondary}`}
             onClick={fetchLogs}
             title="Refresh audit trail"
           >
@@ -208,7 +208,7 @@ export default function AdminAuditLogsPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className={styles.actionBtn}
+              className={`${styles.btn} ${styles.btnSecondary}`}
             >
               Previous
             </button>
@@ -219,7 +219,7 @@ export default function AdminAuditLogsPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className={styles.actionBtn}
+              className={`${styles.btn} ${styles.btnSecondary}`}
             >
               Next
             </button>

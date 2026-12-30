@@ -52,7 +52,7 @@ export default function AdminOffersPage() {
         <div className={styles.headerActions}>
           <button
             type="button"
-            className={styles.actionBtn}
+            className={`${styles.btn} ${styles.btnSecondary}`}
             onClick={fetchOffers}
             title="Refresh offers"
           >
@@ -170,7 +170,7 @@ export default function AdminOffersPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className={styles.actionBtn}
+              className={`${styles.btn} ${styles.btnSecondary}`}
             >
               Previous
             </button>
@@ -181,7 +181,7 @@ export default function AdminOffersPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className={styles.actionBtn}
+              className={`${styles.btn} ${styles.btnSecondary}`}
             >
               Next
             </button>

@@ -5,6 +5,7 @@ import { NotificationsProvider } from './context/NotificationsContext';
 import { CommerceProvider } from './context/CommerceContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ScrollToTop from './components/layout/ScrollToTop';
+import BackendStatusBanner from './components/system/BackendStatusBanner';
 import LandingPage from './pages/LandingPage/LandingPage';
 
 // Auth pages (eager — small and needed immediately)
@@ -92,6 +93,8 @@ export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ScrollToTop />
+      {/* Shown only when no API answers behind this build, so empty screens are explained. */}
+      <BackendStatusBanner />
       {/* AuthProvider wraps all routes so every component can useAuth() */}
       <AuthProvider>
         <NotificationsProvider>

@@ -1,71 +1,104 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, Eye, ShoppingBag, ShieldCheck, CheckCircle, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
-import OrderEscrowModal from './components/OrderEscrowModal';
-import { getAllOrders, saveOrders } from '../../data/orders';
+import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 
-const ESCROW_STATUSES = [
-  'All Escrow Statuses',
-  'Escrow Secured',
-  'Escrow Pending',
-  'Payout Pending',
-  'Payout Released',
-];
-
+/**
+ * Orders and escrow, read from the platform database.
+ *
+ * The prototype version of this page listed invented transactions (made-up buyers, carriers,
+ * tracking numbers and a hardcoded deal value) and a "release payout" button that only wrote
+ * to localStorage. Payouts are not built - the payout engine refuses without the commission
+ * and payout terms the client has not supplied - so this page reports what the database holds
+ * and does not pretend to move money.
+ */
 export default function AdminOrdersPage() {
-  const [orders, setOrders] = useState(getAllOrders);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
-  const [escrowFilter, setEscrowFilter] = useState('All Escrow Statuses');
-  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [detail, setDetail] = useState(null);
+  const [detailError, setDetailError] = useState(null);
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter(o => {
-      const buyerText = (o.buyer?.name || o.buyer?.company || 'BuildRight').toLowerCase();
-      const sellerText = (o.seller?.name || o.seller?.company || 'KSB India').toLowerCase();
-      const orderId = (o.id || '').toLowerCase();
-      const product = (o.items?.[0]?.title || '').toLowerCase();
-
-      const matchSearch =
-        buyerText.includes(search.toLowerCase()) ||
-        sellerText.includes(search.toLowerCase()) ||
-        orderId.includes(search.toLowerCase()) ||
-        product.includes(search.toLowerCase());
-
-      const currentEscrow = o.escrowStatus || (o.status === 'Completed' ? 'Payout Released' : 'Escrow Secured');
-      const matchEscrow = escrowFilter === 'All Escrow Statuses' || currentEscrow === escrowFilter;
-
-      return matchSearch && matchEscrow;
-    });
-  }, [orders, search, escrowFilter]);
-
-  const handleReleasePayout = (orderId) => {
-    const updated = orders.map(o => {
-      if (o.id === orderId) {
-        return {
-          ...o,
-          escrowStatus: 'Payout Released',
-          status: 'Completed',
-          payoutReleasedAt: new Date().toISOString(),
-        };
+  const fetchOrders = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await adminService.getOrders({
+        status: statusFilter,
+        page,
+        limit: 15,
+      });
+      if (res && res.success) {
+        setOrders(res.items || []);
+        setTotalPages(res.totalPages || 1);
+        setTotalOrders(res.total || 0);
       }
-      return o;
+    } catch (err) {
+      setError(err.message || 'Could not load orders from the server.');
+    } finally {
+      setLoading(false);
+    }
+  }, [statusFilter, page]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const visibleOrders = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) return orders;
+    return orders.filter((order) => {
+      const haystack = [
+        order.id,
+        order.buyer?.name,
+        order.buyer?.email,
+        order.seller?.name,
+        order.seller?.email,
+        order.status,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(term);
     });
-    setOrders(updated);
-    saveOrders(updated);
-    if (selectedOrder && selectedOrder.id === orderId) {
-      setSelectedOrder(prev => ({ ...prev, escrowStatus: 'Payout Released', status: 'Completed' }));
+  }, [orders, search]);
+
+  const openDetail = async (orderId) => {
+    setDetailError(null);
+    setDetail({ id: orderId, loading: true });
+    try {
+      const res = await adminService.getOrder(orderId);
+      setDetail(res?.order || null);
+    } catch (err) {
+      setDetail(null);
+      setDetailError(err.message || 'Could not load that order.');
     }
   };
+
+  const money = (value) =>
+    value === null || value === undefined
+      ? 'Not set'
+      : `₹${Number(value).toLocaleString('en-IN')}`;
 
   return (
     <AdminLayout>
       <div className={styles.pageHeader}>
         <div className={styles.pageHeaderLeft}>
-          <h1 className={styles.pageTitle}>Orders &amp; Escrow Transactions</h1>
+          <h1 className={styles.pageTitle}>Orders &amp; Escrow</h1>
           <p className={styles.pageSubtitle}>
-            Monitor order fulfillment, carrier delivery tracking, escrow deposits, and payout disbursements.
+            Live orders from the platform database. Nothing on this page is estimated.
           </p>
+        </div>
+        <div className={styles.headerActions}>
+          <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={fetchOrders} title="Reload orders">
+            <RefreshCw size={14} /> Refresh
+          </button>
         </div>
       </div>
 
@@ -76,148 +109,170 @@ export default function AdminOrdersPage() {
               <Search size={15} color="#64748b" />
               <input
                 type="text"
-                placeholder="Search transaction ID, buyer, seller..."
+                placeholder="Filter this page by order id, buyer or seller"
                 className={styles.searchInput}
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-
             <select
               className={styles.selectBox}
-              value={escrowFilter}
-              onChange={e => setEscrowFilter(e.target.value)}
-              aria-label="Filter by Escrow Status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by order status"
             >
-              {ESCROW_STATUSES.map(s => (
-                <option key={s} value={s}>{s}</option>
-              ))}
+              <option value="">All statuses</option>
+              <option value="PROCESSING">Processing</option>
+              <option value="IN_TRANSIT">In transit</option>
+              <option value="DELIVERED">Delivered</option>
+              <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
-
           <span style={{ fontSize: 13, color: '#64748b' }}>
-            Showing <strong>{filteredOrders.length}</strong> active transactions
+            {totalOrders} order{totalOrders === 1 ? '' : 's'} on the platform
           </span>
         </div>
 
-        {/* Table */}
+        {error && (
+          <div style={{ padding: '12px 16px', background: '#fee2e2', color: '#b91c1c', fontSize: 13 }}>
+            {error}
+          </div>
+        )}
+        {detailError && (
+          <div style={{ padding: '12px 16px', background: '#fee2e2', color: '#b91c1c', fontSize: 13 }}>
+            {detailError}
+          </div>
+        )}
+
         <div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Transaction ID</th>
+                <th>Order</th>
                 <th>Buyer</th>
                 <th>Seller</th>
-                <th>Product Item</th>
-                <th>Deal Value</th>
-                <th>Escrow Status</th>
-                <th>Fulfillment</th>
-                <th>Carrier / Tracking</th>
-                <th style={{ textAlign: 'right' }}>Audit</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Placed</th>
+                <th style={{ textAlign: 'right' }}>Detail</th>
               </tr>
             </thead>
             <tbody>
-              {filteredOrders.length === 0 ? (
+              {loading ? (
                 <tr>
-                  <td colSpan={9} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
-                    No orders match the selected filters.
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                    Loading orders...
+                  </td>
+                </tr>
+              ) : visibleOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                    {orders.length === 0
+                      ? 'No orders have been placed on the platform yet.'
+                      : 'No orders on this page match that filter.'}
                   </td>
                 </tr>
               ) : (
-                filteredOrders.map(order => {
-                  const dealVal = order.pricing?.total || order.totalPrice || 1875000;
-                  const escrowStatus = order.escrowStatus || (order.status === 'Completed' ? 'Payout Released' : 'Escrow Secured');
-
-                  return (
-                    <tr key={order.id}>
-                      <td style={{ fontFamily: 'monospace', fontWeight: 600, color: '#0f172a' }}>
-                        {order.id}
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 600, color: '#0f172a', display: 'block' }}>
-                          {order.buyer?.name || 'Priya Sharma'}
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748b' }}>
-                          {order.buyer?.company || 'BuildRight Infra Ltd.'}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 600, color: '#0f172a', display: 'block' }}>
-                          {order.seller?.name || 'Raj Mehta'}
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748b' }}>
-                          {order.seller?.company || 'KSB India Pvt. Ltd.'}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 500, color: '#1e293b' }}>
-                          {order.items?.[0]?.title || 'Industrial Surplus Lot'}
-                        </span>
-                        <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>
-                          Qty: {order.items?.[0]?.quantity || 15} units
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontWeight: 700, color: '#059669' }}>
-                          ₹{Number(dealVal).toLocaleString('en-IN')}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`${styles.badge} ${
-                          escrowStatus === 'Payout Released' ? styles.badgeSuccess :
-                          escrowStatus === 'Escrow Secured' ? styles.badgeInfo :
-                          escrowStatus === 'Payout Pending' ? styles.badgeWarning : styles.badgeNeutral
-                        }`}>
-                          {escrowStatus}
-                        </span>
-                      </td>
-                      <td>
-                        <span className={`${styles.badge} ${
-                          order.status === 'Completed' ? styles.badgeSuccess :
-                          order.status === 'In Transit' || order.status === 'Delivered' ? styles.badgeInfo :
-                          order.status === 'Processing Dispatch' ? styles.badgeWarning : styles.badgeNeutral
-                        }`}>
-                          {order.status}
-                        </span>
-                      </td>
-                      <td>
-                        <span style={{ fontSize: 12, fontWeight: 500, color: '#0f172a', display: 'block' }}>
-                          {order.tracking?.carrier || 'TCI Freight'}
-                        </span>
-                        <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#64748b' }}>
-                          {order.tracking?.trackingNumber || 'TCI-881203IN'}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
-                          onClick={() => setSelectedOrder(order)}
-                          title="Inspect escrow milestone"
-                        >
-                          <Eye size={12} /> Inspect
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
+                visibleOrders.map((order) => (
+                  <tr key={order.id}>
+                    <td style={{ fontFamily: 'monospace', fontSize: 12, color: '#0f172a' }}>
+                      {order.id}
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{order.buyer?.name || 'Unnamed buyer'}</div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{order.buyer?.email || ''}</div>
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: 600, color: '#0f172a' }}>{order.seller?.name || 'Unnamed seller'}</div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{order.seller?.email || ''}</div>
+                    </td>
+                    <td style={{ fontWeight: 700, color: '#059669' }}>{money(order.totalAmount)}</td>
+                    <td>
+                      <span className={`${styles.badge} ${styles.badgeNeutral}`}>{order.status || 'UNKNOWN'}</span>
+                    </td>
+                    <td style={{ fontSize: 12, color: '#64748b' }}>
+                      {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'N/A'}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                        onClick={() => openDetail(order.id)}
+                      >
+                        <Eye size={12} /> Inspect
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
 
+        {totalPages > 1 && (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '16px' }}>
+            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={`${styles.btn} ${styles.btnSecondary}`}>
+              Previous
+            </button>
+            <span style={{ display: 'flex', alignItems: 'center', fontSize: 13, color: '#64748b' }}>
+              Page {page} of {totalPages}
+            </span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} className={`${styles.btn} ${styles.btnSecondary}`}>
+              Next
+            </button>
+          </div>
+        )}
+
         <div className={styles.tableFooter}>
-          <span>Escrow Clearing Operations • Prototype Ledger</span>
-          <span style={{ color: '#64748b' }}>Prototype data; simulated escrow releases do not trigger real banking wires.</span>
+          <span>Escrow and payouts are not automated yet: nothing on this page moves money.</span>
         </div>
       </div>
 
-      <OrderEscrowModal
-        order={selectedOrder}
-        isOpen={!!selectedOrder}
-        onClose={() => setSelectedOrder(null)}
-        onReleasePayout={handleReleasePayout}
-      />
+      {detail && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', zIndex: 80,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
+          }}
+          onClick={() => setDetail(null)}
+        >
+          <div
+            style={{ background: '#fff', borderRadius: 16, padding: 24, width: '100%', maxWidth: 620, maxHeight: '80vh', overflow: 'auto' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0f172a' }}>Order detail</h2>
+            {detail.loading ? (
+              <p style={{ color: '#64748b', fontSize: 13 }}>Loading...</p>
+            ) : (
+              <dl style={{ margin: '14px 0 0', display: 'grid', gridTemplateColumns: '150px 1fr', rowGap: 8, fontSize: 13 }}>
+                <dt style={{ color: '#64748b' }}>Order</dt><dd style={{ margin: 0, fontFamily: 'monospace' }}>{detail.id}</dd>
+                <dt style={{ color: '#64748b' }}>Status</dt><dd style={{ margin: 0 }}>{detail.status}</dd>
+                <dt style={{ color: '#64748b' }}>Buyer</dt><dd style={{ margin: 0 }}>{detail.buyer?.name} ({detail.buyer?.email})</dd>
+                <dt style={{ color: '#64748b' }}>Seller</dt><dd style={{ margin: 0 }}>{detail.seller?.name} ({detail.seller?.email})</dd>
+                <dt style={{ color: '#64748b' }}>Total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
+                <dt style={{ color: '#64748b' }}>Placed</dt>
+                <dd style={{ margin: 0 }}>{detail.createdAt ? new Date(detail.createdAt).toLocaleString() : 'N/A'}</dd>
+                <dt style={{ color: '#64748b' }}>Carrier</dt><dd style={{ margin: 0 }}>{detail.carrier || 'Not recorded'}</dd>
+                <dt style={{ color: '#64748b' }}>Tracking</dt><dd style={{ margin: 0 }}>{detail.trackingNumber || 'Not recorded'}</dd>
+              </dl>
+            )}
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              style={{ marginTop: 18 }}
+              onClick={() => setDetail(null)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   );
 }
