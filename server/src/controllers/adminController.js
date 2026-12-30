@@ -606,6 +606,16 @@ export const adminController = {
       const { id } = req.params;
       const { status, escrowStatus, fulfillmentStatus, trackingNumber, carrier } = req.body;
 
+      // A status the database does not know used to reach Prisma and come back as a 500 with the
+      // raw query in the message. An operator should get the allowed values instead.
+      const ORDER_STATUSES = ['PROCESSING', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED', 'CANCELLED'];
+      if (status !== undefined && !ORDER_STATUSES.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message: `Status must be one of: ${ORDER_STATUSES.join(', ')}`,
+        });
+      }
+
       const existing = await orderRepository.findById(id, { includeRelations: false });
       if (!existing) {
         return res.status(404).json({ success: false, message: 'Order not found' });
