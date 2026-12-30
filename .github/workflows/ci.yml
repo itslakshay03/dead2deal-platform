@@ -107,13 +107,35 @@ jobs:
           node-version: '22'
           cache: npm
       - name: audit the web app
+        # continue-on-error so a finding in one tree does not skip the other: the job fails at
+        # the end, once both have reported.
+        continue-on-error: true
         run: |
           set -o pipefail
           npm audit --json > /tmp/audit-web.json || true
+          set +e
           node scripts/audit-summary.mjs /tmp/audit-web.json web | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "${PIPESTATUS[0]}" > /tmp/audit-web.status
       - name: audit the API
+        continue-on-error: true
         working-directory: server
         run: |
           set -o pipefail
           npm audit --json > /tmp/audit-api.json || true
+          set +e
           node ../scripts/audit-summary.mjs /tmp/audit-api.json api | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "${PIPESTATUS[0]}" > /tmp/audit-api.status
+      - name: fail if either tree has high or critical advisories
+        run: |
+          fail=0
+          for f in /tmp/audit-web.status /tmp/audit-api.status; do
+            if [ ! -f "$f" ]; then echo "::error::$f missing, so that audit did not report"; fail=1; continue; fi
+            code=$(cat "$f")
+            if [ "$code" != "0" ]; then echo "::error::$f recorded exit $code"; fail=1; fi
+          done
+          if [ "$fail" != "0" ]; then
+            echo "High or critical advisories found. Versions were not changed; this needs a decision."
+          else
+            echo "Both trees audited: nothing at high or critical severity."
+          fi
+          exit "$fail"
