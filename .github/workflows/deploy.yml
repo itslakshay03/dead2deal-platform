@@ -2,10 +2,10 @@ name: deploy web app
 
 # The site that ships is the artifact CI built: this workflow builds, then publishes the
 # exact dist from that build to GitHub Pages. Nothing is built twice and nothing is
-# uploaded by hand.
+# uploaded by hand. It deploys from main, which is the branch the Pages environment allows.
 on:
   push:
-    branches: ['main', 'phase-1-security']
+    branches: ['main']
   workflow_dispatch:
 
 permissions:
