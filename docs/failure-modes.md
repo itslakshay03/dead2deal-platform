@@ -26,3 +26,11 @@ redo work; **S3** rough edge, recoverable without help.
 | 14 | Browser back / refresh mid-form | Draft lost | Not handled | S2 | Persist draft locally, restore on return | open |
 | 15 | Mobile viewport | Layout or controls unusable | Not yet checked | S2 | Pass over every screen at 390px wide | open |
 | 16 | Poor network / offline | Action appears to hang or silently fail | Fetch has no timeout | S2 | Request timeout + "check your connection" state, safe retry | open |
+| 17 | Offers list | API rows arrive without relations, so the table can only show ids | S2 | Fixed: list and detail queries include sender, RFQ, inventory item and both parties | done |
+| 18 | Offers list / detail | Load fails | S2 | Fixed: explicit error with retry instead of an empty state that reads as "you have no offers" | done |
+| 19 | Offer detail | Accept / reject / counter faked locally, never reaching the server | S1 | Fixed: all four actions call the API and show its refusal; busy guard blocks double submit | done |
+| 20 | Offer detail | Page crashed to the error boundary on every load | S1 | Fixed: leftover hook call removed; confirmed by screenshot | done |
+| 21 | Offer detail | Broken product image, stock-photo fallback, blank availability and price, four unbacked trust ticks | S2 | Fixed: real availability and listed price, honest placeholder when no image, trust list limited to API-backed facts | done |
+| 22 | RFQ form | Buyer cannot open it at all - the inventory route is seller-only, so a buyer gets 403 | S1 | Fixed: the form reads the public product route | done |
+| 23 | Public product payload | Reported `isVerified: true` for sellers with no company record | S2 | Fixed: verification reported only when a company record says so | done |
+| 24 | RFQ form | Static "Verified seller listing" line regardless of the listing's state | S3 | Make it reflect the listing's actual verification | open |
