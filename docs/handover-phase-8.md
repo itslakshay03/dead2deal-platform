@@ -107,8 +107,9 @@ and the resulting image inspected. "CI" means the automated workflow on GitHub r
 - **Fatal process handlers**: an exception outside a request logs and exits so the host restarts
   a clean process, instead of serving from a broken one. Verified by causing the failure.
 - **Backup script** with retention, which strips Prisma-only URL parameters, deletes a partial
-  dump on failure and refuses an empty one. Every failure path was run for real. See section 2:
-  a successful dump has **not** been verified.
+  dump on failure and refuses an empty one. Every failure path was run for real. A successful
+  dump from this script has **not** been produced here; section 2 says how backups actually stand
+  today.
 - **Security and performance measured** on the live hosts: full security headers on the API, CORS
   allowlist refusing a foreign origin with 403, rate limits that really do return 429, no secret
   of any kind in the deployed JavaScript bundle, live site TTFB 40 to 58 ms, hosted API 232 to
@@ -118,11 +119,16 @@ and the resulting image inspected. "CI" means the automated workflow on GitHub r
 
 ## 2. What is left, and why
 
-- **A backup has never been produced or restored.** The script exists and fails safely, but this
-  build machine's `pg_dump` is version 14 while the database is 19, and `pg_dump` refuses a newer
-  server. The first real dump and a restore must happen on the host. **No backup exists today.**
-- **The hosted API is one build behind.** It does not yet return `X-Request-Id`, so it predates
-  the operations work and needs a redeploy to pick up request ids and JSON error logs.
+- **Backups rest on the database host's point-in-time restore, and that window is six hours.**
+  The live Neon project is on the free plan, which keeps six hours of restore history and no
+  scheduled snapshots. It was proven for real: a branch was forked from production at 8:00 PM and
+  a read-only query on that branch returned the order created at 6:49 PM with its amount and both
+  of its status events, so the restored copy held real data. Production was not touched. The limit
+  matters: a bad change noticed the next morning cannot be recovered, because beyond six hours
+  there is no backup at all. Real cover means the paid Neon plan or a nightly dump stored off the
+  database host. The dump script in this repository is written and fails safely, but this build
+  machine's `pg_dump` is version 14 while the database is 19, so the first scheduled dump and
+  restore still have to be set up where they will run.
 - **The static site sends no security headers beyond HSTS.** GitHub Pages does not let a project
   site set response headers. A content security policy has to be added at a proxy or CDN in front
   of the site, or on the client's own domain.
@@ -185,13 +191,18 @@ Each item says what it unblocks. The first three decide whether this can go live
   The free service sleeps when idle, which is why the first request after a pause takes about a
   second, and the free database tier keeps limited backup history.
 - **The client's own production hosting and database** for the API, with its public URL, and a
-  decision on who operates it.
+  decision on who operates it. Deploys are already automatic: the web app builds and publishes
+  from CI on every push to main, and the API redeploys from a deploy hook on any push that touches
+  `server/**`. That path has run, and the live API now serves the current server code: it returns
+  `X-Request-Id`, and a route added later answers 401 rather than 404.
 - **Domain and DNS access**, so the app and API can sit on the client's own domain, with TLS.
 - **A content security policy at the CDN or proxy** in front of the static site.
 - **An error tracker account and DSN** (Sentry or similar) if errors should be aggregated and
   alerted, rather than only logged.
-- **A nightly backup schedule on the host**, with `pg_dump` matching the database's major version,
-  storage that is not the database server, and one restore actually tried.
+- **A backup plan beyond six hours.** The free Neon plan restores to any point in the last six
+  hours, which covers a mistake found the same evening and nothing older. The client's choice is
+  the paid plan with longer history, or a nightly dump stored off the database host with
+  `pg_dump` matching the database's major version, and one restore tried from it.
 - **Database network access restricted** to the API host.
 
 ### Content and policy
