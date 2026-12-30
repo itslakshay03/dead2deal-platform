@@ -6,9 +6,7 @@ export const registerSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters long').trim(),
   phone: z.string().optional(),
   role: z.enum(['BUYER', 'SELLER'], {
-    errorMap: () => ({
-      message: 'Role must be either BUYER or SELLER. Public registration for ADMIN role is strictly forbidden.',
-    }),
+    error: 'Role must be either BUYER or SELLER. Public registration for ADMIN role is strictly forbidden.',
   }),
   companyName: z.string().optional(),
   companyGst: z.string().optional(),

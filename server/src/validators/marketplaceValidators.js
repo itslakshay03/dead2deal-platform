@@ -27,9 +27,7 @@ export const inventorySchema = z.object({
   unitPrice: z.coerce.number().positive('Unit price must be greater than 0'),
   moq: z.coerce.number().int().positive().optional().default(1),
   condition: z.enum(['NEW_UNUSED', 'OPEN_BOX', 'USED', 'REFURBISHED'], {
-    errorMap: () => ({
-      message: 'Invalid condition. Allowed values: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED.',
-    }),
+    error: 'Invalid condition. Allowed values: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED.',
   }),
   status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD']).optional().default('ACTIVE'),
   // A seller could otherwise put a phone number in the description and take the deal
@@ -50,7 +48,7 @@ export const inventorySchema = z.object({
 
 export const inventoryStatusSchema = z.object({
   status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD'], {
-    errorMap: () => ({ message: 'Status must be ACTIVE, DRAFT, AT_RISK, or SOLD.' }),
+    error: 'Status must be ACTIVE, DRAFT, AT_RISK, or SOLD.',
   }),
 });
 

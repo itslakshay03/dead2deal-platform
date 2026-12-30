@@ -65,21 +65,21 @@ const envSchema = z
   .superRefine((data, ctx) => {
     if (BURNED_SECRETS.has(data.JWT_SECRET)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['JWT_SECRET'],
         message: 'This JWT_SECRET was published in the repository and must not be used. Generate a new one.',
       });
     }
     if (BURNED_SECRETS.has(data.JWT_REFRESH_SECRET)) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['JWT_REFRESH_SECRET'],
         message: 'This JWT_REFRESH_SECRET was published in the repository and must not be used. Generate a new one.',
       });
     }
     if (data.JWT_SECRET === data.JWT_REFRESH_SECRET) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         path: ['JWT_REFRESH_SECRET'],
         message: 'JWT_REFRESH_SECRET must differ from JWT_SECRET.',
       });
@@ -95,7 +95,7 @@ const envSchema = z
       ];
       for (const [key, message] of requiredInProduction) {
         if (!data[key]) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message });
+          ctx.addIssue({ code: 'custom', path: [key], message });
         }
       }
     }

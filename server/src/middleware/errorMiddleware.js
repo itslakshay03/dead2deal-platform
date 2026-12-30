@@ -37,7 +37,7 @@ export function notFoundHandler(req, res, _next) {
 export function errorHandler(err, req, res, _next) {
   // Handle Zod schema validation errors
   if (err instanceof ZodError) {
-    const formattedErrors = err.errors.map((e) => ({
+    const formattedErrors = err.issues.map((e) => ({
       path: e.path.join('.'),
       message: e.message,
     }));
