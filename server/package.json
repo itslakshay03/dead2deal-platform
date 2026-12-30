@@ -40,5 +40,8 @@
   },
   "devDependencies": {
     "prisma": "^6.4.1"
+  },
+  "overrides": {
+    "body-parser": "^1.20.9"
   }
 }
