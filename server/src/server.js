@@ -30,6 +30,22 @@ async function startServer() {
 
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  // An exception outside a request, or a promise nobody handled, leaves the process in a state
+  // nobody can reason about. Log one parseable line and exit non-zero so the host restarts a
+  // clean process; staying up would keep serving from a broken one.
+  const fatal = (kind, detail) => {
+    process.stderr.write(`${JSON.stringify({
+      at: new Date().toISOString(),
+      level: 'error',
+      kind,
+      message: detail?.message ? String(detail.message) : String(detail),
+      stack: detail?.stack ? String(detail.stack).split('\n').slice(0, 8).join(' | ') : null,
+    })}\n`);
+    process.exit(1);
+  };
+  process.on('uncaughtException', (err) => fatal('uncaught_exception', err));
+  process.on('unhandledRejection', (reason) => fatal('unhandled_rejection', reason));
 }
 
 startServer().catch((error) => {

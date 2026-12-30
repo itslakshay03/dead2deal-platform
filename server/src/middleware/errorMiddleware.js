@@ -34,7 +34,7 @@ export function notFoundHandler(req, res, _next) {
 /**
  * Global centralized error handler
  */
-export function errorHandler(err, _req, res, _next) {
+export function errorHandler(err, req, res, _next) {
   // Handle Zod schema validation errors
   if (err instanceof ZodError) {
     const formattedErrors = err.errors.map((e) => ({
@@ -57,10 +57,14 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (isDatabaseUnavailable(err)) {
-    console.error('💥 Database unavailable:', err.message);
+    process.stderr.write(`${JSON.stringify({
+      at: new Date().toISOString(), level: 'error', kind: 'database_unavailable',
+      requestId: req?.id || null, message: err.message,
+    })}\n`);
     return res.status(503).json({
       success: false,
       message: SERVICE_UNAVAILABLE_MESSAGE,
+      requestId: req?.id || undefined,
     });
   }
 
@@ -68,7 +72,11 @@ export function errorHandler(err, _req, res, _next) {
   const message = err.message || 'Internal server error';
 
   if (statusCode >= 500) {
-    console.error('💥 Unhandled error:', err);
+    process.stderr.write(`${JSON.stringify({
+      at: new Date().toISOString(), level: 'error', kind: 'unhandled',
+      requestId: req?.id || null, method: req?.method, path: (req?.originalUrl || '').split('?')[0],
+      status: statusCode, message, stack: err?.stack ? String(err.stack).split('\n').slice(0, 6).join(' | ') : null,
+    })}\n`);
   } else {
     // Expected refusals (bad request, forbidden, conflict, rate limit) are not crashes.
     console.warn(`⚠️  ${statusCode}: ${message}`);
@@ -77,6 +85,7 @@ export function errorHandler(err, _req, res, _next) {
   res.status(statusCode).json({
     success: false,
     message,
+    ...(statusCode >= 500 && req?.id ? { requestId: req.id } : {}),
     ...(statusCode >= 500 && process.env.NODE_ENV === 'development' ? { stack: err.stack } : {}),
   });
 }

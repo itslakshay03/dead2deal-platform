@@ -32,6 +32,12 @@ rather than remembered. Each item says which phase needs it and what it blocks.
 ## Demo data
 - **Real product photos** for the demo catalogue. The 57 demo lots currently show no image at all, because a stock photo that is not the actual goods makes the page look less trustworthy than an empty slot. Any photos he sends, or a yes to a stock library he is happy with, can be dropped straight in.
 
+## Phase 8 - operations
+- **An error tracker account and its DSN** (Sentry, Rollbar or similar). The API logs one JSON line per failing request with a request id that the response also carries, so errors are traceable today, but nothing aggregates or alerts. Wiring a tracker needs the client's own account and a dependency in this build.
+- **Where the logs go** - the host's log collector, or a decision to use the tracker's own logging. Right now stderr is the only destination.
+- **A nightly backup schedule on the host**, with `pg_dump` matching the database's major version, storage that is not the database server, and one restore actually tried. The backup script is written and refuses to produce a bad file, but a schedule belongs to whatever runs it.
+- **TLS and the certificate** for the API domain, and restricting database access to the API host.
+
 ## Launch
 - **Domain and hosting** for the app and the API, and who owns the DNS.
 - **Legal page content** - terms, privacy, refund policy, seller agreement - in the client's own words.

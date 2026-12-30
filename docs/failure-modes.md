@@ -92,3 +92,8 @@ redo work; **S3** rough edge, recoverable without help.
 | 80 | Wishlist card | A listing with no photo rendered a broken image icon and alt text instead of the placeholder | S2 | Falls back to the same NO PHOTO block the marketplace uses | done |
 | 81 | Condition badge | The API's stored enum (NEW_UNUSED) was printed raw as "NEW,UNUSED" on the wishlist, next to "New / Unused" elsewhere | S2 | ConditionBadge maps the enum to the buyer-facing label, so one value has one rendering | done |
 | 82 | Seller storefront | The "Verification not completed" badge used the verified green, so the colour contradicted the words | S2 | Amber badge for an unverified seller | done |
+| 83 | Backups | `pg_dump` rejects the Prisma-only `?schema=public` parameter, so the first backup attempt failed outright | S2 | The script keeps only libpq parameters and fails loudly instead of writing a partial file | done |
+| 84 | Backups | A failed dump left a zero-byte file that looked like a backup | S2 | The partial file is deleted on any non-zero exit, and an empty dump is treated as a failure | done |
+| 85 | Backups | This sandbox's `pg_dump` is 14 while the database is 19, so no successful dump could be produced here | S2 | Recorded as unverified: the first real backup and restore must run on the host | open - needs host |
+| 86 | Error monitoring | An exception outside a request, or an unhandled promise, left the API running in an unknown state | S2 | Logs one JSON line and exits non-zero so the host restarts a clean process | done |
+| 87 | Error monitoring | A 500 gave the user nothing to quote and the logs nothing to search on | S2 | Every response has an `X-Request-Id`, 4xx/5xx log one JSON line, and a 500 body carries the same id | done |
