@@ -1,0 +1,23 @@
+name: deploy api
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/render-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy of the API
+        run: |
+          code=$(curl -sS -o /tmp/hook.txt -w '%{http_code}' -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}")
+          cat /tmp/hook.txt
+          echo "hook HTTP $code"
+          test "$code" = "200"
