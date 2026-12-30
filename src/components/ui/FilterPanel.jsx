@@ -42,7 +42,7 @@ function FilterSection({ title, children, defaultOpen = true }) {
   );
 }
 
-export default function FilterPanel({ filters, onChange, onApply, onClear, resultCount }) {
+export default function FilterPanel({ categoryCounts = null, filters, onChange, onApply, onClear, resultCount }) {
   // Local state mirrors filters until Apply is clicked
   const [local, setLocal] = useState({ ...filters });
   const [showMoreCats, setShowMoreCats] = useState(false);
@@ -146,7 +146,9 @@ export default function FilterPanel({ filters, onChange, onApply, onClear, resul
               />
               <span className={styles.checkLabel}>
                 {cat.name}
-                <span className={styles.checkCount}>({cat.listingCount.toLocaleString('en-IN')})</span>
+                {categoryCounts && categoryCounts[cat.name] !== undefined && (
+                  <span className={styles.checkCount}>({categoryCounts[cat.name].toLocaleString('en-IN')})</span>
+                )}
               </span>
             </label>
           ))}

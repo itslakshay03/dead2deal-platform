@@ -7,7 +7,8 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import FilterPanel from '../../components/ui/FilterPanel';
 import ProductCard from '../../components/ui/ProductCard';
 import SortDropdown from '../../components/ui/SortDropdown';
-import { filterProducts, sortProducts, products as allStaticProducts } from '../../data/products';
+import { sortProducts } from '../../data/products';
+import { applyFilters, fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './MarketplacePage.module.css';
 
 /* ── Default filter state ──────────────────────────────────── */
@@ -72,6 +73,27 @@ export default function MarketplacePage() {
   });
   const [appliedFilters, setAppliedFilters] = useState(filters);
   const [sortBy, setSortBy] = useState('relevance');
+  const [products, setProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [productsError, setProductsError] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingProducts(true);
+    fetchMarketplaceProducts()
+      .then((list) => {
+        if (cancelled) return;
+        setProducts(list);
+        setProductsError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setProducts([]);
+        setProductsError(err?.message || 'Could not load listings.');
+      })
+      .finally(() => { if (!cancelled) setLoadingProducts(false); });
+    return () => { cancelled = true; };
+  }, []);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'featured' | 'recent' | 'recommended'
 
@@ -92,8 +114,8 @@ export default function MarketplacePage() {
 
   // ── Base filtered products ──
   const baseFiltered = useMemo(
-    () => filterProducts(appliedFilters),
-    [appliedFilters]
+    () => applyFilters(products, appliedFilters),
+    [products, appliedFilters]
   );
 
   // ── Apply active tab shelf logic ──
@@ -112,10 +134,19 @@ export default function MarketplacePage() {
     return sortProducts(result, sortBy);
   }, [baseFiltered, activeTab, sortBy]);
 
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    for (const product of products) {
+      if (!product.category) continue;
+      counts[product.category] = (counts[product.category] || 0) + 1;
+    }
+    return counts;
+  }, [products]);
+
   // Preview count (without applying)
   const previewCount = useMemo(
-    () => filterProducts(filters).length,
-    [filters]
+    () => applyFilters(products, filters).length,
+    [products, filters]
   );
 
   // Counts for tabs
@@ -236,6 +267,7 @@ export default function MarketplacePage() {
             onApply={handleFilterApply}
             onClear={handleClearAll}
             resultCount={previewCount}
+            categoryCounts={categoryCounts}
           />
         </div>
 
@@ -284,7 +316,7 @@ export default function MarketplacePage() {
           <div className={styles.toolbar}>
             <div className={styles.toolbarLeft}>
               <span className={styles.resultCount}>
-                Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> verified industrial listing{displayProducts.length !== 1 ? 's' : ''}
+                Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> listing{displayProducts.length !== 1 ? 's' : ''}
               </span>
               {/* Active filter pills */}
               {activePills.length > 0 && (
@@ -325,7 +357,17 @@ export default function MarketplacePage() {
           </div>
 
           {/* ── Product Listings Grid ── */}
-          {displayProducts.length > 0 ? (
+          {loadingProducts ? (
+            <p style={{ padding: '32px 0', color: '#6b7280' }}>Loading listings...</p>
+          ) : productsError ? (
+            <div style={{ padding: '28px 24px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, color: '#92400e', maxWidth: 640 }}>
+              <p style={{ margin: 0, fontWeight: 700 }}>Listings cannot load right now</p>
+              <p style={{ margin: '6px 0 0', fontSize: 14, lineHeight: 1.5 }}>
+                The marketplace reads live listings from the platform, and the platform is not answering.
+                Nothing is shown here rather than a sample catalogue, so nothing you see is invented.
+              </p>
+            </div>
+          ) : displayProducts.length > 0 ? (
             <div className={styles.productGrid} aria-label="Product listings">
               {displayProducts.map((product, index) => (
                 <div
@@ -378,6 +420,7 @@ export default function MarketplacePage() {
             onApply={(f) => { handleFilterApply(f); setFilterDrawerOpen(false); }}
             onClear={handleClearAll}
             resultCount={previewCount}
+            categoryCounts={categoryCounts}
           />
         </div>
       </div>

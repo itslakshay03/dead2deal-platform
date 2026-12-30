@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, AlertCircle, Package } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +15,19 @@ function validate(email, password) {
 }
 
 export default function LoginPage() {
+  // Set by the API client when a refresh fails, so an expired session is explained.
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('dead2deal_session_expired')) {
+        setSessionEnded(true);
+        localStorage.removeItem('dead2deal_session_expired');
+      }
+    } catch {
+      // No storage: nothing to explain.
+    }
+  }, []);
+
   const { login, isAuthenticated, role } = useAuth();
   const navigate  = useNavigate();
   const location  = useLocation();
@@ -67,6 +80,14 @@ export default function LoginPage() {
       altLinkTo="/signup"
     >
       <div className={f.authCard}>
+
+        {/* Why the user is here: a session that ended is not the same as never having signed in. */}
+        {sessionEnded && (
+          <div className={f.kycNotice} role="status">
+            <span>⏱️</span>
+            <span>Your session ended. Please sign in again.</span>
+          </div>
+        )}
 
         {/* API error */}
         {apiError && (

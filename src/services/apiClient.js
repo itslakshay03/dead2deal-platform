@@ -119,8 +119,14 @@ class ApiClient {
             return this.request(endpoint, { ...options, headers }, false);
           }
         } catch {
-          // Refresh failed - session has expired
+          // Refresh failed - session has expired. Leave a note so the sign-in page can say why
+          // the user was dropped there instead of appearing for no reason.
           this.clearTokens();
+          try {
+            localStorage.setItem('dead2deal_session_expired', '1');
+          } catch {
+            // Storage is unavailable; the redirect still happens, only the note is lost.
+          }
           const sessionError = new Error('Your session has expired. Please sign in again.');
           sessionError.status = 401;
           sessionError.sessionExpired = true;

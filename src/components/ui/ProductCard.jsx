@@ -15,7 +15,11 @@ export default function ProductCard({ product }) {
   const { isBuyer } = useAuth();
   const navigate = useNavigate();
   const [justAdded, setJustAdded] = useState(false);
-  const seller = sellers.find(s => s.id === product.sellerId);
+  // Real listings carry their own seller; the static catalogue only supplies one when it is missing.
+  const staticSeller = sellers.find(s => s.id === product.sellerId);
+  const seller = product.seller
+    ? { companyName: product.seller.name, verified: Boolean(product.seller.isVerified), city: product.seller.city }
+    : staticSeller;
   const isWishlisted = isInWishlist(product.id);
   const inCart = isInCart(product.id);
 
@@ -47,15 +51,21 @@ export default function ProductCard({ product }) {
 
       {/* ── Image Area ─────────────────────────────────── */}
       <div className={styles.imageWrap}>
+        {product.images?.[0] ? (
         <img
           src={product.images[0]}
           alt={product.title}
           className={styles.image}
           loading="lazy"
           onError={e => {
-            e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=400&q=60';
+            // A listing with no usable photo shows no photo; a stock image would be a claim
+            // about goods nobody has seen.
+            e.target.style.display = 'none';
           }}
         />
+        ) : (
+          <div className={styles.imagePlaceholder}>No photo</div>
+        )}
 
         {/* Badges overlay */}
         <div className={styles.imageBadges}>
