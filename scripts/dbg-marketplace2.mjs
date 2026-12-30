@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'], protocolTimeout: 120000 });
+const p = await b.newPage();
+await p.setViewport({ width: 1440, height: 1000 });
+const errs = [];
+p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+p.on('requestfailed', (r) => errs.push('REQFAIL ' + r.url().slice(0, 120) + ' ' + r.failure()?.errorText));
+p.on('response', (r) => { if (r.url().includes('/api/products')) errs.push(`RESP ${r.status()} ${r.url().slice(0, 140)}`); });
+await p.goto('http://127.0.0.1:4218/marketplace', { waitUntil: 'domcontentloaded', timeout: 120000 });
+await new Promise((r) => setTimeout(r, 12000));
+console.log('text:', (await p.evaluate(() => document.body.innerText.match(/Showing[^\n]*|Listings cannot[^\n]*/) || ['none']))[0]);
+console.log('log:', errs.slice(0, 8).join(' || '));
+await b.close();

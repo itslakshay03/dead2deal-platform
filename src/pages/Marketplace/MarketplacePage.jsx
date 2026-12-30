@@ -307,7 +307,9 @@ export default function MarketplacePage() {
           <div className={styles.toolbar}>
             <div className={styles.toolbarLeft}>
               <span className={styles.resultCount}>
-                Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> of {total.toLocaleString('en-IN')} listing{total !== 1 ? 's' : ''}
+                {loadingProducts && total === 0
+                  ? 'Loading listings…'
+                  : <>Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> of {total.toLocaleString('en-IN')} listing{total !== 1 ? 's' : ''}</>}
               </span>
               {/* Active filter pills */}
               {activePills.length > 0 && (

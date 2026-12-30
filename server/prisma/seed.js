@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { DEMO_SELLERS, seedDemoCatalogue } from './demo-catalogue.js';
 
 const prisma = new PrismaClient();
 
@@ -14,6 +15,7 @@ const prisma = new PrismaClient();
  * It now refuses to run in production, and admin accounts are created by
  * `node prisma/create-admin.js` with a password you choose.
  */
+
 async function main() {
   const isProduction = process.env.NODE_ENV === 'production';
 
@@ -336,13 +338,17 @@ async function main() {
     },
   });
 
+  const demoLots = await seedDemoCatalogue(prisma, sellerPassword);
+  const activeLots = await prisma.inventoryItem.count({ where: { status: 'ACTIVE' } });
+
   console.log('✅ Database seeded successfully (Idempotent):');
   console.log(`   - Seller: ${sellerUser1.email}`);
   console.log(`   - Buyer:  ${buyerUser1.email}`);
   if (!isProduction) {
     console.log(`   - Demo passwords: seller=${sellerPasswordPlain} buyer=${buyerPasswordPlain}`);
   }
-  console.log(`   - Inventory Items: ${item1.title}, ${item2.title}`);
+  console.log(`   - Demo catalogue: ${demoLots} lots written across ${DEMO_SELLERS.length} sellers`);
+  console.log(`   - Active listings now: ${activeLots}`);
   console.log('   - No admin account is created. Use: node prisma/create-admin.js');
 }
 
