@@ -692,6 +692,9 @@ export default function AddInventoryPage() {
   };
 
   const handleSubmit = async () => {
+    // One listing per click: a second press while the first is still in flight would create a
+    // duplicate listing on the server.
+    if (phase === 'processing') return;
     setSubmitError('');
     setPhase('processing');
 
@@ -851,8 +854,15 @@ export default function AddInventoryPage() {
                     Continue <ArrowRight size={14} />
                   </button>
                 ) : (
-                  <button className={styles.btnSubmit} onClick={handleSubmit} id="form-submit-btn">
-                    {isEditing ? 'Update & Publish Listing' : 'Submit Listing'}
+                  <button
+                    className={styles.btnSubmit}
+                    onClick={handleSubmit}
+                    id="form-submit-btn"
+                    disabled={phase === 'processing'}
+                  >
+                    {phase === 'processing'
+                      ? 'Publishing...'
+                      : (isEditing ? 'Update & Publish Listing' : 'Submit Listing')}
                   </button>
                 )}
               </div>
