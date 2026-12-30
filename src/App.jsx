@@ -6,6 +6,7 @@ import { CommerceProvider } from './context/CommerceContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ScrollToTop from './components/layout/ScrollToTop';
 import BackendStatusBanner from './components/system/BackendStatusBanner';
+import EmailVerificationBanner from './components/system/EmailVerificationBanner';
 import LandingPage from './pages/LandingPage/LandingPage';
 
 // Auth pages (eager — small and needed immediately)
@@ -99,6 +100,8 @@ export default function App() {
       <BackendStatusBanner />
       {/* AuthProvider wraps all routes so every component can useAuth() */}
       <AuthProvider>
+        {/* Sits inside AuthProvider: it only shows for a signed-in account whose address is unconfirmed. */}
+        <EmailVerificationBanner />
         <NotificationsProvider>
           <CommerceProvider>
             <React.Suspense fallback={<Spinner />}>

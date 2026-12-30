@@ -13,7 +13,7 @@ const STEPS = [
   {
     step: 1,
     title: 'Browse & Discover Inventory',
-    summary: 'Search thousands of verified B2B surplus listings across 10+ core industrial categories with real-time stock levels.',
+    summary: 'Search live B2B surplus listings across the platform's industrial categories, with stock levels taken from each seller's own listing.',
     buyerDetail: 'Filter by category, city, seller verification status, MOQ, and seller-declared condition without confusing grading codes.',
     sellerDetail: 'List your idle stock in under 3 minutes with photo evidence, invoices, and minimum order quantities.',
     icon: Search,
@@ -44,7 +44,7 @@ const STEPS = [
     step: 4,
     title: 'Seller Responds with Formal Offer',
     summary: 'The listing owner reviews your requirements and counters or accepts with a structured, transparent B2B proposal.',
-    buyerDetail: 'Receive transparent pricing with breakdown for unit rate, applicable GST (18%), and logistics estimates.',
+    buyerDetail: 'Receive transparent pricing with the unit rate, the GST rate that applies to the order, and the logistics terms, all itemised on the order summary.',
     sellerDetail: 'Generate standardized commercial offers with customized validity windows and terms in one click.',
     icon: MessageSquareCheck,
     color: '#7c3aed',
@@ -84,7 +84,7 @@ const STEPS = [
     step: 8,
     title: 'Recover Capital & Eradicate Waste',
     summary: 'Turn frozen working capital into active cash flow while buyers procure genuine inventory at sensible market rates.',
-    buyerDetail: 'Save 30% to 60% compared to new OEM procurement costs on critical maintenance and production inputs.',
+    buyerDetail: 'Buy surplus instead of new where the condition suits: what you save is the gap between the seller's price and the new quote you hold.',
     sellerDetail: 'Clear warehouse rack space, eliminate carrying costs, and optimize balance sheet liquidity.',
     icon: TrendingUp,
     color: '#10b981',
@@ -184,7 +184,7 @@ export default function HowItWorksPage() {
               <h4>For Industrial Buyers</h4>
               <ul>
                 <li>✓ Certified seller-declared condition with photo & invoice evidence</li>
-                <li>✓ 30–60% savings on capital machinery, parts, and industrial raw materials</li>
+                <li>✓ Surplus pricing on capital machinery, parts and industrial raw materials, with the condition declared on every listing</li>
                 <li>✓ Secured escrow payments — zero risk of non-delivery</li>
                 <li>✓ Direct negotiation with factory owners and authorized distributors</li>
               </ul>

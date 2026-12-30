@@ -23,7 +23,7 @@ const RESOURCES = [
       'Preparing photographic and serial number evidence packages',
       'Minimizing balance sheet write-offs through staged discounting',
     ],
-    fullContent: `Industrial facilities in India routinely hold 8% to 15% of their total working capital in dormant spares and surplus raw materials. This guide provides an actionable framework to inventory your warehouses, benchmark recovery percentages, and convert idle assets into liquid funds within 30 to 60 days.`,
+    fullContent: `Industrial facilities in India routinely hold working capital in dormant spares and surplus raw materials. This guide sets out a framework to inventory your warehouses, value what is sitting idle, and list it for sale on Dead2Deal.`,
   },
   {
     id: 'res_02',
@@ -53,7 +53,7 @@ const RESOURCES = [
       'Arranging third-party pre-dispatch inspections at seller yards',
       'Leveraging escrow protection to guarantee receipt before fund release',
     ],
-    fullContent: `Smart plant managers frequently use surplus channels to bypass 12 to 24-week OEM lead times while reducing capital expenditure by 35% to 55%. This handbook provides checklists to ensure equipment integrity.`,
+    fullContent: `Smart plant managers use surplus channels to avoid long OEM lead times and to spend less than new. This handbook provides checklists to check equipment integrity before you buy.`,
   },
   {
     id: 'res_04',
@@ -98,7 +98,7 @@ const RESOURCES = [
       'Speedy dispatch turnaround: Why 48-hour fulfillment boosts seller score',
       'Resolving delivery discrepancy claims amicably and swiftly',
     ],
-    fullContent: `Maintaining a top-tier seller profile unlocks priority matching with enterprise buyers and shortens average time-to-sale from 28 days to under 9 days.`,
+    fullContent: `A complete seller profile helps buyers trust what they see: verified details, clear condition declarations and current stock. That is what makes a listing easier to act on.`,
   },
 ];
 

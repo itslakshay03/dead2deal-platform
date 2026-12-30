@@ -13,52 +13,52 @@ const FAQS = [
   {
     category: 'Buying',
     question: 'How do I know the condition of surplus machinery before buying?',
-    answer: 'Every listing on Dead2Deal uses explicit seller-declared conditions: New / Unused, Open Box, Used, or Refurbished. We do not use confusing letter grading. Sellers provide high-definition photos, operational videos, original OEM invoices, and maintenance logs. Furthermore, buyers can request third-party pre-dispatch inspection at the seller’s warehouse.',
+    answer: 'Every listing carries a condition the seller declares: New / Unused, Open Box, Used or Refurbished. It is the seller\u2019s declaration, not a grade we issue, so the listing shows it as seller-declared. Ask the seller anything you need through the offer thread before you commit, and agree an inspection in writing. Where a listing has no photo, the seller has not uploaded one yet.',
   },
   {
     category: 'Buying',
     question: 'What is the minimum order quantity (MOQ)?',
-    answer: 'MOQs are established by the seller for each listing to reflect wholesale bulk efficiency. However, you can use our RFQ feature to propose split lot purchases or staggered delivery batches directly to the seller.',
+    answer: 'Each seller sets the MOQ on each listing. If you need less, or want the lot split across deliveries, send a request for quotation with the quantity and terms you want and the seller can accept or counter it.',
   },
   {
     category: 'Selling',
     question: 'How much does it cost to list surplus stock on Dead2Deal?',
-    answer: 'Standard inventory listing is completely free. Dead2Deal charges a modest platform success fee (typically 2% to 4%) only when a deal successfully closes and payment is safely released to your corporate account.',
+    answer: 'Listing inventory costs nothing. When a deal closes, Dead2Deal applies its platform fee. The rate is Dead2Deal\u2019s own commercial term, so it is configured on the platform rather than printed here, and it is shown on the order summary before payment is taken.',
   },
   {
     category: 'Selling',
     question: 'How quickly can I expect to liquidate idle inventory?',
-    answer: 'Our average time-to-deal for well-priced industrial assets with full invoice and photographic evidence is 14 to 28 days. Listings in high-demand categories such as electrical switchgear, CNC machinery, and packaging polymers frequently receive inquiries within 48 hours.',
+    answer: 'We do not publish an average time to deal, because it depends on the category, the price and how complete your listing is. What the platform does is put your listing in front of buyers browsing that category, and notify you the moment an offer arrives.',
   },
   {
     category: 'Pricing & RFQs',
     question: 'How does the RFQ and negotiation process work?',
-    answer: 'When you submit a Request for Quotation (RFQ), the seller receives immediate notification and has up to 72 hours to respond with a formal offer. Counterparties can exchange counter-offers, adjust volume tiers, and clarify freight terms before mutual acceptance.',
+    answer: 'You send a request for quotation from the listing with the quantity, target price and terms you want. The seller is notified and answers with an offer or a counter-offer. Every round is recorded on the offer, and an order is only created when an offer is accepted.',
   },
   {
     category: 'Pricing & RFQs',
     question: 'Are prices inclusive of GST and freight?',
-    answer: 'Listed prices indicate the Ex-Works base unit rate before GST. During the formal RFQ / Offer stage, applicable GST (typically 18%) and freight charges are clearly calculated line-by-line before contract finalization.',
+    answer: 'The listed price is the seller\u2019s unit rate for the goods. GST and freight are settled in the offer and appear on the order summary, which is the figure you approve before paying. Nothing is added to that total afterwards.',
   },
   {
     category: 'Logistics & Inspection',
     question: 'Who handles shipping and transportation of heavy industrial goods?',
-    answer: 'Parties can either agree on Ex-Works (buyer arranges vehicle) or FOR Destination (seller arranges freight). Dead2Deal is integrated with leading domestic logistics carriers (V-Trans, TCI Freight, Gati) to provide discounted bulk freight quotes and live GPS tracking.',
+    answer: 'You and the seller agree who arranges transport, and the order records the carrier and tracking number against it. Dead2Deal does not run its own fleet, and we do not publish carrier partnerships we have not signed.',
   },
   {
     category: 'Logistics & Inspection',
     question: 'What happens if goods received do not match the declared condition?',
-    answer: 'All payments remain secured in Dead2Deal banking escrow during the 48-hour inspection window post-delivery. If goods deviate materially from seller-declared condition, our dispute resolution team halts payout, coordinates return logistics, and refunds your escrow deposit.',
+    answer: 'Raise a dispute from the order. You describe what arrived and what you expected, with photos or documents. The platform team reviews both sides, records a resolution on the order, and the payout follows that resolution: it is released, held or refunded according to what was decided. The order shows the dispute and its outcome.',
   },
   {
     category: 'Verification & Escrow',
-    question: 'How does the escrow payment protection work?',
-    answer: 'Buyers transfer deal funds to a dedicated RBI-compliant tripartite escrow account. The seller is notified to dispatch goods knowing payment is 100% secured. Funds are only transferred to the seller after the buyer confirms arrival and signs the delivery acceptance challan.',
+    question: 'How does payment protection work?',
+    answer: 'Buyers pay through the platform\u2019s payment gateway, and the order tracks the money\u2019s state from pending to secured to payout. The seller sees that payment is secured before dispatching, and the payout is released when the order completes. Every state change is on the order timeline.',
   },
   {
     category: 'Verification & Escrow',
     question: 'Are all sellers and buyers verified?',
-    answer: 'Yes. Dead2Deal verifies GSTIN registrations, MCA company master data, and corporate bank accounts before counterparties can execute transactions on the platform. Look for the "Verified Business" badge next to company names.',
+    answer: 'Not automatically. A business submits its GSTIN and details, and the badge shows where that stands: format-checked and awaiting review is not the same as verified. Read the badge on the storefront before you trade, and treat an unverified account as one whose documents have not been reviewed yet.',
   },
 ];
 

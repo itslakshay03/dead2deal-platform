@@ -1,0 +1,104 @@
+import React, { useEffect, useState } from 'react';
+import { MailWarning } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { apiClient } from '../../services/apiClient';
+
+/**
+ * Asks a signed-in account to confirm its email address.
+ *
+ * It reads the state from the server rather than assuming: the banner appears only when the
+ * API says this account is unconfirmed. When no mail service is configured it says so plainly
+ * instead of offering a button that could not send anything. Dismissing hides it for this
+ * browser session; it comes back on the next visit until the address is confirmed.
+ */
+const DISMISS_KEY = 'd2d.emailBanner.dismissed';
+
+export default function EmailVerificationBanner() {
+  const { isAuthenticated, user } = useAuth();
+  const [state, setState] = useState(null); // { verified, mailConfigured }
+  const [sending, setSending] = useState(false);
+  const [note, setNote] = useState('');
+  const [dismissed, setDismissed] = useState(() => {
+    try { return sessionStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated) { setState(null); return undefined; }
+    let cancelled = false;
+    apiClient
+      .get('/auth/email-verification')
+      .then((res) => { if (!cancelled) setState({ verified: Boolean(res?.verified), mailConfigured: Boolean(res?.mailConfigured) }); })
+      .catch(() => { if (!cancelled) setState(null); });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, user?.id]);
+
+  // Only worth a banner when the person can act on it. With no mail service the link cannot be
+  // sent at all, so the notice would nag every account on every page and change nothing; that
+  // state belongs in the client-inputs list, not in the product's face.
+  if (!isAuthenticated || !state || state.verified || !state.mailConfigured || dismissed) return null;
+
+  const resend = async () => {
+    setSending(true);
+    setNote('');
+    try {
+      const res = await apiClient.post('/auth/resend-verification', {});
+      setNote(res?.delivery?.sent ? 'A new link is on its way.' : (res?.delivery?.note || 'The link was prepared, but no mail could be sent.'));
+    } catch (err) {
+      setNote(err?.message || 'That did not go through. Try again in a moment.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const dismiss = () => {
+    setDismissed(true);
+    try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch { /* private mode: the banner simply stays */ }
+  };
+
+  return (
+    <div
+      role="status"
+      style={{
+        position: 'fixed',
+        bottom: 0,
+        left: 0,
+        right: 0,
+        zIndex: 210,
+        display: 'flex',
+        gap: 12,
+        alignItems: 'flex-start',
+        background: '#eff6ff',
+        borderTop: '1px solid #bfdbfe',
+        padding: '12px 20px',
+        fontFamily: 'Inter, system-ui, sans-serif',
+        boxShadow: '0 -6px 18px rgba(15, 23, 42, 0.08)',
+      }}
+    >
+      <MailWarning size={18} style={{ color: '#1d4ed8', flexShrink: 0, marginTop: 2 }} />
+      <div style={{ flex: 1 }}>
+        <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#1e3a8a' }}>Confirm your email address</p>
+        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: 1.5, color: '#1e3a8a' }}>
+          We have not confirmed {user?.email || 'your address'} yet. Confirming it lets buyers and sellers know the address reaches you.
+        </p>
+        {note && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#1e40af' }}>{note}</p>}
+      </div>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={resend}
+          disabled={sending}
+          style={{ border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8', fontWeight: 600, fontSize: 13, padding: '6px 12px', borderRadius: 8, cursor: sending ? 'progress' : 'pointer' }}
+        >
+          {sending ? 'Sending…' : 'Send the link again'}
+        </button>
+        <button
+          type="button"
+          onClick={dismiss}
+          style={{ border: 'none', background: 'transparent', color: '#1e40af', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}
+        >
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
