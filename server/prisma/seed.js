@@ -223,7 +223,7 @@ async function main() {
   // 3. Seed Inventory Items (Standard Conditions: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED)
   const item1 = await prisma.inventoryItem.upsert({
     where: { id: 'seed-inv-item-1' },
-    update: {},
+    update: { images: [] },
     create: {
       id: 'seed-inv-item-1',
       sellerId: sellerUser1.id,
@@ -247,7 +247,7 @@ async function main() {
       locationState: 'Maharashtra',
       brand: 'KSB',
       model: 'Etanorm-15kW',
-      images: ['https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800&q=80'],
+      images: [],
       intelligence: {
         demand: 'High',
         deadStockRisk: 'Low',
@@ -259,7 +259,7 @@ async function main() {
 
   const item2 = await prisma.inventoryItem.upsert({
     where: { id: 'seed-inv-item-2' },
-    update: {},
+    update: { images: [] },
     create: {
       id: 'seed-inv-item-2',
       sellerId: sellerUser1.id,
@@ -283,7 +283,7 @@ async function main() {
       locationState: 'Gujarat',
       brand: 'L&T Valves',
       model: 'SS316-4IN',
-      images: ['https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?w=800&q=80'],
+      images: [],
       intelligence: {
         demand: 'Medium',
         deadStockRisk: 'Medium',

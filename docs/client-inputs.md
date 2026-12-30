@@ -30,7 +30,7 @@ rather than remembered. Each item says which phase needs it and what it blocks.
 - **API hosting and its public address** - the deployed site has no API behind it yet, so every data screen is empty until the API is hosted and `VITE_API_BASE_URL` is set to its address at build time.
 
 ## Demo data
-- **Real product photos** for the demo catalogue, or a yes to keep generic stock photos. The seed ships 57 demo lots with stock photos matched to the category; they are placeholders, and the client's own photos would make the demo look like his business.
+- **Real product photos** for the demo catalogue. The 57 demo lots currently show no image at all, because a stock photo that is not the actual goods makes the page look less trustworthy than an empty slot. Any photos he sends, or a yes to a stock library he is happy with, can be dropped straight in.
 
 ## Launch
 - **Domain and hosting** for the app and the API, and who owns the DNS.

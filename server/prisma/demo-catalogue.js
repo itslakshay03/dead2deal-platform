@@ -122,25 +122,9 @@ export async function seedDemoCatalogue(prisma, sellerPassword) {
     sellerUsers[seller.key] = { user, company };
   }
 
-  // Photos are generic stock and are matched to the category, not to the exact item: a demo
-  // should not show a car where a pump belongs. Each URL was opened and looked at before use.
-  const PHOTO_WORKSHOP = 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800&q=80';
-  const PHOTO_WORKSTATION = 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800&q=80';
-  const PHOTO_DRAWINGS = 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80';
-
-  const PHOTO_BY_CATEGORY = {
-    'Industrial Machinery': PHOTO_WORKSHOP,
-    'Metals & Raw Materials': PHOTO_WORKSHOP,
-    'Construction & Infrastructure': PHOTO_WORKSHOP,
-    'Automotive Components': PHOTO_WORKSHOP,
-    'IT Equipment': PHOTO_WORKSTATION,
-    'Electrical & Electronics': PHOTO_WORKSTATION,
-    'Electrical Components': PHOTO_WORKSTATION,
-    'Furniture & Office Equipment': PHOTO_DRAWINGS,
-    'Chemicals & Polymers': PHOTO_DRAWINGS,
-    'Packaging Materials': PHOTO_DRAWINGS,
-  };
-
+  // No stock photos. A demo card that shows welding sparks next to "citric acid, 25 kg bags"
+  // costs more trust than an empty photo slot, so every lot starts with no image and the
+  // marketplace's "No photo" placeholder shows instead. Real product photos are a client input.
   let created = 0;
   for (let i = 0; i < DEMO_LOTS.length; i += 1) {
     const [title, category, condition, quantity, unitPrice, originalPrice, unit, moq, city, state, brand, sellerKey, hasPhoto] = DEMO_LOTS[i];
@@ -166,7 +150,7 @@ export async function seedDemoCatalogue(prisma, sellerPassword) {
       locationCity: city,
       locationState: state,
       brand,
-      images: hasPhoto && PHOTO_BY_CATEGORY[category] ? [PHOTO_BY_CATEGORY[category]] : [],
+      images: [],
       intelligence: { demand: 'Medium', deadStockRisk: 'Medium', recoveryOpportunity: 'Medium' },
     };
     await prisma.inventoryItem.upsert({ where: { id }, update: data, create: { id, ...data } });
