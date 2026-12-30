@@ -263,8 +263,11 @@ export default function SellerSettingsPage() {
               <div className={styles.infoBanner}>
                 <ShieldCheck size={20} className={styles.infoIcon} />
                 <div>
-                  <strong>Penny-drop verification confirmed</strong>
-                  <p>Bank account is validated and linked to GSTIN 09AAACK1234F1Z5.</p>
+                  <strong>Not verified yet</strong>
+                  <p>
+                    Payout details are not verified. A penny-drop check against the seller's bank account
+                    runs once an admin has the account details; until then this account cannot receive payouts.
+                  </p>
                 </div>
               </div>
 

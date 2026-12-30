@@ -56,3 +56,5 @@ redo work; **S3** rough edge, recoverable without help.
 | 44 | Seller settings | Fake bank details pre-filled in the payout form | S1 | Removed: the fields start empty so an unentered account never looks entered | done |
 | 45 | Admin verification queue | Queue read from a localStorage mock | S2 | Rewired to real companies; decisions write an audit-log entry | done |
 | 46 | Shell | Buyers saw seller-only navigation | S2 | Buyer navigation: Dashboard, Offers/RFQs, Orders, Notifications, Profile, Settings | done |
+| 47 | Seller settings | "Penny-drop verification confirmed" banner with a made-up GSTIN, shown to every seller | S1 | Removed: the banner now says the account is not verified and what that means for payouts | done |
+| 48 | Shell | Buyers still saw the Add Inventory button | S2 | Hidden for buyers; sellers keep it | done |

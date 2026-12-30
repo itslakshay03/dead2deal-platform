@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus, House, Menu } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import NotificationBell from '../../components/notifications/NotificationBell';
+import { useAuth } from '../../context/AuthContext';
 import styles from './DashboardHeader.module.css';
 
 function getGreeting() {
@@ -13,6 +14,7 @@ function getGreeting() {
 
 export default function DashboardHeader({ seller, onMenuToggle }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const greeting = getGreeting();
 
   return (
@@ -44,15 +46,17 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
           Home
         </button>
 
-        {/* Add Inventory */}
-        <button
-          className={styles.addBtn}
-          id="add-inventory-btn"
-          onClick={() => navigate('/inventory/new')}
-        >
-          <Plus size={16} />
-          Add Inventory
-        </button>
+        {/* Add Inventory - sellers only; a buyer has no inventory to add */}
+        {String(user?.role || '').toLowerCase() !== 'buyer' && (
+          <button
+            className={styles.addBtn}
+            id="add-inventory-btn"
+            onClick={() => navigate('/inventory/new')}
+          >
+            <Plus size={16} />
+            Add Inventory
+          </button>
+        )}
 
         {/* Seller avatar */}
         <button
