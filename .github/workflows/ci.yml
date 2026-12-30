@@ -92,3 +92,28 @@ jobs:
       - name: api log on failure
         if: failure()
         run: cat /tmp/api.log || true
+
+  audit:
+    # Reports dependency advisories on every push. The full table goes to the run log and the
+    # job summary; only high and critical fail the job, so a low-severity advisory in a
+    # transitive dependency is visible without stopping every deploy. Nothing here changes a
+    # version: a fix is a decision, and the decision is a person's.
+    name: dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: audit the web app
+        run: |
+          set -o pipefail
+          npm audit --json > /tmp/audit-web.json || true
+          node scripts/audit-summary.mjs /tmp/audit-web.json web | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: audit the API
+        working-directory: server
+        run: |
+          set -o pipefail
+          npm audit --json > /tmp/audit-api.json || true
+          node ../scripts/audit-summary.mjs /tmp/audit-api.json api | tee -a "$GITHUB_STEP_SUMMARY"
