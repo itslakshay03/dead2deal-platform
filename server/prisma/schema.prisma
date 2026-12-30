@@ -458,3 +458,19 @@ model Asset {
   @@index([assetType])
   @@index([accessLevel])
 }
+
+/// Records the response to a create or money request that carried an Idempotency-Key header,
+/// so a retry (double tap, flaky network, client retry) gets the original answer back instead of
+/// creating a second order or charging twice.
+model IdempotencyKey {
+  id         String   @id @default(cuid())
+  userId     String
+  scope      String
+  key        String
+  statusCode Int
+  response   Json
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, scope, key])
+  @@index([createdAt])
+}

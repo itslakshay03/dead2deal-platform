@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { idempotency } from '../middleware/idempotency.js';
 import {
   createRFQ,
   getRFQs,
@@ -11,7 +12,7 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.post('/', requireRole('BUYER', 'ADMIN'), createRFQ);
+router.post('/', idempotency('POST /rfqs'), requireRole('BUYER', 'ADMIN'), createRFQ);
 router.get('/', getRFQs);
 router.get('/:id', getRFQById);
 router.patch('/:id/status', updateRFQStatus);

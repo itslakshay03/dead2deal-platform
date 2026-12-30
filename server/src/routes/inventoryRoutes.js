@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { idempotency } from '../middleware/idempotency.js';
 import {
   getSellerInventory,
   getInventoryItemById,
@@ -19,7 +20,7 @@ router.use(requireRole('SELLER', 'ADMIN'));
 router.get('/', getSellerInventory);
 router.get('/:id/intelligence', getInventoryIntelligence);
 router.get('/:id', getInventoryItemById);
-router.post('/', createInventoryItem);
+router.post('/', idempotency('POST /inventory'), createInventoryItem);
 router.put('/:id', updateInventoryItem);
 router.patch('/:id/status', updateInventoryStatus);
 router.delete('/:id', deleteInventoryItem);

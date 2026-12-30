@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { paymentController } from '../controllers/paymentController.js';
 import { moneyWriteLimiter } from '../middleware/rateLimiters.js';
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js';
+import { idempotency } from '../middleware/idempotency.js';
 
 const router = Router();
 
@@ -14,7 +15,7 @@ router.use(requireAuth);
 router.get('/config', paymentController.config);
 router.get('/', paymentController.list);
 router.get('/payouts', paymentController.payoutLedger);
-router.post('/intent', moneyWriteLimiter, paymentController.createIntent);
+router.post('/intent', moneyWriteLimiter, idempotency('POST /payments/intent'), paymentController.createIntent);
 router.post('/reconcile', requireRole('ADMIN'), paymentController.reconcile);
 router.get('/:id', paymentController.getOne);
 router.post('/:id/release', moneyWriteLimiter, requireRole('BUYER', 'ADMIN'), paymentController.release);

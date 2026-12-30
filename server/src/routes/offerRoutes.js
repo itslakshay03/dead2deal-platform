@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { idempotency } from '../middleware/idempotency.js';
 import {
   getOffers,
   getOfferById,
@@ -15,7 +16,7 @@ router.use(requireAuth);
 
 router.get('/', getOffers);
 router.get('/:id', getOfferById);
-router.post('/', createOffer);
+router.post('/', idempotency('POST /offers'), createOffer);
 router.post('/:id/counter', counterOffer);
 router.post('/:id/accept', acceptOffer);
 router.post('/:id/reject', rejectOffer);
