@@ -10,6 +10,8 @@
 .nameRow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .nameRow h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -.03em; }
 .nameRow span { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: #ecfdf5; color: #047857; font-size: .75rem; font-weight: 700; }
+/* An unverified seller must not wear the verified green. */
+.nameRow span.pendingBadge { background: #fef3c7; color: #92400e; }
 .businessType { margin: 6px 0 10px; color: #475569; font-size: .9rem; }
 .meta { display: flex; flex-wrap: wrap; gap: 14px; color: #64748b; font-size: .76rem; }
 .meta span { display: inline-flex; align-items: center; gap: 5px; }

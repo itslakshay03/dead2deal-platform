@@ -10,6 +10,14 @@ import styles from './ConditionBadge.module.css';
  * No A/B/C/D grading. Ever.
  */
 
+// The API sends the stored enum (NEW_UNUSED and friends); the badge speaks the buyer-facing label.
+const CONDITION_LABELS = {
+  NEW_UNUSED: 'New / Unused',
+  OPEN_BOX: 'Open Box',
+  USED: 'Used',
+  REFURBISHED: 'Refurbished',
+};
+
 const conditionConfig = {
   'New / Unused': {
     className: 'condNew',
@@ -35,7 +43,8 @@ export default function ConditionBadge({
   size = 'md',        // 'sm' | 'md' | 'lg'
   className = '',
 }) {
-  const config = conditionConfig[condition] || conditionConfig['Used'];
+  const label = CONDITION_LABELS[condition] || condition;
+  const config = conditionConfig[label] || conditionConfig['Used'];
 
   return (
     <span
@@ -43,7 +52,7 @@ export default function ConditionBadge({
       title="Seller-Declared Condition — condition declared by the seller"
     >
       {config.dot && <span className={styles.dot} aria-hidden="true" />}
-      <span className={styles.label}>{condition}</span>
+      <span className={styles.label}>{label}</span>
       {showLabel && (
         <span className={styles.declaredLabel}>Seller-Declared</span>
       )}

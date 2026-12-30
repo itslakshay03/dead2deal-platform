@@ -5,7 +5,7 @@ CREATE TABLE "OrderStatusEvent" (
     "status" "OrderStatus" NOT NULL,
     "note" TEXT,
     "actorRole" TEXT,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT (now() AT TIME ZONE 'utc'),
     CONSTRAINT "OrderStatusEvent_pkey" PRIMARY KEY ("id")
 );
 

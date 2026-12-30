@@ -7,9 +7,12 @@ import { db } from '../config/db.js';
  * migration, and the timeline must not depend on which client is installed.
  */
 async function insertStatusEvent(client, { orderId, status, actorRole = null, note = null }) {
+  // createdAt is written explicitly as UTC wall-clock, the same convention Prisma uses for every
+  // other timestamp column. The column default (now()) would store the database session's local
+  // time, and the page would then show every event 5h30m in the future in IST.
   await client.$executeRaw`
-    INSERT INTO "OrderStatusEvent" ("id", "orderId", "status", "note", "actorRole")
-    VALUES (${randomUUID()}, ${orderId}, ${status}::"OrderStatus", ${note}, ${actorRole})
+    INSERT INTO "OrderStatusEvent" ("id", "orderId", "status", "note", "actorRole", "createdAt")
+    VALUES (${randomUUID()}, ${orderId}, ${status}::"OrderStatus", ${note}, ${actorRole}, (now() AT TIME ZONE 'utc'))
   `;
 }
 
