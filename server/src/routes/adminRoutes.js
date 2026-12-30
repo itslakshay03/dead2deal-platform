@@ -11,6 +11,10 @@ router.use(requireRole('ADMIN'));
 // ── Dashboard ────────────────────────────────────────────────────────
 router.get('/dashboard', adminController.getDashboard);
 
+// ── Analytics and settings ───────────────────────────────────────────
+router.get('/analytics', adminController.getAnalytics);
+router.get('/settings', adminController.getSettings);
+
 // ── GSTIN verification queue ─────────────────────────────────────────
 router.get('/verifications', adminController.getVerificationQueue);
 router.post('/verifications/:id/review', adminController.reviewVerification);

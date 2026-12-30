@@ -1,6 +1,7 @@
-import React from 'react';
-import { AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
+import { getPlatformSettings } from '../../services/adminService';
 
 /**
  * Platform settings are not stored anywhere yet.
@@ -19,28 +20,74 @@ const NEEDED = [
   { item: 'Transactional email credentials', why: 'Verification and order emails cannot send without them.' },
 ];
 
+const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
+const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 0', borderTop: '1px solid #f1f5f9', fontSize: 13.5 };
+
+function ValueRow({ label, value, missing }) {
+  const shown = value === null || value === undefined || value === '' ? 'Not set' : value;
+  return (
+    <div style={rowStyle}>
+      <span style={{ color: '#334155' }}>{label}</span>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: missing ? '#b45309' : '#0f172a' }}>
+        {missing ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} style={{ color: '#059669' }} />}
+        {shown}
+      </span>
+    </div>
+  );
+}
+
 export default function AdminSettingsPage() {
+  const [state, setState] = useState({ loading: true, data: null, error: '' });
+
+  useEffect(() => {
+    getPlatformSettings()
+      .then((data) => setState({ loading: false, data, error: '' }))
+      .catch((err) => setState({ loading: false, data: null, error: err?.message || 'Could not load settings.' }));
+  }, []);
+
+  const { data, loading, error } = state;
+
   return (
     <AdminLayout>
       <div style={{ padding: '24px 28px', maxWidth: 900 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Platform settings</h1>
-        <div style={{
-          marginTop: 18, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14,
-          padding: '22px 24px', display: 'flex', gap: 14, alignItems: 'flex-start',
-        }}>
-          <AlertTriangle size={20} style={{ color: '#b45309', flexShrink: 0, marginTop: 2 }} />
-          <div>
-            <p style={{ margin: 0, fontWeight: 700, color: '#92400e', fontSize: 15 }}>
-              Settings are not stored on the server yet
-            </p>
-            <p style={{ margin: '6px 0 0', color: '#92400e', fontSize: 14, lineHeight: 1.5 }}>
-              The switches this page used to show saved to the browser and changed nothing on the
-              platform. What the platform actually needs are commercial terms only the client can
-              supply; until they arrive, the parts that depend on them refuse to run rather than
-              invent a number.
-            </p>
-          </div>
-        </div>
+        {loading && <div style={{ ...card, marginTop: 18 }}>Loading settings…</div>}
+        {error && <div style={{ ...card, marginTop: 18, color: '#b91c1c' }}>{error}</div>}
+
+        {data && (
+          <>
+            <div style={{ ...card, marginTop: 18 }}>
+              <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 8px' }}>Payments</h2>
+              <ValueRow label="Provider" value={data.payments?.provider} />
+              <ValueRow label="Mode" value={data.payments?.mode === 'test' ? 'Test mode' : 'Live mode'} />
+              <ValueRow label="Currency" value={data.payments?.currency} />
+              <ValueRow
+                label="Gateway keys"
+                value={data.payments?.gatewayConfigured ? 'Configured' : `Missing: ${(data.payments?.missingGateway || []).join(', ')}`}
+                missing={!data.payments?.gatewayConfigured}
+              />
+              <p style={{ margin: '12px 0 0', fontSize: 13.5, color: data.payments?.mode === 'test' ? '#92400e' : '#047857', background: data.payments?.mode === 'test' ? '#fffbeb' : '#ecfdf5', borderRadius: 10, padding: '10px 12px' }}>
+                {data.payments?.note}
+              </p>
+            </div>
+
+            <div style={{ ...card, marginTop: 14 }}>
+              <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 8px' }}>Commercial terms</h2>
+              <ValueRow label="Commission percentage" value={data.policy?.commissionPercent ? `${data.policy.commissionPercent}%` : null} missing={!data.policy?.commissionPercent} />
+              <ValueRow label="Payout hold (days)" value={data.policy?.payoutHoldDays} missing={!data.policy?.payoutHoldDays} />
+              <ValueRow label="Platform GSTIN" value={data.policy?.gstin} missing={!data.policy?.gstin} />
+              <ValueRow label="Platform legal name" value={data.policy?.legalName} missing={!data.policy?.legalName} />
+              <ValueRow label="GST rate on the platform fee" value={`${data.policy?.gstRatePercent}%`} />
+              {(data.policy?.missingPolicy || []).length > 0 && (
+                <p style={{ margin: '12px 0 0', fontSize: 13.5, color: '#92400e', background: '#fffbeb', borderRadius: 10, padding: '10px 12px' }}>
+                  These are configuration values only the client can supply. The payout engine refuses to compute a payout while they are missing, rather than pick a number nobody agreed to.
+                </p>
+              )}
+            </div>
+
+            <p style={{ marginTop: 14, fontSize: 12.5, color: '#94a3b8' }}>Environment: {data.environment}</p>
+          </>
+        )}
 
         <h2 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', margin: '26px 0 10px' }}>
           Waiting on the client

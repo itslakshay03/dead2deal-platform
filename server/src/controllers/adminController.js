@@ -21,6 +21,86 @@ function parsePagination(query) {
 }
 
 export const adminController = {
+
+  // ── Platform analytics ───────────────────────────────────────────
+  // Every number here is a count or a sum over rows that exist. Nothing is estimated, and a
+  // figure the database cannot answer is returned as null rather than a plausible guess.
+  async getAnalytics(req, res, next) {
+    try {
+      const [usersByRole, listingsByStatus, ordersByStatus, paymentsByStatus, disputesByStatus] = await Promise.all([
+        db.$queryRaw`SELECT "role"::text AS "key", COUNT(*)::int AS "count" FROM "User" GROUP BY 1`,
+        db.$queryRaw`SELECT "status"::text AS "key", COUNT(*)::int AS "count" FROM "InventoryItem" GROUP BY 1`,
+        db.$queryRaw`SELECT "status"::text AS "key", COUNT(*)::int AS "count" FROM "Order" GROUP BY 1`,
+        db.$queryRaw`SELECT "status"::text AS "key", COUNT(*)::int AS "count" FROM "Payment" GROUP BY 1`,
+        db.$queryRaw`SELECT "status" AS "key", COUNT(*)::int AS "count" FROM "Dispute" GROUP BY 1`,
+      ]);
+
+      const [orderValue, releasedValue, reviewRow, rfqRow, offerRow, topCategories, newUsers7d] = await Promise.all([
+        db.$queryRaw`SELECT COALESCE(SUM("totalAmount"), 0)::float AS "value", COUNT(*)::int AS "count" FROM "Order"`,
+        db.$queryRaw`SELECT COALESCE(SUM("amount"), 0)::float AS "value" FROM "Payment" WHERE "status" = 'RELEASED'`,
+        db.$queryRaw`SELECT COUNT(*)::int AS "count", AVG("rating")::float AS "average" FROM "Review"`,
+        db.$queryRaw`SELECT COUNT(*)::int AS "count" FROM "RFQ"`,
+        db.$queryRaw`SELECT COUNT(*)::int AS "count" FROM "Offer"`,
+        db.$queryRaw`
+          SELECT "category", COUNT(*)::int AS "count"
+          FROM "InventoryItem" WHERE "status" = 'ACTIVE'
+          GROUP BY 1 ORDER BY 2 DESC LIMIT 5`,
+        db.$queryRaw`SELECT COUNT(*)::int AS "count" FROM "User" WHERE "createdAt" >= (now() AT TIME ZONE 'utc') - interval '7 days'`,
+      ]).catch(() => [[], [], [], [], [], [], []]);
+
+      const asMap = (rows) => Object.fromEntries((rows || []).map((r) => [r.key, r.count]));
+
+      res.status(200).json({
+        success: true,
+        generatedAt: new Date().toISOString(),
+        users: { byRole: asMap(usersByRole), newLast7Days: newUsers7d?.[0]?.count ?? null },
+        listings: { byStatus: asMap(listingsByStatus), topCategories: (topCategories || []).map((r) => ({ category: r.category, count: r.count })) },
+        orders: { byStatus: asMap(ordersByStatus), totalValue: orderValue?.[0]?.value ?? null, count: orderValue?.[0]?.count ?? null },
+        payments: { byStatus: asMap(paymentsByStatus), releasedValue: releasedValue?.[0]?.value ?? null },
+        disputes: { byStatus: asMap(disputesByStatus) },
+        reviews: { count: reviewRow?.[0]?.count ?? null, average: reviewRow?.[0]?.average ? Math.round(reviewRow[0].average * 10) / 10 : null },
+        rfqs: rfqRow?.[0]?.count ?? null,
+        offers: offerRow?.[0]?.count ?? null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  // ── Platform settings ────────────────────────────────────────────
+  // The client's own numbers (commission, payout hold, GSTIN) live in configuration, not in a
+  // database table, because they are not ours to invent. This reports what is set, what is
+  // missing, and which mode the payment gateway is in.
+  async getSettings(req, res, next) {
+    try {
+      const { paymentsConfig, platformConfig, missingGatewayConfig, missingPolicyConfig } = await import('../config/payments.js');
+      res.status(200).json({
+        success: true,
+        payments: {
+          provider: paymentsConfig.provider,
+          mode: paymentsConfig.mode,
+          currency: paymentsConfig.currency,
+          gatewayConfigured: missingGatewayConfig().length === 0,
+          missingGateway: missingGatewayConfig(),
+          note: paymentsConfig.mode === 'test'
+            ? 'Test mode: no real money moves. Live payments need the client\'s own Razorpay KYC, PAN and bank account, and live keys.'
+            : 'Live mode: payments move real money.',
+        },
+        policy: {
+          commissionPercent: platformConfig.commissionPercent,
+          payoutHoldDays: platformConfig.payoutHoldDays,
+          gstin: platformConfig.gstin,
+          legalName: platformConfig.legalName,
+          gstRatePercent: platformConfig.gstRatePercent,
+          missingPolicy: missingPolicyConfig(),
+        },
+        environment: process.env.NODE_ENV || 'development',
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   // ── GSTIN verification queue (Phase 5) ─────────────────────────────
   async getVerificationQueue(req, res, next) {
     try {

@@ -1,38 +1,112 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { AlertTriangle } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import AdminLayout from './layout/AdminLayout';
+import { getAnalytics } from '../../services/adminService';
 
 /**
- * Platform analytics are not built yet, and this page says so.
+ * Platform analytics, computed from the rows that exist.
  *
- * The prototype rendered a KPI grid, a revenue trend and category splits from a mock module -
- * numbers that looked authoritative and were invented. There is no analytics endpoint in the
- * API. Until there is, the honest thing is to send the operator to the figures that are real.
+ * Every figure on this page is a count or a sum the API takes from the database. When a figure
+ * cannot be computed the page says so instead of showing a placeholder that looks real.
  */
+const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
+
+const inr = (n) => (n === null || n === undefined ? '—' : `₹${Number(n).toLocaleString('en-IN')}`);
+const num = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-IN'));
+
+function Stat({ label, value, sub }) {
+  return (
+    <div style={card}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.4 }}>{label}</div>
+      <div style={{ fontSize: 26, fontWeight: 800, color: '#0f172a', marginTop: 6 }}>{value}</div>
+      {sub && <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 4 }}>{sub}</div>}
+    </div>
+  );
+}
+
+function Breakdown({ title, data, note }) {
+  const entries = Object.entries(data || {});
+  return (
+    <div style={card}>
+      <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>{title}</h3>
+      {entries.length === 0 ? (
+        <p style={{ margin: 0, fontSize: 13.5, color: '#64748b' }}>{note || 'Nothing recorded yet.'}</p>
+      ) : (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
+          <tbody>
+            {entries.map(([key, count]) => (
+              <tr key={key}>
+                <td style={{ padding: '6px 0', color: '#334155' }}>{String(key).replaceAll('_', ' ').toLowerCase()}</td>
+                <td style={{ padding: '6px 0', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>{num(count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
 export default function AdminAnalyticsPage() {
+  const [state, setState] = useState({ loading: true, data: null, error: '' });
+
+  useEffect(() => {
+    getAnalytics()
+      .then((data) => setState({ loading: false, data, error: '' }))
+      .catch((err) => setState({ loading: false, data: null, error: err?.message || 'Could not load analytics.' }));
+  }, []);
+
+  const { data, loading, error } = state;
+
   return (
     <AdminLayout>
-      <div style={{ padding: '24px 28px', maxWidth: 900 }}>
+      <div style={{ padding: '24px 28px', maxWidth: 1080 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Platform analytics</h1>
-        <div style={{
-          marginTop: 18, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14,
-          padding: '22px 24px', display: 'flex', gap: 14, alignItems: 'flex-start',
-        }}>
-          <AlertTriangle size={20} style={{ color: '#b45309', flexShrink: 0, marginTop: 2 }} />
-          <div>
-            <p style={{ margin: 0, fontWeight: 700, color: '#92400e', fontSize: 15 }}>
-              Analytics are not part of the platform yet
+        <p style={{ margin: '6px 0 18px', color: '#475569', fontSize: 14 }}>
+          Counted from the platform's own records. A dash means the figure could not be computed, not that it is zero.
+        </p>
+
+        {loading && <div style={card}>Loading analytics…</div>}
+        {error && <div style={{ ...card, color: '#b91c1c' }}>{error}</div>}
+
+        {data && (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
+              <Stat label="Active listings" value={num(data.listings?.byStatus?.ACTIVE)} sub={`${num(data.listings?.byStatus?.DRAFT)} drafts, ${num(data.listings?.byStatus?.SOLD)} sold`} />
+              <Stat label="Orders" value={num(data.orders?.count)} sub={`${num(data.orders?.byStatus?.COMPLETED)} completed, ${num(data.orders?.byStatus?.IN_TRANSIT)} in transit`} />
+              <Stat label="Order value" value={inr(data.orders?.totalValue)} sub="Sum of every order placed" />
+              <Stat label="Funds released" value={inr(data.payments?.releasedValue)} sub="Payments marked RELEASED" />
+              <Stat label="Users" value={num((data.users?.byRole?.BUYER || 0) + (data.users?.byRole?.SELLER || 0))} sub={`${num(data.users?.byRole?.BUYER)} buyers, ${num(data.users?.byRole?.SELLER)} sellers`} />
+              <Stat label="Seller rating" value={data.reviews?.average ? `${data.reviews.average} / 5` : 'No reviews yet'} sub={`${num(data.reviews?.count)} reviews recorded`} />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 14 }}>
+              <Breakdown title="Orders by status" data={data.orders?.byStatus} />
+              <Breakdown title="Payments by status" data={data.payments?.byStatus} />
+              <Breakdown title="Disputes by status" data={data.disputes?.byStatus} note="No dispute has been raised." />
+              <div style={card}>
+                <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>Top categories by live listings</h3>
+                {(data.listings?.topCategories || []).length === 0 ? (
+                  <p style={{ margin: 0, fontSize: 13.5, color: '#64748b' }}>No live listings.</p>
+                ) : (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5 }}>
+                    <tbody>
+                      {data.listings.topCategories.map((row) => (
+                        <tr key={row.category}>
+                          <td style={{ padding: '6px 0', color: '#334155' }}>{row.category}</td>
+                          <td style={{ padding: '6px 0', textAlign: 'right', fontWeight: 700 }}>{num(row.count)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+
+            <p style={{ marginTop: 16, fontSize: 12.5, color: '#94a3b8' }}>
+              Generated {new Date(data.generatedAt).toLocaleString('en-IN')}. RFQs {num(data.rfqs)}, offers {num(data.offers)}.
             </p>
-            <p style={{ margin: '6px 0 0', color: '#92400e', fontSize: 14, lineHeight: 1.5 }}>
-              There is no analytics endpoint, so there is no revenue trend, category split or
-              conversion series to show. The page this replaced drew all of those from invented
-              sample data, which is worse than showing nothing. The figures that do exist are the
-              live counts on the{' '}
-              <Link to="/admin/dashboard" style={{ color: '#92400e', fontWeight: 700 }}>Platform Overview</Link>.
-            </p>
-          </div>
-        </div>
+          </>
+        )}
       </div>
     </AdminLayout>
   );

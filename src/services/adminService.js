@@ -104,3 +104,12 @@ export const adminService = {
 };
 
 export default adminService;
+
+// ── Analytics and settings ──
+export async function getAnalytics() {
+  return await apiClient.get('/admin/analytics');
+}
+
+export async function getPlatformSettings() {
+  return await apiClient.get('/admin/settings');
+}
