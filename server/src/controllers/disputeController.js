@@ -1,0 +1,136 @@
+import { orderRepository } from '../repositories/orderRepository.js';
+import { disputeRepository } from '../repositories/disputeRepository.js';
+import { db } from '../config/db.js';
+
+const OUTCOMES = ['REFUND_BUYER', 'RELEASE_TO_SELLER', 'NO_ACTION'];
+
+/**
+ * A dispute moves: raised by one party, reviewed by an admin, closed with a recorded resolution.
+ * The resolution is what the money path reads, so the two can never disagree.
+ */
+export async function raiseDispute(req, res, next) {
+  try {
+    const { orderId, reason, description } = req.body || {};
+    if (!orderId) return res.status(400).json({ success: false, message: 'orderId is required.' });
+    if (!reason || !String(reason).trim()) {
+      return res.status(400).json({ success: false, message: 'A reason is required.' });
+    }
+
+    const order = await orderRepository.findById(orderId, { includeRelations: false });
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+
+    const isBuyer = order.buyerId === req.user.id;
+    const isSeller = order.sellerId === req.user.id;
+    if (!isBuyer && !isSeller) {
+      return res.status(403).json({ success: false, message: 'Only the buyer and the seller on this order can raise a dispute.' });
+    }
+
+    const open = await disputeRepository.findOpenForOrder(orderId);
+    if (open.length) {
+      return res.status(409).json({ success: false, message: 'This order already has an open dispute.' });
+    }
+
+    const dispute = await disputeRepository.create({
+      orderId,
+      raisedById: req.user.id,
+      againstId: isBuyer ? order.sellerId : order.buyerId,
+      reason: String(reason).trim().slice(0, 200),
+      description: description ? String(description).trim().slice(0, 4000) : null,
+    });
+
+    // A dispute freezes the money: the order cannot move to a payout state while it is open.
+    await db.$executeRaw`
+      UPDATE "Order" SET "escrowStatus" = 'ESCROW_SECURED', "updatedAt" = (now() AT TIME ZONE 'utc')
+      WHERE "id" = ${orderId} AND "escrowStatus" IN ('ESCROW_PENDING', 'ESCROW_SECURED')
+    `;
+
+    res.status(201).json({ success: true, message: 'Dispute raised.', dispute });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listDisputes(req, res, next) {
+  try {
+    const isAdmin = req.user.role === 'ADMIN';
+    const disputes = await disputeRepository.list({
+      status: req.query.status || undefined,
+      raisedById: isAdmin ? undefined : req.user.id,
+      orderId: req.query.orderId || undefined,
+    });
+    res.status(200).json({ success: true, disputes });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getDispute(req, res, next) {
+  try {
+    const dispute = await disputeRepository.findById(req.params.id);
+    if (!dispute) return res.status(404).json({ success: false, message: 'Dispute not found.' });
+    const isParty = dispute.raisedById === req.user.id || dispute.againstId === req.user.id;
+    if (!isParty && req.user.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Forbidden.' });
+    }
+    res.status(200).json({ success: true, dispute });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function reviewDispute(req, res, next) {
+  try {
+    const dispute = await disputeRepository.markUnderReview(req.params.id);
+    if (!dispute) return res.status(404).json({ success: false, message: 'Dispute not found.' });
+    res.status(200).json({ success: true, message: 'Dispute marked under review.', dispute });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function resolveDispute(req, res, next) {
+  try {
+    const { outcome, resolution } = req.body || {};
+    if (!OUTCOMES.includes(outcome)) {
+      return res.status(400).json({ success: false, message: `outcome must be one of ${OUTCOMES.join(', ')}.` });
+    }
+    if (!resolution || !String(resolution).trim()) {
+      return res.status(400).json({ success: false, message: 'A resolution note is required: it is the record of what was decided.' });
+    }
+
+    const existing = await disputeRepository.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Dispute not found.' });
+    if (existing.status === 'RESOLVED') {
+      return res.status(409).json({ success: false, message: 'This dispute is already resolved.' });
+    }
+
+    const dispute = await disputeRepository.resolve({
+      id: req.params.id,
+      status: 'RESOLVED',
+      resolution: String(resolution).trim().slice(0, 4000),
+      outcome,
+      resolvedById: req.user.id,
+    });
+
+    // The money path follows the resolution, in the same place the resolution is written.
+    if (outcome === 'RELEASE_TO_SELLER') {
+      await db.$executeRaw`
+        UPDATE "Order" SET "escrowStatus" = 'PAYOUT_PENDING', "updatedAt" = (now() AT TIME ZONE 'utc')
+        WHERE "id" = ${existing.orderId}
+      `;
+    } else if (outcome === 'REFUND_BUYER') {
+      await db.$executeRaw`
+        UPDATE "Order" SET "escrowStatus" = 'ESCROW_PENDING', "updatedAt" = (now() AT TIME ZONE 'utc')
+        WHERE "id" = ${existing.orderId}
+      `;
+      await db.$executeRaw`
+        UPDATE "Payment" SET "status" = 'HELD', "updatedAt" = (now() AT TIME ZONE 'utc')
+        WHERE "orderId" = ${existing.orderId} AND "status" IN ('PAID', 'HELD')
+      `;
+    }
+
+    res.status(200).json({ success: true, message: 'Dispute resolved.', dispute });
+  } catch (err) {
+    next(err);
+  }
+}

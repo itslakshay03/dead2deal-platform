@@ -318,11 +318,34 @@ model Order {
   payment           Payment?
   statusEvents      OrderStatusEvent[]
   reviews           Review[]
+  disputes          Dispute[]
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@index([buyerId])
   @@index([sellerId])
+  @@index([status])
+}
+
+// A dispute is raised by one party on an order, reviewed by an admin, and closed with a recorded
+// resolution. While it is open, the money path refuses to release funds to the seller.
+model Dispute {
+  id           String    @id @default(cuid())
+  orderId      String
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  raisedById   String
+  againstId    String
+  reason       String
+  description  String?
+  status       String    @default("OPEN")
+  resolution   String?
+  outcome      String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([orderId])
   @@index([status])
 }
 

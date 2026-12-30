@@ -286,6 +286,17 @@ export async function releasePayment({ paymentId, actorId, actorRole }) {
   }
   if (payment.status === 'RELEASED') return { payment, alreadyReleased: true };
 
+  // An open dispute freezes the money. Only an admin resolution can unfreeze it, and the
+  // resolution writes the escrow state the release path then follows.
+  const openDisputes = await db.$queryRaw`
+    SELECT "id" FROM "Dispute"
+    WHERE "orderId" = ${payment.orderId} AND "status" IN ('OPEN', 'UNDER_REVIEW')
+    LIMIT 1
+  `.catch(() => []);
+  if (openDisputes.length && !isAdmin) {
+    throw new PaymentStateError('This order has an open dispute, so funds cannot be released until an admin resolves it.');
+  }
+
   const payout = computePayout({
     grossAmount: payment.amount,
     commissionPercent: platformConfig.commissionPercent,

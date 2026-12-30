@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { getOrderById } from '../../services/orderService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
+import { listDisputes, raiseDispute } from '../../services/disputeService';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -48,6 +49,8 @@ export default function OrderDetailPage() {
     return () => { cancelled = true; };
   }, [id]);
 
+  const [disputes, setDisputes] = useState([]);
+  const [disputeForm, setDisputeForm] = useState({ open: false, reason: '', description: '', sending: false, message: '' });
   const [reviewState, setReviewState] = useState({ loading: true, canReview: false, myReview: null });
   const [form, setForm] = useState({ rating: 0, comment: '', sending: false, message: '' });
 
@@ -57,6 +60,27 @@ export default function OrderDetailPage() {
       .then((res) => setReviewState({ loading: false, canReview: Boolean(res?.canReview), myReview: res?.myReview || null }))
       .catch(() => setReviewState({ loading: false, canReview: false, myReview: null }));
   }, [id]);
+
+  useEffect(() => {
+    if (!id) return;
+    listDisputes({ orderId: id }).then(setDisputes).catch(() => setDisputes([]));
+  }, [id]);
+
+  const submitDispute = async () => {
+    if (!disputeForm.reason.trim()) {
+      setDisputeForm((f) => ({ ...f, message: 'Say what went wrong first.' }));
+      return;
+    }
+    setDisputeForm((f) => ({ ...f, sending: true, message: '' }));
+    try {
+      await raiseDispute({ orderId: id, reason: disputeForm.reason, description: disputeForm.description });
+      const fresh = await listDisputes({ orderId: id });
+      setDisputes(fresh);
+      setDisputeForm({ open: false, reason: '', description: '', sending: false, message: '' });
+    } catch (err) {
+      setDisputeForm((f) => ({ ...f, sending: false, message: err?.message || 'Could not raise the dispute.' }));
+    }
+  };
 
   const sendReview = async () => {
     if (!form.rating) { setForm((f) => ({ ...f, message: 'Pick a rating from 1 to 5 first.' })); return; }
@@ -162,6 +186,66 @@ export default function OrderDetailPage() {
               );
             })}
           </ol>
+        )}
+      </div>
+
+      <div style={{ ...card, marginTop: 16 }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>Disputes</h3>
+        {disputes.length === 0 ? (
+          <p style={{ margin: '0 0 10px', fontSize: 14, color: '#64748b' }}>
+            No dispute has been raised on this order.
+          </p>
+        ) : (
+          <ul style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, display: 'grid', gap: 10 }}>
+            {disputes.map((d) => (
+              <li key={d.id} style={{ borderTop: '1px solid #f1f5f9', paddingTop: 10, fontSize: 13.5, color: '#334155' }}>
+                <strong>{d.reason}</strong> · {d.status === 'RESOLVED' ? 'Resolved' : d.status === 'UNDER_REVIEW' ? 'Under review by an admin' : 'Open'}
+                {d.status !== 'RESOLVED' && (
+                  <span style={{ color: '#92400e' }}> · funds are held until an admin resolves it</span>
+                )}
+                {d.resolution && <div style={{ color: '#475569', marginTop: 4 }}>Resolution: {d.resolution}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {disputes.some((d) => d.status !== 'RESOLVED') ? null : disputeForm.open ? (
+          <div>
+            <input
+              value={disputeForm.reason}
+              onChange={(e) => setDisputeForm((f) => ({ ...f, reason: e.target.value }))}
+              placeholder="What went wrong (one line)"
+              style={{ width: '100%', padding: 9, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 14, marginBottom: 8 }}
+            />
+            <textarea
+              value={disputeForm.description}
+              onChange={(e) => setDisputeForm((f) => ({ ...f, description: e.target.value }))}
+              placeholder="The details an admin needs to judge it (optional)"
+              rows={3}
+              style={{ width: '100%', padding: 9, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 14, fontFamily: 'inherit' }}
+            />
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 10 }}>
+              <button
+                type="button"
+                onClick={submitDispute}
+                disabled={disputeForm.sending}
+                style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#b91c1c', color: '#fff', fontWeight: 700, cursor: disputeForm.sending ? 'wait' : 'pointer' }}
+              >
+                {disputeForm.sending ? 'Raising…' : 'Raise dispute'}
+              </button>
+              <button type="button" onClick={() => setDisputeForm({ open: false, reason: '', description: '', sending: false, message: '' })} style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', fontSize: 13.5 }}>
+                Cancel
+              </button>
+              {disputeForm.message && <span style={{ fontSize: 13, color: '#b91c1c' }}>{disputeForm.message}</span>}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setDisputeForm((f) => ({ ...f, open: true }))}
+            style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontWeight: 700, cursor: 'pointer', fontSize: 13.5 }}
+          >
+            Raise a dispute
+          </button>
         )}
       </div>
 

@@ -9,6 +9,7 @@ import rfqRoutes from './rfqRoutes.js';
 import offerRoutes from './offerRoutes.js';
 import orderRoutes from './orderRoutes.js';
 import reviewRoutes from './reviewRoutes.js';
+import disputeRoutes from './disputeRoutes.js';
 import notificationRoutes from './notificationRoutes.js';
 import adminRoutes from './adminRoutes.js';
 import commerceRoutes from './commerceRoutes.js';
@@ -38,6 +39,7 @@ router.use('/rfqs', rfqRoutes);
 router.use('/offers', offerRoutes);
 router.use('/orders', orderRoutes);
 router.use('/reviews', reviewRoutes);
+router.use('/disputes', disputeRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/commerce', commerceRoutes);
 
