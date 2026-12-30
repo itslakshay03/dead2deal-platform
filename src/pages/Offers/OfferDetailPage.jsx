@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, CheckCircle, XCircle, RefreshCw, ShieldCheck,
@@ -7,12 +7,15 @@ import {
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import { useAuth } from '../../context/AuthContext';
-import { useNotifications } from '../../context/NotificationsContext';
 import {
-  getOfferById, respondToOffer, sellerSendOffer, OFFER_STATUS, MOCK_BUYERS,
+  OFFER_STATUS,
   formatTimeShort, formatDateShort, getDaysRemaining,
 } from '../../data/offers';
-import { NOTIF_TYPE } from '../../data/notifications';
+import {
+  getOfferById, acceptOffer, rejectOffer, counterOffer, sendOffer,
+} from '../../services/offerService';
+import { getRFQById } from '../../services/rfqService';
+import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
 import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './OfferDetail.module.css';
 
@@ -83,7 +86,7 @@ function AcceptedState({ offer, onGoBack }) {
         )}
         <div className={styles.dealRow}>
           <span className={styles.dealLabel}>Buyer</span>
-          <span className={styles.dealValue}>{MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany || '—'}</span>
+          <span className={styles.dealValue}>{offer.buyerCompany || '—'}</span>
         </div>
         <div className={styles.dealRow}>
           <span className={styles.dealLabel}>Seller</span>
@@ -163,81 +166,119 @@ export default function OfferDetailPage() {
   const { triggerWorkflowNotif } = useNotifications();
   const isSeller = user?.role === 'seller';
 
-  const [offer, setOffer] = useState(() => getOfferById(id));
+  const [offer, setOffer] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [busy, setBusy] = useState(false);
+
   const [showCounter,    setShowCounter]    = useState(false);
   const [confirmAction,  setConfirmAction]  = useState(null); // 'accept' | 'reject'
-  const [counterForm,    setCounterForm]    = useState({ price: '', quantity: offer?.quantity || '', message: '' });
+  const [counterForm,    setCounterForm]    = useState({ price: '', quantity: '', message: '' });
   const [counterErrors,  setCounterErrors]  = useState({});
 
   // Seller Send Offer panel (shown when seller views a Pending RFQ)
   const [showSendOffer,  setShowSendOffer]  = useState(false);
   const [sendOfferForm,  setSendOfferForm]  = useState({
-    offerPrice: '', quantity: offer?.quantity || '', deliveryTimeline: '', validFor: '7', message: ''
+    offerPrice: '', quantity: '', deliveryTimeline: '', validFor: '7', message: '',
   });
   const [sendOfferErrors, setSendOfferErrors] = useState({});
   const [offerSent, setOfferSent] = useState(false);
 
-  const refresh = useCallback(() => {
-    setOffer(getOfferById(id));
+  // Everything on this screen comes from the API. An id can be an offer or a bare RFQ
+  // that has no offer on it yet, so a 404 from one is answered by asking for the other.
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      let row = null;
+      try {
+        row = normalizeOffer(await getOfferById(id));
+      } catch (err) {
+        if (err?.status === 404) row = normalizeRFQ(await getRFQById(id));
+        else throw err;
+      }
+      setOffer(row);
+      setCounterForm((prev) => ({ ...prev, quantity: prev.quantity || row?.quantity || '' }));
+      setSendOfferForm((prev) => ({ ...prev, quantity: prev.quantity || row?.quantity || '' }));
+    } catch (err) {
+      setOffer(null);
+      setLoadError(err?.message || 'This request could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  if (!offer) {
+  useEffect(() => { load(); }, [load]);
+
+  const runAction = async (fn, { onSuccess } = {}) => {
+    if (busy) return;
+    setBusy(true);
+    setActionError('');
+    try {
+      await fn();
+      await load();
+      if (onSuccess) onSuccess();
+    } catch (err) {
+      // The server's reason is what the user sees - it knows about stock, status and rights.
+      setActionError(err?.message || 'That did not go through.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading && !offer) {
     return (
-      <div style={{ padding: '4rem', textAlign: 'center' }}>
-        <h2>Request not found</h2>
-        <Link to="/offers" style={{ color: '#059669' }}>← Back to Offers</Link>
+      <div style={{ padding: '4rem', textAlign: 'center', color: '#6b7280' }}>
+        Loading this request…
       </div>
     );
   }
 
-  const buyer  = MOCK_BUYERS[offer.buyerId];
+  if (!offer) {
+    return (
+      <div style={{ padding: '4rem', textAlign: 'center' }}>
+        <h2>{loadError || 'Request not found'}</h2>
+        <p style={{ color: '#6b7280', fontSize: 14 }}>
+          {loadError
+            ? 'It may have been withdrawn, or it belongs to another account.'
+            : 'This request does not exist any more.'}
+        </p>
+        <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 8 }}>
+          {loadError && (
+            <button
+              type="button"
+              onClick={load}
+              style={{ border: '1px solid #059669', background: '#059669', color: '#fff', borderRadius: 8, padding: '8px 14px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Try again
+            </button>
+          )}
+          <Link to="/offers" style={{ color: '#059669', alignSelf: 'center' }}>← Back to Offers</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const buyer = offer.buyer;
   const daysLeft = getDaysRemaining(offer.expiresAt);
   const effectivePrice = offer.offerPrice ?? offer.targetPrice;
   const totalValue = effectivePrice && offer.quantity ? effectivePrice * offer.quantity : null;
-  const canAct = [OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING].includes(offer.status);
-  const actorRole = isSeller ? 'seller' : 'buyer';
+  const canAct = [OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING, OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW].includes(offer.status);
+  const isRFQ = offer.type === 'RFQ';
 
   /* ── Actions ── */
   const handleAccept = () => {
-    const updated = respondToOffer(id, {
-      action: 'accept',
-      price: effectivePrice,
-      quantity: offer.quantity,
-      message: 'Deal accepted.',
-      actorRole,
-    });
-    setOffer(updated);
-    setConfirmAction(null);
-    // Notify the other party
-    const targetRole = isSeller ? 'buyer' : 'seller';
-    triggerWorkflowNotif(targetRole, NOTIF_TYPE.OFFER_ACCEPTED, {
-      offerId: id,
-      productTitle: offer.productTitle,
-      quantity: offer.quantity,
-      buyerCompany: MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany || 'Buyer',
-      sellerName: offer.sellerName,
-    });
+    if (isRFQ) return; // An RFQ is answered with an offer, not an accept.
+    runAction(() => acceptOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
   };
 
   const handleReject = () => {
-    const updated = respondToOffer(id, {
-      action: 'reject',
-      price: effectivePrice,
-      quantity: offer.quantity,
-      message: 'Request declined.',
-      actorRole,
-    });
-    setOffer(updated);
-    setConfirmAction(null);
-    // Notify the other party
-    const targetRole = isSeller ? 'buyer' : 'seller';
-    triggerWorkflowNotif(targetRole, NOTIF_TYPE.OFFER_REJECTED, {
-      offerId: id,
-      productTitle: offer.productTitle,
-      quantity: offer.quantity,
-      buyerCompany: MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany || 'Buyer',
-      sellerName: offer.sellerName,
-    });
+    if (isRFQ) {
+      runAction(() => rejectOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
+      return;
+    }
+    runAction(() => rejectOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
   };
 
   const validateCounter = () => {
@@ -255,28 +296,20 @@ export default function OfferDetailPage() {
   const handleCounter = () => {
     const errs = validateCounter();
     if (Object.keys(errs).length) { setCounterErrors(errs); return; }
-    const updated = respondToOffer(id, {
-      action: 'counter',
-      price: Number(counterForm.price),
-      quantity: Number(counterForm.quantity),
-      message: counterForm.message || '',
-      actorRole,
-    });
-    setOffer(updated);
-    setShowCounter(false);
-    setCounterForm({ price: '', quantity: offer.quantity || '', message: '' });
-    setCounterErrors({});
-    // Notify the other party
-    const targetRole = isSeller ? 'buyer' : 'seller';
-    triggerWorkflowNotif(targetRole, NOTIF_TYPE.COUNTER_OFFER_RECEIVED, {
-      offerId: id,
-      productTitle: offer.productTitle,
-      quantity: Number(counterForm.quantity),
-      unitPrice: Number(counterForm.price),
-      actorCompany: isSeller ? offer.sellerName : (MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany),
-      sellerName: offer.sellerName,
-      buyerCompany: MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany,
-    });
+    runAction(
+      () => counterOffer(offer.id, {
+        price: Number(counterForm.price),
+        quantity: Number(counterForm.quantity),
+        message: counterForm.message || undefined,
+      }),
+      {
+        onSuccess: () => {
+          setShowCounter(false);
+          setCounterForm({ price: '', quantity: offer.quantity || '', message: '' });
+          setCounterErrors({});
+        },
+      }
+    );
   };
 
   /* ── Seller: Send Offer in response to RFQ ── */
@@ -286,10 +319,6 @@ export default function OfferDetailPage() {
       e.offerPrice = 'Enter a valid offer price.';
     if (!sendOfferForm.quantity || Number(sendOfferForm.quantity) <= 0)
       e.quantity = 'Enter a valid quantity.';
-    if (!sendOfferForm.deliveryTimeline)
-      e.deliveryTimeline = 'Delivery timeline is required.';
-    if (!sendOfferForm.validFor || Number(sendOfferForm.validFor) <= 0)
-      e.validFor = 'Enter a valid offer validity (days).';
     // Anti-circumvention: block contact info in seller offer messages
     if (sendOfferForm.message) {
       const guard = checkContactGuard(sendOfferForm.message);
@@ -301,25 +330,20 @@ export default function OfferDetailPage() {
   const handleSendOffer = () => {
     const errs = validateSendOffer();
     if (Object.keys(errs).length) { setSendOfferErrors(errs); return; }
-    const updated = sellerSendOffer(id, {
-      offerPrice:       Number(sendOfferForm.offerPrice),
-      quantity:         Number(sendOfferForm.quantity),
-      deliveryTimeline: sendOfferForm.deliveryTimeline,
-      validFor:         Number(sendOfferForm.validFor),
-      message:          sendOfferForm.message,
-    });
-    setOffer(updated);
-    setShowSendOffer(false);
-    setOfferSent(true);
-    // Notify buyer
-    triggerWorkflowNotif('buyer', NOTIF_TYPE.OFFER_RECEIVED, {
-      offerId: id,
-      productTitle: offer.productTitle,
-      quantity: Number(sendOfferForm.quantity),
-      unitPrice: Number(sendOfferForm.offerPrice),
-      sellerName: offer.sellerName,
-      buyerCompany: MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany,
-    });
+    runAction(
+      () => sendOffer({
+        rfqId: offer.id,
+        amount: Number(sendOfferForm.offerPrice),
+        quantity: Number(sendOfferForm.quantity),
+        message: sendOfferForm.message || undefined,
+      }),
+      {
+        onSuccess: () => {
+          setShowSendOffer(false);
+          setOfferSent(true);
+        },
+      }
+    );
   };
 
   /* ── Layout ── */
@@ -481,10 +505,12 @@ export default function OfferDetailPage() {
                       )}
                     </p>
                     <div className={styles.profileMeta}>
-                      <span className={styles.profileMetaItem}><MapPin size={12} /> {buyer.location}</span>
-                      <span className={styles.profileMetaItem}><Package size={12} /> {buyer.category}</span>
-                      <span className={styles.profileMetaItem}><CheckCircle size={12} /> {buyer.previousDeals} previous deals on Dead2Deal</span>
-                      <span className={styles.profileMetaItem}><Calendar size={12} /> Member since {buyer.memberSince}</span>
+                      {buyer.location && (
+                        <span className={styles.profileMetaItem}><MapPin size={12} /> {buyer.location}</span>
+                      )}
+                      {buyer.memberSince && (
+                        <span className={styles.profileMetaItem}><Calendar size={12} /> Member since {buyer.memberSince}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -705,7 +731,7 @@ export default function OfferDetailPage() {
                 {confirmAction === 'reject' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
                     <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
-                      Confirm: Reject this RFQ from {MOCK_BUYERS[offer.buyerId]?.company || offer.buyerCompany}?
+                      Confirm: Reject this RFQ from {offer.buyerCompany || 'this buyer'}?
                     </p>
                     <div className={styles.actionBtns}>
                       <button className={styles.btnReject} onClick={handleReject} id="confirm-reject-rfq-btn">

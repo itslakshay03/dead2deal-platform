@@ -1,62 +1,30 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Send, CheckCircle, Package, Building2, User,
   MessageSquare, Calendar, DollarSign, Info, ShieldCheck,
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
-import { createOfferFromModal, addOffer } from '../../data/offers';
-import { getProductById as getStaticProductById } from '../../data/products';
-import { sellers } from '../../data/sellers';
+import { getInventoryItem } from '../../services/inventoryService';
+import { createRFQ } from '../../services/rfqService';
 import { useAuth } from '../../context/AuthContext';
-import { useNotifications } from '../../context/NotificationsContext';
-import { NOTIF_TYPE } from '../../data/notifications';
 import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './CreateRFQ.module.css';
 
-// ── Product lookup from localStorage and static catalog ────────────
-function getProductById(id) {
-  try {
-    const mpRaw = localStorage.getItem('dead2deal_products');
-    if (mpRaw) {
-      const found = JSON.parse(mpRaw).find(p => p.id === id);
-      if (found) return found;
-    }
-    const invRaw = localStorage.getItem('dead2deal_inventory');
-    if (invRaw) {
-      const found = JSON.parse(invRaw).find(p => p.id === id);
-      if (found) return found;
-    }
-  } catch { /* ignore */ }
-
-  const staticProd = getStaticProductById(id);
-  if (staticProd) {
-    const s = sellers.find(sel => sel.id === staticProd.sellerId);
-    return {
-      ...staticProd,
-      availableQty: staticProd.quantity,
-      listedPrice: staticProd.pricePerUnit,
-      seller: s?.companyName || 'Verified Enterprise',
-      sellerId: staticProd.sellerId,
-      location: staticProd.location?.display || 'India',
-    };
-  }
-
-  return null;
-}
-
-const MOCK_FALLBACK = {
-  id: 'DEMO',
-  title: 'Industrial Machinery (Demo)',
-  category: 'Machinery',
-  condition: 'Used',
-  availableQty: 500,
-  moq: 10,
-  listedPrice: 45000,
-  seller: 'KSB Pumps India Pvt. Ltd.',
-  sellerId: 'seller_001',
-  location: 'Noida, UP',
-};
+// The listing an RFQ is about is read from the API. There is no demo product to fall back
+// to: if the listing cannot be loaded, the buyer is told so instead of quoting a fake one.
+const mapListing = (item) => ({
+  id: item.id,
+  title: item.title || item.productName,
+  category: item.category,
+  condition: item.condition ? String(item.condition).replace(/_/g, ' ').toLowerCase() : '',
+  availableQty: item.quantity,
+  moq: item.moq || 1,
+  listedPrice: item.unitPrice != null ? Number(item.unitPrice) : null,
+  seller: item.seller?.company?.companyName || item.seller?.name || item.company?.companyName || 'Seller',
+  sellerId: item.sellerId || item.seller?.id,
+  location: [item.locationCity, item.locationState].filter(Boolean).join(', ') || null,
+});
 
 const fmtINR = (n) =>
   '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
@@ -65,18 +33,16 @@ export default function CreateRFQPage() {
   const { productId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { triggerWorkflowNotif, addNotification } = useNotifications();
 
-  const product = useMemo(
-    () => getProductById(productId) || MOCK_FALLBACK,
-    [productId]
-  );
+  const [product, setProduct] = useState(null);
+  const [loadingProduct, setLoadingProduct] = useState(true);
+  const [productError, setProductError] = useState('');
 
   const [step, setStep] = useState('form');
   const [submittedId, setSubmittedId] = useState(null);
   const [form, setForm] = useState({
-    quantity:      product.moq || 1,
-    targetPrice:   product.listedPrice || '',
+    quantity:      '',
+    targetPrice:   '',
     deliveryDate:  '',
     message:       '',
     companyName:   user?.company || '',
@@ -85,6 +51,31 @@ export default function CreateRFQPage() {
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoadingProduct(true);
+      setProductError('');
+      try {
+        const item = await getInventoryItem(productId);
+        if (cancelled) return;
+        const listing = mapListing(item.item || item);
+        setProduct(listing);
+        setForm((prev) => ({
+          ...prev,
+          quantity: prev.quantity || listing.moq || 1,
+          targetPrice: prev.targetPrice || listing.listedPrice || '',
+        }));
+      } catch (err) {
+        if (!cancelled) setProductError(err?.message || 'This listing could not be loaded.');
+      } finally {
+        if (!cancelled) setLoadingProduct(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [productId]);
 
   const handleChange = (field, value) => {
     setForm(f => ({ ...f, [field]: value }));
@@ -116,54 +107,50 @@ export default function CreateRFQPage() {
     return e;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
+    if (submitting) return;
+
     setSubmitting(true);
-
-    const newOffer = createOfferFromModal({
-      type: 'RFQ',
-      product,
-      formData: form,
-      buyerInfo: {
-        sellerName: product.seller || 'Seller',
-        buyerId: 'buyer_001',
-        deliveryTimeline: form.deliveryDate,
-      },
-    });
-    addOffer(newOffer);
-    setSubmittedId(newOffer.id);
-
-    triggerWorkflowNotif('seller', NOTIF_TYPE.RFQ_RECEIVED, {
-      offerId:      newOffer.id,
-      productTitle: product.title || product.name,
-      quantity:     Number(form.quantity),
-      buyerCompany: form.companyName || 'A Buyer',
-      sellerName:   product.seller || 'Seller',
-    });
-    if (addNotification) {
-      addNotification({
-        type:        NOTIF_TYPE.RFQ_SUBMITTED,
-        category:    'Transactions',
-        title:       'RFQ Submitted',
-        description: `Your RFQ for "${product.title || product.name}" (${form.quantity} units) has been submitted.`,
-        actionLabel: 'Track RFQ',
-        actionPath:  `/offers/${newOffer.id}`,
-        relatedType: 'offer',
-        relatedId:   newOffer.id,
+    setSubmitError('');
+    try {
+      const rfq = await createRFQ({
+        inventoryItemId: product.id,
+        quantity: Number(form.quantity),
+        requestedPrice: form.targetPrice ? Number(form.targetPrice) : undefined,
+        message: form.message || undefined,
+        notes: form.deliveryDate ? `Required by ${form.deliveryDate}` : undefined,
       });
+      setSubmittedId(rfq?.id || null);
+      setStep('success');
+    } catch (err) {
+      // The server knows why it refused (own listing, stock, contact details in the message).
+      setSubmitError(err?.message || 'Your RFQ could not be submitted.');
+    } finally {
+      setSubmitting(false);
     }
-
-    setSubmitting(false);
-    setStep('success');
   };
 
-  const totalValue = form.quantity && form.targetPrice
-    ? Number(form.quantity) * Number(form.targetPrice)
-    : null;
+  if (loadingProduct) {
+    return (
+      <div style={{ padding: '4rem', textAlign: 'center', color: '#6b7280' }}>Loading this listing…</div>
+    );
+  }
 
-  /* ── Success ── */
+  if (productError || !product) {
+    return (
+      <div style={{ padding: '4rem', textAlign: 'center' }}>
+        <h2>{productError || 'Listing not found'}</h2>
+        <p style={{ color: '#6b7280', fontSize: 14 }}>
+          An RFQ has to be raised against a live listing.
+        </p>
+        <Link to="/marketplace" style={{ color: '#059669' }}>← Back to the marketplace</Link>
+      </div>
+    );
+  }
+
   if (step === 'success') {
     return (
       <div className={styles.page}>
@@ -257,6 +244,15 @@ export default function CreateRFQPage() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate>
+
+              {submitError && (
+                <div role="alert" style={{
+                  background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b',
+                  borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14,
+                }}>
+                  <strong>Your RFQ was not sent.</strong> {submitError}
+                </div>
+              )}
 
               {/* Request Details */}
               <div className={styles.section}>

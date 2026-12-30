@@ -27,8 +27,24 @@ export const rfqRepository = {
       include: includeRelations
         ? {
             inventoryItem: true,
-            buyer: true,
-            seller: true,
+            buyer: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                createdAt: true,
+                company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
+              },
+            },
+            seller: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                createdAt: true,
+                company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
+              },
+            },
             offers: true,
           }
         : undefined,

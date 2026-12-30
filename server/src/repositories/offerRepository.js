@@ -58,8 +58,38 @@ export const offerRepository = {
       where: { id },
       include: includeRelations
         ? {
-            rfq: true,
-            sender: true,
+            sender: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                createdAt: true,
+                company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
+              },
+            },
+            rfq: {
+              include: {
+                inventoryItem: true,
+                buyer: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    createdAt: true,
+                    company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
+                  },
+                },
+                seller: {
+                  select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    createdAt: true,
+                    company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
+                  },
+                },
+              },
+            },
           }
         : undefined,
     });

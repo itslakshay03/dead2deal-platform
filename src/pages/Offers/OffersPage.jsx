@@ -9,86 +9,9 @@ import {
   formatTimestamp, getDaysRemaining, sortOffers,
 } from '../../data/offers';
 import { getOffers } from '../../services/offerService';
+import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
 import { getRFQs } from '../../services/rfqService';
 import styles from './Offers.module.css';
-
-/* ── API -> row mapping ──────────────────────────────────────── */
-// The offers page shows two things: RFQs a buyer sent, and the offers exchanged on them.
-// Both come from the API; nothing here is invented on the client.
-const OFFER_STATUS_MAP = {
-  SUBMITTED: OFFER_STATUS.PENDING,
-  COUNTER_OFFER: OFFER_STATUS.COUNTERED,
-  ACCEPTED: OFFER_STATUS.ACCEPTED,
-  REJECTED: OFFER_STATUS.REJECTED,
-  EXPIRED: OFFER_STATUS.EXPIRED,
-};
-
-const RFQ_STATUS_MAP = {
-  SUBMITTED: OFFER_STATUS.SUBMITTED,
-  UNDER_REVIEW: OFFER_STATUS.UNDER_REVIEW,
-  NEGOTIATING: OFFER_STATUS.NEGOTIATING,
-  ACCEPTED: OFFER_STATUS.ACCEPTED,
-  REJECTED: OFFER_STATUS.REJECTED,
-  EXPIRED: OFFER_STATUS.EXPIRED,
-};
-
-const num = (value) => (value === null || value === undefined ? null : Number(value));
-
-const companyOf = (user) => user?.company?.companyName || user?.name || null;
-
-const normalizeOffer = (offer) => {
-  const item = offer.rfq?.inventoryItem || {};
-  const sender = offer.sender || {};
-  return {
-    id: offer.id,
-    type: 'Offer',
-    rfqId: offer.rfqId,
-    buyerId: sender.id,
-    buyerCompany: companyOf(sender),
-    buyerVerified: Boolean(sender.company?.isVerified),
-    buyerLocation: [sender.company?.city, sender.company?.state].filter(Boolean).join(', ') || null,
-    sellerName: companyOf(offer.rfq?.seller),
-    productTitle: item.title || item.productName || 'Inventory item',
-    productCondition: item.category || '',
-    quantity: offer.quantity,
-    offerPrice: num(offer.amount),
-    targetPrice: num(offer.rfq?.requestedPrice),
-    message: offer.message || offer.rfq?.message || '',
-    submittedAt: offer.createdAt,
-    updatedAt: offer.updatedAt,
-    status: OFFER_STATUS_MAP[offer.status] || offer.status,
-    expiresAt: null,
-    history: Array.isArray(offer.history) ? offer.history : [],
-    apiStatus: offer.status,
-  };
-};
-
-const normalizeRFQ = (rfq) => {
-  const item = rfq.inventoryItem || {};
-  const buyer = rfq.buyer || {};
-  return {
-    id: rfq.id,
-    type: 'RFQ',
-    rfqId: rfq.id,
-    buyerId: buyer.id,
-    buyerCompany: companyOf(buyer),
-    buyerVerified: Boolean(buyer.company?.isVerified),
-    buyerLocation: [buyer.company?.city, buyer.company?.state].filter(Boolean).join(', ') || null,
-    sellerName: companyOf(rfq.seller),
-    productTitle: item.title || item.productName || 'Inventory item',
-    productCondition: item.category || '',
-    quantity: rfq.quantity,
-    offerPrice: null,
-    targetPrice: num(rfq.requestedPrice),
-    message: rfq.message || rfq.notes || '',
-    submittedAt: rfq.createdAt,
-    updatedAt: rfq.updatedAt,
-    status: RFQ_STATUS_MAP[rfq.status] || rfq.status,
-    expiresAt: null,
-    history: [],
-    apiStatus: rfq.status,
-  };
-};
 
 /* ── helpers ────────────────────────────────────────────────── */
 const fmtINR = n =>
