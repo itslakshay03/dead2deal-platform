@@ -202,7 +202,7 @@ export async function logout() {
 export async function sendPasswordReset(email) {
   try {
     const res = await apiClient.post('/auth/forgot-password', { email: email.trim().toLowerCase() });
-    return { success: true, message: res.message };
+    return { success: true, message: res.message, delivery: res.delivery || null };
   } catch (err) {
     return { success: false, error: err.message || 'Could not send the reset link. Please try again.' };
   }

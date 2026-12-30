@@ -11,6 +11,7 @@ export default function ForgotPasswordPage() {
   const [error,   setError]   = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [delivery, setDelivery] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,6 +34,7 @@ export default function ForgotPasswordPage() {
       setError(result.error || 'Could not send the reset link. Please try again.');
       return;
     }
+    setDelivery(result.delivery || null);
     setSuccess(true);
   };
 
@@ -48,12 +50,15 @@ export default function ForgotPasswordPage() {
 
         {success ? (
           /* Success state */
+          <>
           <div className={f.alertSuccess} role="status">
             <div className={f.alertSuccessIcon}>📬</div>
-            <strong>Check your inbox</strong>
+            <strong>{delivery && delivery.configured === false ? 'Request recorded' : 'Check your inbox'}</strong>
             <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-600)', textAlign: 'center' }}>
-              If <strong>{email}</strong> is registered on Dead2Deal, a password reset link has been sent.
-              Please check your spam folder if you don't see it.
+              If <strong>{email}</strong> is registered on Dead2Deal, a password reset link has been prepared.
+              {delivery && delivery.configured === false
+                ? ' This server cannot send email yet, so nothing was delivered to an inbox.'
+                : ' Please check your spam folder if you do not see it.'}
             </p>
             <Link to="/login" style={{ marginTop: 'var(--space-2)' }}>
               <button
@@ -65,7 +70,17 @@ export default function ForgotPasswordPage() {
               </button>
             </Link>
           </div>
-        ) : (
+
+          {delivery && delivery.configured === false && (
+            <p style={{
+              margin: '12px 0 0', fontSize: 13, lineHeight: 1.5, color: '#92400e',
+              background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '10px 12px',
+            }}>
+              {delivery.note}
+            </p>
+          )}
+          </>
+) : (
           /* Email input state */
           <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
             <div className={f.fieldGroup}>

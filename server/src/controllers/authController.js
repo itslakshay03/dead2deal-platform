@@ -13,7 +13,7 @@ import {
 } from '../utils/jwt.js';
 import { userRepository } from '../repositories/userRepository.js';
 import { passwordResetService } from '../services/passwordResetService.js';
-import { sendPasswordResetEmail } from '../utils/mailer.js';
+import { sendPasswordResetEmail, isMailConfigured } from '../utils/mailer.js';
 import { env } from '../config/env.js';
 
 /**
@@ -308,6 +308,7 @@ export async function forgotPassword(req, res, next) {
   try {
     const { email } = forgotPasswordSchema.parse(req.body);
     const genericMessage = 'If that email is registered on Dead2Deal, a password reset link is on its way.';
+    let mailDelivered = false;
 
     const user = await userRepository.findByEmail(email);
 
@@ -316,14 +317,28 @@ export async function forgotPassword(req, res, next) {
       const resetUrl = `${env.CLIENT_URL.replace(/\/+$/, '')}/reset-password?token=${encodeURIComponent(token)}`;
 
       try {
-        await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl, expiresAt });
+        const delivery = await sendPasswordResetEmail({ to: user.email, name: user.name, resetUrl, expiresAt });
+        mailDelivered = Boolean(delivery?.delivered);
       } catch (mailError) {
-        // The response stays generic; the failure is logged for operators.
+        // The response stays generic about the account; the failure is logged for operators.
         console.error('❌ Failed to send password reset email:', mailError.message);
       }
     }
 
-    return res.status(200).json({ success: true, message: genericMessage });
+    // Whether this server can send mail is a property of the server, not of the account, so
+    // saying so reveals nothing about who has an account here. A visitor told "a link is on its
+    // way" when no mail can leave the building has been lied to.
+    return res.status(200).json({
+      success: true,
+      message: genericMessage,
+      delivery: {
+        configured: isMailConfigured(),
+        sent: mailDelivered,
+        note: isMailConfigured()
+          ? null
+          : 'Email delivery is not set up on this server yet, so no email was sent. The reset link was written to the server log instead. The platform owner needs to configure SMTP before this can reach a real inbox.',
+      },
+    });
   } catch (err) {
     next(err);
   }

@@ -30,6 +30,11 @@ function getTransporter() {
  * instead of being emailed, so the flow can still be tested end to end. Production
  * refuses to boot without SMTP (see config/env.js), so a link is never silently lost.
  */
+/** Whether this server can actually send email right now. */
+export function isMailConfigured() {
+  return Boolean(env.SMTP_HOST);
+}
+
 export async function sendPasswordResetEmail({ to, name, resetUrl, expiresAt }) {
   const minutes = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 60000));
   const subject = 'Reset your Dead2Deal password';
