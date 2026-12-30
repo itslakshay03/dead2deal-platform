@@ -560,6 +560,36 @@ export default function AddInventoryPage() {
     photos: [], video: null, invoice: null, documents: [],
   });
 
+  // A draft survives a refresh, a crash or a session that expires mid-form. Photos and documents
+  // are files, so only the typed fields are kept.
+  const DRAFT_KEY = 'd2d_inventory_draft';
+  const [draftRestored, setDraftRestored] = useState(false);
+
+  useEffect(() => {
+    if (isEditing) return;
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object' && (saved.title || saved.category || saved.description)) {
+        setForm((current) => ({ ...current, ...saved, photos: [], video: null, invoice: null, documents: [] }));
+        setDraftRestored(true);
+      }
+    } catch {
+      // A corrupt draft is ignored; the form simply starts empty.
+    }
+  }, [isEditing]);
+
+  useEffect(() => {
+    if (isEditing || phase !== 'form') return;
+    try {
+      const { photos, video, invoice, documents, ...typed } = form;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(typed));
+    } catch {
+      // Storage full or unavailable: the draft is a convenience, not the source of truth.
+    }
+  }, [form, isEditing, phase]);
+
   // Pre-load existing inventory data if editing
   useEffect(() => {
     if (editId) {
@@ -712,6 +742,7 @@ export default function AddInventoryPage() {
       }
 
       const created = await createInventoryItem(toApiPayload(form, 'ACTIVE', imageUrls));
+      try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ }
       setSavedId(created.id);
       setPhase('intelligence');
     } catch (err) {
@@ -765,6 +796,15 @@ export default function AddInventoryPage() {
             <p style={{ margin: '8px 0 0', fontSize: 12 }}>
               Nothing you typed is lost, and the photos you picked are still attached to this form.
             </p>
+          </div>
+        )}
+
+        {draftRestored && (
+          <div role="status" style={{
+            background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af',
+            borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14,
+          }}>
+            <strong>Draft restored.</strong> We kept what you had typed before the page reloaded. Photos and documents need adding again.
           </div>
         )}
 

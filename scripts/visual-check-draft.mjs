@@ -1,0 +1,27 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'node:fs';
+const APP = process.env.APP_URL || 'http://127.0.0.1:4204';
+const seed = JSON.parse(fs.readFileSync('/tmp/seed-verify.json', 'utf8'));
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], protocolTimeout: 180000 });
+const page = await browser.newPage();
+await page.setViewport({ width: 1440, height: 950 });
+await page.goto(APP + '/login', { waitUntil: 'domcontentloaded', timeout: 90000 });
+await page.evaluate(([t, r]) => {
+  localStorage.setItem('dead2deal_access_token', t);
+  localStorage.setItem('dead2deal_refresh_token', r);
+}, [seed.sellerToken, seed.sellerRefresh]);
+await page.goto(APP + '/inventory/new', { waitUntil: 'domcontentloaded', timeout: 90000 });
+await new Promise((r) => setTimeout(r, 3500));
+const typed = 'Draft survival test lot';
+await page.waitForSelector('#prd-name', { timeout: 30000 });
+await page.type('#prd-name', typed);
+await new Promise((r) => setTimeout(r, 800));
+await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+await new Promise((r) => setTimeout(r, 3500));
+const text = (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ');
+const kept = await page.evaluate((t) => document.body.innerHTML.includes(t), typed);
+await page.screenshot({ path: '/downloads/p7-draft-restored.png', fullPage: false });
+console.log('notice:', text.includes('Draft restored') ? 'shown' : 'not shown');
+console.log('typed value kept after reload:', kept ? 'yes' : 'no');
+console.log('PASS/FAIL:', text.includes('Draft restored') && kept ? 'PASS' : 'FAIL');
+await browser.close();
