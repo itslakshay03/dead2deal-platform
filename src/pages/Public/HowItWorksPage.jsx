@@ -13,7 +13,7 @@ const STEPS = [
   {
     step: 1,
     title: 'Browse & Discover Inventory',
-    summary: 'Search live B2B surplus listings across the platform's industrial categories, with stock levels taken from each seller's own listing.',
+    summary: 'Search live B2B surplus listings across the platform’s industrial categories, with stock levels taken from each seller’s own listing.',
     buyerDetail: 'Filter by category, city, seller verification status, MOQ, and seller-declared condition without confusing grading codes.',
     sellerDetail: 'List your idle stock in under 3 minutes with photo evidence, invoices, and minimum order quantities.',
     icon: Search,
@@ -84,7 +84,7 @@ const STEPS = [
     step: 8,
     title: 'Recover Capital & Eradicate Waste',
     summary: 'Turn frozen working capital into active cash flow while buyers procure genuine inventory at sensible market rates.',
-    buyerDetail: 'Buy surplus instead of new where the condition suits: what you save is the gap between the seller's price and the new quote you hold.',
+    buyerDetail: 'Buy surplus instead of new where the condition suits: what you save is the gap between the seller’s price and the new quote you hold.',
     sellerDetail: 'Clear warehouse rack space, eliminate carrying costs, and optimize balance sheet liquidity.',
     icon: TrendingUp,
     color: '#10b981',
