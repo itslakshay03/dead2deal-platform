@@ -6,11 +6,18 @@ import Footer from '../../components/layout/Footer';
 import ProductCard from '../../components/ui/ProductCard';
 import { fetchSellerProfile, fetchSellerReviews } from '../../services/marketplaceService';
 import styles from './PublicSellerProfilePage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function PublicSellerProfilePage() {
   const { sellerId } = useParams();
   const [state, setState] = useState({ loading: true, seller: null, record: null, listings: [], error: null, missing: false });
   const [reviews, setReviews] = useState({ summary: { count: 0, average: null }, items: [] });
+  usePageMeta({
+    title: state.seller ? `${state.seller.name} | Dead2Deal` : 'Seller | Dead2Deal',
+    description: state.seller
+      ? `Live surplus listings, verification state and response record for ${state.seller.name} on Dead2Deal.`
+      : 'A seller on Dead2Deal.',
+  });
 
   useEffect(() => {
     let cancelled = false;

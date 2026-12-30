@@ -8,6 +8,7 @@ import {
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './ResourcesPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 const RESOURCES = [
   {
@@ -103,6 +104,7 @@ const RESOURCES = [
 ];
 
 export default function ResourcesPage() {
+  usePageMeta({ title: 'Resources and guides | Dead2Deal', description: 'Guides on valuing and selling surplus industrial inventory, written for sellers and buyers on Dead2Deal.' });
   const [selectedCat, setSelectedCat] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModal, setActiveModal] = useState(null);

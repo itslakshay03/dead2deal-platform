@@ -8,6 +8,7 @@ import {
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './HowItWorksPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 const STEPS = [
   {
@@ -93,6 +94,7 @@ const STEPS = [
 ];
 
 export default function HowItWorksPage() {
+  usePageMeta({ title: 'How Dead2Deal works | Dead2Deal', description: 'How buying and selling surplus inventory works on Dead2Deal: listings, requests for quotation, orders, payment and disputes.' });
   const [role, setRole] = useState('buyer'); // 'buyer' or 'seller'
 
   return (

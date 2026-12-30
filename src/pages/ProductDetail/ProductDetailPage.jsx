@@ -17,6 +17,7 @@ import { getSellerById } from '../../data/sellers';
 import { useAuth } from '../../context/AuthContext';
 import { useCommerce } from '../../context/CommerceContext';
 import styles from './ProductDetailPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 const formatINR = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
 
@@ -88,6 +89,13 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  // The tab and the search result carry the listing's own name once it loads.
+  usePageMeta({
+    title: product?.title ? `${product.title} | Dead2Deal` : 'Listing | Dead2Deal',
+    description: product?.title
+      ? `${product.title}${product.conditionLabel || product.condition ? `, ${product.conditionLabel || product.condition}` : ''} listed on Dead2Deal by ${product.seller?.company || product.seller?.name || 'a seller'}.`
+      : 'A surplus inventory listing on Dead2Deal.',
+  });
 
   useEffect(() => {
     let cancelled = false;
