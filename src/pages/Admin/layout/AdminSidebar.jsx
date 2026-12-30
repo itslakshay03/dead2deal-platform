@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -19,6 +19,8 @@ import {
   History,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import { listDisputes } from '../../../services/disputeService';
+import { getVerificationQueue } from '../../../services/companyService';
 import styles from './AdminLayout.module.css';
 
 const NAV_ITEMS = [
@@ -41,7 +43,35 @@ const NAV_ITEMS = [
 export default function AdminSidebar({ onLinkClick }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [showConfirmLogout, setShowConfirmLogout] = useState(false);
+  // The badges used to be a hardcoded "1", which was invented the moment the queues changed.
+  // They now carry the real counts, and any page that resolves something announces it so the
+  // number moves without a reload.
+  const [counts, setCounts] = useState({ disputes: 0, kyc: 0 });
+
+  const loadCounts = useCallback(async () => {
+    const [disputes, kyc] = await Promise.allSettled([
+      listDisputes({}),
+      getVerificationQueue('PENDING'),
+    ]);
+    setCounts({
+      disputes: disputes.status === 'fulfilled'
+        ? disputes.value.filter((d) => d.status !== 'RESOLVED').length
+        : 0,
+      kyc: kyc.status === 'fulfilled' ? (kyc.value?.length || 0) : 0,
+    });
+  }, []);
+
+  useEffect(() => {
+    loadCounts();
+  }, [loadCounts, location.pathname]);
+
+  useEffect(() => {
+    const refresh = () => loadCounts();
+    window.addEventListener('d2d:admin-counts-changed', refresh);
+    return () => window.removeEventListener('d2d:admin-counts-changed', refresh);
+  }, [loadCounts]);
 
   const handleLogout = () => {
     logout();
@@ -76,11 +106,11 @@ export default function AdminSidebar({ onLinkClick }) {
             >
               <Icon size={17} className={styles.navItemIcon} />
               <span>{item.label}</span>
-              {item.badgeKey === 'disputes' && (
-                <span className={styles.navItemBadge} title="Open Disputes">1</span>
+              {item.badgeKey === 'disputes' && counts.disputes > 0 && (
+                <span className={styles.navItemBadge} title={`${counts.disputes} unresolved dispute${counts.disputes === 1 ? '' : 's'}`}>{counts.disputes}</span>
               )}
-              {item.badgeKey === 'kyc' && (
-                <span className={styles.navItemBadge} style={{ backgroundColor: '#d97706' }} title="Pending KYC">1</span>
+              {item.badgeKey === 'kyc' && counts.kyc > 0 && (
+                <span className={styles.navItemBadge} style={{ backgroundColor: '#d97706' }} title={`${counts.kyc} awaiting verification`}>{counts.kyc}</span>
               )}
             </NavLink>
           );

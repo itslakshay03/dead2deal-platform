@@ -49,6 +49,8 @@ export default function AdminDisputesPage() {
       setNotice('Resolution recorded.');
       setDraft((d) => ({ ...d, [id]: {} }));
       load();
+      // The sidebar badge reads the same queue, so it is told to re-read it now.
+      window.dispatchEvent(new Event('d2d:admin-counts-changed'));
     } catch (err) {
       setNotice(err?.message || 'Could not save the resolution.');
     }

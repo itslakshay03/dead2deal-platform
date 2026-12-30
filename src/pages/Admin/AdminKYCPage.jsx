@@ -73,6 +73,8 @@ export default function AdminKYCPage() {
       );
       setNote('');
       await load();
+      // Same queue the sidebar badge counts, so tell it to re-read now.
+      window.dispatchEvent(new Event('d2d:admin-counts-changed'));
     } catch (err) {
       setError(err?.message || 'The decision could not be saved.');
     } finally {
