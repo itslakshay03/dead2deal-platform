@@ -16,7 +16,10 @@ rather than remembered. Each item says which phase needs it and what it blocks.
 - **Bank account and IFSC** for seller payouts, and whether payouts are per-order or batched.
 
 ## Phase 5 - trust and verification
-- **GSTN API access or a verification vendor** for real GSTIN checks. Today the format and checksum are validated offline; the provider result field is wired but unset.
+- **GSTN API access or a verification vendor** (account, API key, and which endpoint is licensed to us) for real GSTIN checks. Until it exists every submission waits for a person to check it against the GST portal, which does not scale past a few sellers a day. The provider adapter is written; only the client is missing.
+- **Who performs verification and how fast** - the platform team or the client's compliance desk, and the turnaround the seller is promised in the email.
+- **What verification unlocks** - whether an unverified business may list at all, or may list but not receive payouts. The approval gate is built but currently permissive, because that is the client's policy to set.
+- **Company document set** - beyond GSTIN, which documents are required (PAN, incorporation certificate, cancelled cheque) and where they are stored.
 
 ## Launch
 - **Domain and hosting** for the app and the API, and who owns the DNS.

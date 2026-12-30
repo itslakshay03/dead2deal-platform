@@ -47,3 +47,12 @@ redo work; **S3** rough edge, recoverable without help.
 | 35 | Orders / payments | "Release payment" offered before delivery (server would refuse) | S2 | Fixed: the button appears only once the order is DELIVERED or COMPLETED | done |
 | 36 | Shell | Buyers saw "SELLER PORTAL" | S2 | Fixed: the shell names the role that is signed in | done |
 | 37 | Shell | Buyer nav still lists seller-only items (Inventory, Buyer Matching, Add Inventory) | S2 | Give buyers their own navigation | open |
+| 38 | Verification | A well-formed GSTIN presented as "verified" | S1 | Never: submission is PENDING, and only a provider result or an admin decision sets VERIFIED; the seller card says "format valid, awaiting verification" | done |
+| 39 | Verification | Same GSTIN claimed by two companies | S1 | Refused with 409 GSTIN_ALREADY_REGISTERED instead of overwriting the first owner | done |
+| 40 | Verification | A provider named in config but not wired | S1 | The service refuses with 501 rather than inventing a verification result | done |
+| 41 | Verification | A bad checksum stored as the company's GSTIN | S2 | Fixed: the number is not stored, the seller is told which check failed | done |
+| 42 | Verification | Seller submits documents and hears nothing | S2 | Email and in-app notice on submit, approve and reject, with the rejection reason | done |
+| 43 | Verification | A seller approving themselves | S1 | Admin-only route; a seller token gets 403 and the company stays unverified | done |
+| 44 | Seller settings | Fake bank details pre-filled in the payout form | S1 | Removed: the fields start empty so an unentered account never looks entered | done |
+| 45 | Admin verification queue | Queue read from a localStorage mock | S2 | Rewired to real companies; decisions write an audit-log entry | done |
+| 46 | Shell | Buyers saw seller-only navigation | S2 | Buyer navigation: Dashboard, Offers/RFQs, Orders, Notifications, Profile, Settings | done |
