@@ -35,10 +35,21 @@ export function toCardProduct(product) {
   };
 }
 
-export async function fetchMarketplaceProducts() {
-  const res = await apiClient.get('/products?limit=100');
+export async function fetchMarketplaceProducts(params = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    query.set(key, String(value));
+  }
+  const qs = query.toString();
+  const res = await apiClient.get(`/products${qs ? `?${qs}` : ''}`);
   const list = res?.products || res?.items || [];
-  return list.map(toCardProduct).filter(Boolean);
+  return {
+    products: list.map(toCardProduct).filter(Boolean),
+    total: res?.total ?? list.length,
+    page: res?.page ?? 1,
+    totalPages: res?.totalPages ?? 1,
+  };
 }
 
 /** Filters mirror the ones the page has always offered, applied to whatever list it is given. */

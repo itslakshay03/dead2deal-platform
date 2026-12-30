@@ -3,12 +3,12 @@ import { ChevronDown } from 'lucide-react';
 import styles from './SortDropdown.module.css';
 
 const SORT_OPTIONS = [
-  { value: 'relevance',  label: 'Relevance' },
-  { value: 'price_asc',  label: 'Price: Low to High' },
-  { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'qty_desc',   label: 'Quantity: High to Low' },
-  { value: 'recent',     label: 'Recently Listed' },
-  { value: 'recovery',   label: 'Recovery Opportunity' },
+  { value: 'relevance',   label: 'Relevance' },
+  { value: 'price-asc',   label: 'Price: Low to High' },
+  { value: 'price-desc',  label: 'Price: High to Low' },
+  { value: 'quantity-desc', label: 'Quantity: High to Low' },
+  { value: 'newest',      label: 'Recently Listed' },
+  { value: 'oldest',      label: 'Oldest Listed' },
 ];
 
 export default function SortDropdown({ value, onChange }) {

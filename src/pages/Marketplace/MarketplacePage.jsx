@@ -7,8 +7,7 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import FilterPanel from '../../components/ui/FilterPanel';
 import ProductCard from '../../components/ui/ProductCard';
 import SortDropdown from '../../components/ui/SortDropdown';
-import { sortProducts } from '../../data/products';
-import { applyFilters, fetchMarketplaceProducts } from '../../services/marketplaceService';
+import { fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './MarketplacePage.module.css';
 
 /* ── Default filter state ──────────────────────────────────── */
@@ -57,46 +56,96 @@ function EmptyState({ onClear }) {
   );
 }
 
+const PAGE_SIZE = 24;
+
+// Every filter lives in the address bar, so a reload or a shared link lands on the same view.
+function filtersFromParams(params) {
+  const category = params.get('category') || '';
+  const condition = params.get('condition') || '';
+  return {
+    ...DEFAULT_FILTERS,
+    search: params.get('search') || '',
+    categories: category ? [category] : [],
+    conditions: condition ? [condition] : [],
+    location: params.get('location') || DEFAULT_FILTERS.location,
+    minPrice: params.get('minPrice') ?? DEFAULT_FILTERS.minPrice,
+    maxPrice: params.get('maxPrice') ?? DEFAULT_FILTERS.maxPrice,
+    minQty: params.get('minQuantity') ?? DEFAULT_FILTERS.minQty,
+    maxQty: params.get('maxQuantity') ?? DEFAULT_FILTERS.maxQty,
+  };
+}
+
 /* ── Main Marketplace Page ─────────────────────────────────── */
 export default function MarketplacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // ── State ──
-  const [filters, setFilters] = useState(() => {
-    const search = searchParams.get('search') || '';
-    const category = searchParams.get('category') || '';
-    return {
-      ...DEFAULT_FILTERS,
-      search,
-      categories: category ? [category] : [],
-    };
-  });
-  const [appliedFilters, setAppliedFilters] = useState(filters);
-  const [sortBy, setSortBy] = useState('relevance');
+  const [filters, setFilters] = useState(() => filtersFromParams(searchParams));
+  const [appliedFilters, setAppliedFilters] = useState(() => filtersFromParams(searchParams));
+  const [sortBy, setSortBy] = useState(() => searchParams.get('sort') || 'relevance');
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productsError, setProductsError] = useState(null);
 
+  const [page, setPage] = useState(() => Number(searchParams.get('page')) || 1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('all');
+
+  // The list comes from the platform, one page at a time, with the filters applied there rather
+  // than over whatever happened to load.
   useEffect(() => {
     let cancelled = false;
     setLoadingProducts(true);
-    fetchMarketplaceProducts()
-      .then((list) => {
+    const params = {
+      search: appliedFilters.search || undefined,
+      category: appliedFilters.categories?.[0] || undefined,
+      location: appliedFilters.location !== 'All India' ? appliedFilters.location : undefined,
+      condition: appliedFilters.conditions?.[0] || undefined,
+      minPrice: appliedFilters.minPrice !== '' ? appliedFilters.minPrice : undefined,
+      maxPrice: appliedFilters.maxPrice !== '' ? appliedFilters.maxPrice : undefined,
+      minQuantity: appliedFilters.minQty !== '' ? appliedFilters.minQty : undefined,
+      maxQuantity: appliedFilters.maxQty !== '' ? appliedFilters.maxQty : undefined,
+      sort: activeTab === 'recent' ? 'newest' : sortBy,
+      page,
+      limit: PAGE_SIZE,
+    };
+    fetchMarketplaceProducts(params)
+      .then((res) => {
         if (cancelled) return;
-        setProducts(list);
+        setProducts(res.products);
+        setTotal(res.total);
+        setTotalPages(res.totalPages);
         setProductsError(null);
       })
       .catch((err) => {
         if (cancelled) return;
         setProducts([]);
+        setTotal(0);
+        setTotalPages(1);
         setProductsError(err?.message || 'Could not load listings.');
       })
       .finally(() => { if (!cancelled) setLoadingProducts(false); });
     return () => { cancelled = true; };
-  }, []);
-  const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'featured' | 'recent' | 'recommended'
+  }, [appliedFilters, sortBy, activeTab, page]);
 
+  // The filters, the sort and the page live in the address bar, so a reload or a shared link
+  // lands on the same view.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (appliedFilters.search) next.set('search', appliedFilters.search);
+    if (appliedFilters.categories?.[0]) next.set('category', appliedFilters.categories[0]);
+    if (appliedFilters.location && appliedFilters.location !== 'All India') next.set('location', appliedFilters.location);
+    if (appliedFilters.conditions?.[0]) next.set('condition', appliedFilters.conditions[0]);
+    if (appliedFilters.minPrice !== '') next.set('minPrice', appliedFilters.minPrice);
+    if (appliedFilters.maxPrice !== '') next.set('maxPrice', appliedFilters.maxPrice);
+    if (appliedFilters.minQty !== '') next.set('minQuantity', appliedFilters.minQty);
+    if (appliedFilters.maxQty !== '') next.set('maxQuantity', appliedFilters.maxQty);
+    if (sortBy && sortBy !== 'relevance') next.set('sort', sortBy);
+    if (page > 1) next.set('page', String(page));
+    setSearchParams(next, { replace: true });
+  }, [appliedFilters, sortBy, page, setSearchParams]);
   // Update when URL search params change
   useEffect(() => {
     const search = searchParams.get('search') || '';
@@ -112,52 +161,15 @@ export default function MarketplacePage() {
     }
   }, [searchParams]);
 
-  // ── Base filtered products ──
-  const baseFiltered = useMemo(
-    () => applyFilters(products, appliedFilters),
-    [products, appliedFilters]
-  );
+  // The server already applied the filters, the sort and the page.
+  const displayProducts = products;
 
-  // ── Apply active tab shelf logic ──
-  const displayProducts = useMemo(() => {
-    let result = [...baseFiltered];
-
-    if (activeTab === 'featured') {
-      result = result.filter(p => p.featured);
-    } else if (activeTab === 'recent') {
-      result.sort((a, b) => new Date(b.listedOn) - new Date(a.listedOn));
-    } else if (activeTab === 'recommended') {
-      // Simple marketplace logic: Verified sellers and mint/unused conditions
-      result = result.filter(p => p.condition === 'New / Unused' || p.condition === 'Open Box');
-    }
-
-    return sortProducts(result, sortBy);
-  }, [baseFiltered, activeTab, sortBy]);
-
-  const categoryCounts = useMemo(() => {
-    const counts = {};
-    for (const product of products) {
-      if (!product.category) continue;
-      counts[product.category] = (counts[product.category] || 0) + 1;
-    }
-    return counts;
-  }, [products]);
+  // Per-category totals are not in the list response, so the panel shows no counts rather than
+  // a count of just the rows on this page.
+  const categoryCounts = {};
 
   // Preview count (without applying)
-  const previewCount = useMemo(
-    () => applyFilters(products, filters).length,
-    [products, filters]
-  );
-
-  // Counts for tabs
-  const tabCounts = useMemo(() => {
-    return {
-      all: baseFiltered.length,
-      featured: baseFiltered.filter(p => p.featured).length,
-      recent: baseFiltered.length,
-      recommended: baseFiltered.filter(p => p.condition === 'New / Unused' || p.condition === 'Open Box').length,
-    };
-  }, [baseFiltered]);
+  const previewCount = total;
 
   // ── Handle filter apply ──
   const handleFilterApply = useCallback((newFilters) => {
@@ -175,7 +187,6 @@ export default function MarketplacePage() {
     setFilters(DEFAULT_FILTERS);
     setAppliedFilters(DEFAULT_FILTERS);
     setActiveTab('all');
-    setSearchParams({});
   }, [setSearchParams]);
 
   // ── Build active pills ──
@@ -188,7 +199,6 @@ export default function MarketplacePage() {
         remove: () => {
           const f = { ...appliedFilters, search: '' };
           setFilters(f); setAppliedFilters(f);
-          setSearchParams(appliedFilters.categories.length ? { category: appliedFilters.categories[0] } : {});
         },
       });
     }
@@ -199,7 +209,6 @@ export default function MarketplacePage() {
         remove: () => {
           const f = { ...appliedFilters, categories: appliedFilters.categories.filter(c => c !== cat) };
           setFilters(f); setAppliedFilters(f);
-          setSearchParams(appliedFilters.search ? { search: appliedFilters.search } : {});
         },
       });
     });
@@ -245,7 +254,8 @@ export default function MarketplacePage() {
       });
     }
     return pills;
-  }, [appliedFilters, setSearchParams]);
+  }, [appliedFilters]);
+
 
   return (
     <div className={styles.page}>
@@ -279,36 +289,17 @@ export default function MarketplacePage() {
             <button
               type="button"
               className={`${styles.shelfTab} ${activeTab === 'all' ? styles.shelfTabActive : ''}`}
-              onClick={() => setActiveTab('all')}
+              onClick={() => { setActiveTab('all'); setPage(1); }}
             >
               All Listings
-              <span className={styles.shelfCount}>{tabCounts.all}</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.shelfTab} ${activeTab === 'featured' ? styles.shelfTabActive : ''}`}
-              onClick={() => setActiveTab('featured')}
-            >
-              <Sparkles size={14} className={styles.tabIconGold} />
-              Featured Deals
-              <span className={styles.shelfCount}>{tabCounts.featured}</span>
             </button>
             <button
               type="button"
               className={`${styles.shelfTab} ${activeTab === 'recent' ? styles.shelfTabActive : ''}`}
-              onClick={() => setActiveTab('recent')}
+              onClick={() => { setActiveTab('recent'); setPage(1); }}
             >
               <Clock size={14} />
               Recently Added
-            </button>
-            <button
-              type="button"
-              className={`${styles.shelfTab} ${activeTab === 'recommended' ? styles.shelfTabActive : ''}`}
-              onClick={() => setActiveTab('recommended')}
-            >
-              <CheckCircle2 size={14} className={styles.tabIconGreen} />
-              Recommended (Unused Lots)
-              <span className={styles.shelfCount}>{tabCounts.recommended}</span>
             </button>
           </div>
 
@@ -316,7 +307,7 @@ export default function MarketplacePage() {
           <div className={styles.toolbar}>
             <div className={styles.toolbarLeft}>
               <span className={styles.resultCount}>
-                Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> listing{displayProducts.length !== 1 ? 's' : ''}
+                Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> of {total.toLocaleString('en-IN')} listing{total !== 1 ? 's' : ''}
               </span>
               {/* Active filter pills */}
               {activePills.length > 0 && (
@@ -381,6 +372,32 @@ export default function MarketplacePage() {
             </div>
           ) : (
             <EmptyState onClear={handleClearAll} />
+          )}
+
+          {/* ── Pagination ── */}
+          {totalPages > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, padding: '28px 0' }}>
+              <button
+                type="button"
+                className={styles.clearFiltersBtn || undefined}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', cursor: page <= 1 ? 'not-allowed' : 'pointer' }}
+              >
+                Previous
+              </button>
+              <span style={{ fontSize: 13, color: '#64748b' }}>
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', cursor: page >= totalPages ? 'not-allowed' : 'pointer' }}
+              >
+                Next
+              </button>
+            </div>
           )}
 
         </div>

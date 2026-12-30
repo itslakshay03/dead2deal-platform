@@ -35,13 +35,54 @@ export const inventoryRepository = {
     return { items, total };
   },
 
-  async findMarketplaceProducts({ category, condition, location, search, sort, skip = 0, limit = 20 } = {}) {
+  async findMarketplaceProducts({
+    category,
+    condition,
+    location,
+    search,
+    sort,
+    minPrice,
+    maxPrice,
+    minQuantity,
+    maxQuantity,
+    sellerId,
+    skip = 0,
+    limit = 20,
+  } = {}) {
     const where = {
       status: 'ACTIVE',
       ...(category ? { category } : {}),
       ...(condition ? { condition } : {}),
-      ...(location ? { locationCity: location } : {}),
+      ...(location ? { locationCity: { contains: location, mode: 'insensitive' } } : {}),
+      ...(sellerId ? { sellerId } : {}),
       ...(search ? { OR: SEARCH_FIELDS(search) } : {}),
+      ...(minPrice !== undefined || maxPrice !== undefined
+        ? {
+            unitPrice: {
+              ...(minPrice !== undefined ? { gte: minPrice } : {}),
+              ...(maxPrice !== undefined ? { lte: maxPrice } : {}),
+            },
+          }
+        : {}),
+      ...(minQuantity !== undefined || maxQuantity !== undefined
+        ? {
+            quantity: {
+              ...(minQuantity !== undefined ? { gte: minQuantity } : {}),
+              ...(maxQuantity !== undefined ? { lte: maxQuantity } : {}),
+            },
+          }
+        : {}),
+    };
+
+    // Every sort ends with id so paging is stable when several rows share a price or date.
+    const ORDER_BY = {
+      'price-asc': [{ unitPrice: 'asc' }, { id: 'asc' }],
+      'price-desc': [{ unitPrice: 'desc' }, { id: 'asc' }],
+      'quantity-desc': [{ quantity: 'desc' }, { id: 'asc' }],
+      'quantity-asc': [{ quantity: 'asc' }, { id: 'asc' }],
+      newest: [{ listedAt: 'desc' }, { id: 'asc' }],
+      oldest: [{ listedAt: 'asc' }, { id: 'asc' }],
+      relevance: [{ listedAt: 'desc' }, { id: 'asc' }],
     };
 
     const [items, total] = await Promise.all([
@@ -49,6 +90,8 @@ export const inventoryRepository = {
         where,
         skip,
         take: limit,
+        orderBy: ORDER_BY[sort] || ORDER_BY.relevance,
+        include: { seller: { select: { id: true, name: true, company: { select: { companyName: true, city: true, isVerified: true } } } } },
       }),
       db.inventoryItem.count({ where }),
     ]);

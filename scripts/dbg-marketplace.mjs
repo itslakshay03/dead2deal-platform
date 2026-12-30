@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const APP = process.env.APP_URL;
+const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox','--disable-dev-shm-usage'], protocolTimeout: 120000 });
+const p = await b.newPage();
+await p.setViewport({ width: 1440, height: 950 });
+const errs = [];
+p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+p.on('pageerror', (e) => errs.push('PAGEERROR ' + String(e).slice(0, 200)));
+await p.goto(`${APP}/marketplace`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+await new Promise((r) => setTimeout(r, 15000));
+const t = await p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | ').slice(0, 700));
+console.log('TEXT:', t);
+console.log('ERRS:', errs.slice(0, 5).join(' || ') || 'none');
+console.log('SEARCH:', await p.evaluate(() => location.search));
+await b.close();
