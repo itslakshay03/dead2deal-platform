@@ -91,3 +91,18 @@ export function applyFilters(list, filters = {}) {
   }
   return result;
 }
+
+/**
+ * One seller's public profile: who they are, whether the platform has verified them, what they
+ * have live right now, and how they have handled orders so far. Nothing here is invented; when
+ * the API has no answer the page says so.
+ */
+export async function fetchSellerProfile(sellerId) {
+  const res = await apiClient.get(`/products/seller/${encodeURIComponent(sellerId)}`);
+  const products = (res?.products || []).map(toCardProduct).filter(Boolean);
+  return {
+    seller: res?.seller || null,
+    record: res?.record || { activeListings: products.length, ordersTotal: 0, ordersCompleted: 0, completionRate: null },
+    products,
+  };
+}

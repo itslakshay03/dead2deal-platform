@@ -46,6 +46,7 @@ const WishlistPage        = React.lazy(() => import('./pages/Wishlist/WishlistPa
 
 // New Dual & Seller Pages (Phase 13)
 const OrdersPage          = React.lazy(() => import('./pages/Orders/OrdersPage'));
+const OrderDetailPage     = React.lazy(() => import('./pages/Orders/OrderDetailPage'));
 const ProfilePage         = React.lazy(() => import('./pages/Profile/ProfilePage'));
 const PublicSellerProfilePage = React.lazy(() => import('./pages/Profile/PublicSellerProfilePage'));
 const SellerSettingsPage  = React.lazy(() => import('./pages/SellerDashboard/SellerSettingsPage'));
@@ -188,6 +189,14 @@ export default function App() {
                 />
 
                 {/* ── Protected: Orders & Fulfillment (Buyer / Seller Dynamic) ── */}
+                <Route
+                  path="/orders/:id"
+                  element={
+                    <ProtectedRoute>
+                      <OrderDetailPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/orders"
                   element={

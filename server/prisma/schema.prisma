@@ -316,12 +316,27 @@ model Order {
   offerId           String?       @unique
   offer             Offer?        @relation(fields: [offerId], references: [id], onDelete: SetNull)
   payment           Payment?
+  statusEvents      OrderStatusEvent[]
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@index([buyerId])
   @@index([sellerId])
   @@index([status])
+}
+
+// Every status change is written here, so a buyer can see what happened and when instead of
+// only the state the order happens to be in now. Append-only: rows are never edited.
+model OrderStatusEvent {
+  id         String      @id @default(cuid())
+  orderId    String
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status     OrderStatus
+  note       String?
+  actorRole  String?
+  createdAt  DateTime    @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 // ── Payments (Phase 4) ────────────────────────────────────────────────────────

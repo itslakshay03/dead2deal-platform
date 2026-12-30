@@ -206,7 +206,9 @@ export default function OrdersPage() {
                   const style = STATUS_STYLES[order.status] || STATUS_STYLES.PROCESSING;
                   return (
                     <tr key={order.id}>
-                      <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>#{order.id.slice(0, 8)}</td>
+                      <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>
+                        <Link to={`/orders/${order.id}`} style={{ color: '#059669', fontWeight: 700, textDecoration: 'none' }}>#{order.id.slice(0, 8)}</Link>
+                      </td>
                       <td style={td}>{counterparty(order)}</td>
                       <td style={td}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
                       <td style={td}>{order.quantity}</td>

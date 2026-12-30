@@ -1,5 +1,5 @@
 import { db } from '../config/db.js';
-import { orderRepository } from '../repositories/orderRepository.js';
+import { orderRepository, listStatusEvents } from '../repositories/orderRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
 
@@ -65,9 +65,12 @@ export async function getOrderById(req, res, next) {
       });
     }
 
+    // The timeline the buyer sees: every recorded status change, oldest first.
+    const statusEvents = await listStatusEvents(order.id).catch(() => []);
+
     res.status(200).json({
       success: true,
-      order,
+      order: { ...order, statusEvents },
     });
   } catch (err) {
     next(err);
@@ -190,6 +193,12 @@ export async function createOrder(req, res, next) {
         tx
       );
 
+      await orderRepository.addStatusEvent(
+        created.id,
+        { status: created.status, actorRole: 'BUYER', note: null },
+        tx
+      );
+
       return { order: created, itemTitle, alreadyExisted: false };
     });
 
@@ -250,7 +259,14 @@ export async function updateOrderStatus(req, res, next) {
       }
     }
 
-    const updated = await orderRepository.updateStatus(id, updateData);
+    const note = updateData.trackingNumber
+      ? `Tracking ${updateData.trackingNumber}${updateData.carrier ? ` via ${updateData.carrier}` : ''}`
+      : updateData.fulfillmentStatus || null;
+
+    const updated = await orderRepository.updateStatus(id, updateData, {
+      actorRole: req.user.role,
+      note,
+    });
 
     res.status(200).json({
       success: true,

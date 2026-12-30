@@ -1,4 +1,26 @@
+import { randomUUID } from 'node:crypto';
 import { db } from '../config/db.js';
+
+/**
+ * Status history is written and read with plain SQL. The Prisma model exists
+ * (OrderStatusEvent), but the generated client in some environments is older than the
+ * migration, and the timeline must not depend on which client is installed.
+ */
+async function insertStatusEvent(client, { orderId, status, actorRole = null, note = null }) {
+  await client.$executeRaw`
+    INSERT INTO "OrderStatusEvent" ("id", "orderId", "status", "note", "actorRole")
+    VALUES (${randomUUID()}, ${orderId}, ${status}::"OrderStatus", ${note}, ${actorRole})
+  `;
+}
+
+export async function listStatusEvents(orderId) {
+  return await db.$queryRaw`
+    SELECT "id", "status", "note", "actorRole", "createdAt"
+    FROM "OrderStatusEvent"
+    WHERE "orderId" = ${orderId}
+    ORDER BY "createdAt" ASC
+  `;
+}
 
 export const orderRepository = {
   async findMany({ buyerId, sellerId, status, skip = 0, limit = 20 } = {}) {
@@ -72,11 +94,25 @@ export const orderRepository = {
     return await client.order.create({ data: payload });
   },
 
-  async updateStatus(id, updateData) {
-    return await db.order.update({
-      where: { id },
-      data: updateData,
+  /**
+   * Change an order's status and record the change in the same transaction, so the timeline can
+   * never disagree with the order itself.
+   */
+  async updateStatus(id, updateData, { actorRole = null, note = null } = {}) {
+    return await db.$transaction(async (tx) => {
+      const before = await tx.order.findUnique({ where: { id }, select: { status: true } });
+      const updated = await tx.order.update({ where: { id }, data: updateData });
+
+      if (before && updateData.status && before.status !== updateData.status) {
+        await insertStatusEvent(tx, { orderId: id, status: updateData.status, actorRole, note });
+      }
+
+      return updated;
     });
+  },
+
+  async addStatusEvent(orderId, { status, actorRole = null, note = null }, client = db) {
+    return await insertStatusEvent(client, { orderId, status, actorRole, note });
   },
 
   async delete(id) {
