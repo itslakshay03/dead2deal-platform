@@ -21,8 +21,13 @@ export const apiConfig = {
 
 const API_BASE_URL = apiConfig.baseUrl;
 
-const ACCESS_TOKEN_KEY = 'dead2deal_access_token';
-const REFRESH_TOKEN_KEY = 'dead2deal_refresh_token';
+// The session itself lives in httpOnly cookies the browser sends automatically. This marker only
+// records "we believe there is a session", so the app can rehydrate without a flash; it is not a
+// credential and carries nothing an attacker could reuse. The old token keys are kept only so a
+// stale one can be cleared out of a browser that still has them.
+const SESSION_MARKER_KEY = 'dead2deal_session';
+const LEGACY_ACCESS_TOKEN_KEY = 'dead2deal_access_token';
+const LEGACY_REFRESH_TOKEN_KEY = 'dead2deal_refresh_token';
 
 class ApiClient {
   constructor(baseUrl = API_BASE_URL) {
@@ -31,42 +36,42 @@ class ApiClient {
     this.refreshSubscribers = [];
   }
 
+  // Tokens are no longer readable here on purpose: they are httpOnly cookies now.
   getAccessToken() {
-    try {
-      return localStorage.getItem(ACCESS_TOKEN_KEY);
-    } catch {
-      return null;
-    }
+    return null;
   }
 
   getRefreshToken() {
-    try {
-      return localStorage.getItem(REFRESH_TOKEN_KEY);
-    } catch {
-      return null;
-    }
+    return null;
   }
 
-  setTokens(accessToken, refreshToken) {
+  setTokens() {
     try {
-      if (accessToken) localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-      if (refreshToken) localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+      // Clear anything a previous build left behind, then remember only that a session exists.
+      localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+      localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
+      localStorage.setItem(SESSION_MARKER_KEY, '1');
     } catch (err) {
-      console.warn('Failed to save authentication tokens to localStorage:', err);
+      console.warn('Failed to record the session marker:', err);
     }
   }
 
   clearTokens() {
     try {
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      localStorage.removeItem(SESSION_MARKER_KEY);
+      localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+      localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
     } catch (err) {
       console.warn('Failed to clear authentication tokens from localStorage:', err);
     }
   }
 
   hasTokens() {
-    return Boolean(this.getAccessToken() || this.getRefreshToken());
+    try {
+      return localStorage.getItem(SESSION_MARKER_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -81,10 +86,6 @@ class ApiClient {
       ...options.headers,
     };
 
-    const token = this.getAccessToken();
-    if (token && !headers['Authorization']) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
 
     let response;
     // A request with no answer must not hang the screen forever: without this a stalled network
@@ -95,6 +96,8 @@ class ApiClient {
     try {
       response = await fetch(url, {
         ...options,
+        // The session is a cookie, so it has to be sent with the request.
+        credentials: 'include',
         headers,
         ...(controller ? { signal: controller.signal } : {}),
       });
@@ -124,13 +127,11 @@ class ApiClient {
 
     // Attempt automatic refresh if 401 Unauthorized occurs on authenticated endpoint
     if (response.status === 401 && retryOn401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/refresh') && !endpoint.includes('/auth/register')) {
-      const refreshToken = this.getRefreshToken();
-      if (refreshToken) {
+      {
         try {
           const refreshRes = await this.refreshToken();
           if (refreshRes && refreshRes.accessToken) {
-            // Retry the original request with the new access token
-            headers['Authorization'] = `Bearer ${refreshRes.accessToken}`;
+            // The refreshed cookie travels with the retry; no header to set.
             return this.request(endpoint, { ...options, headers }, false);
           }
         } catch {
@@ -243,11 +244,9 @@ class ApiClient {
   }
 
   async logout() {
-    const refreshToken = this.getRefreshToken();
     try {
-      if (refreshToken) {
-        await this.post('/auth/logout', { refreshToken }, { headers: {} });
-      }
+      // The server clears the cookies and revokes the stored refresh token it finds in them.
+      await this.post('/auth/logout', {}, { headers: {} });
     } catch {
       // Ignore network errors on logout
     } finally {
@@ -261,26 +260,9 @@ class ApiClient {
   }
 
   async refreshToken() {
-    const refreshToken = this.getRefreshToken();
-    if (!refreshToken) {
-      const error = new Error('No refresh token available');
-      error.status = 401;
-      throw error;
-    }
-
-    const response = await this.post(
-      '/auth/refresh',
-      { refreshToken },
-      { headers: {} }
-    );
-
-    if (response.accessToken) {
-      try {
-        localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
-      } catch (err) {
-        console.warn('Failed to update accessToken in localStorage:', err);
-      }
-    }
+    // The refresh token is an httpOnly cookie; the server reads it and hands back a new pair.
+    const response = await this.post('/auth/refresh', {}, { headers: {} });
+    // Nothing is stored here: the new cookies arrived with the response and the browser keeps them.
     return response;
   }
 }

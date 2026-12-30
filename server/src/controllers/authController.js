@@ -11,6 +11,7 @@ import {
   generateRefreshToken,
   verifyRefreshToken,
 } from '../utils/jwt.js';
+import { setSessionCookies, clearSessionCookies, readCookie, REFRESH_COOKIE } from '../utils/sessionCookies.js';
 import { userRepository } from '../repositories/userRepository.js';
 import { passwordResetService } from '../services/passwordResetService.js';
 import { sendPasswordResetEmail, sendEmailVerificationEmail, isMailConfigured } from '../utils/mailer.js';
@@ -106,6 +107,10 @@ export async function register(req, res, next) {
       console.error('❌ Failed to send the email verification mail:', mailError.message);
     }
 
+    // The browser gets its session in httpOnly cookies; the body still carries the tokens for
+    // scripts and non-browser clients that have no cookie jar.
+    setSessionCookies(req, res, { accessToken, refreshToken });
+
     res.status(201).json({
       success: true,
       message: 'Account created successfully.',
@@ -200,6 +205,8 @@ export async function login(req, res, next) {
       expiresAt,
     });
 
+    setSessionCookies(req, res, { accessToken, refreshToken });
+
     res.status(200).json({
       success: true,
       message: 'Signed in successfully.',
@@ -225,10 +232,11 @@ export async function login(req, res, next) {
  */
 export async function logout(req, res, next) {
   try {
-    const { refreshToken } = req.body;
+    const refreshToken = req.body?.refreshToken || readCookie(req, REFRESH_COOKIE);
     if (refreshToken) {
       await userRepository.deleteRefreshToken(refreshToken).catch(() => null);
     }
+    clearSessionCookies(req, res);
 
     res.status(200).json({
       success: true,
@@ -258,7 +266,14 @@ export async function getMe(req, res, next) {
  */
 export async function refreshToken(req, res, next) {
   try {
-    const { refreshToken } = refreshTokenSchema.parse(req.body);
+    // The browser has no refresh token in its body: it is in an httpOnly cookie. A body token is
+    // still accepted for scripts and other non-browser clients, but the cookie is the normal path,
+    // so the schema is only consulted when one is present.
+    const bodyToken = req.body?.refreshToken ? refreshTokenSchema.parse(req.body).refreshToken : null;
+    const refreshToken = bodyToken || readCookie(req, REFRESH_COOKIE);
+    if (!refreshToken) {
+      return res.status(401).json({ success: false, message: 'No session to refresh. Sign in again.' });
+    }
 
     let decoded;
     try {
@@ -300,6 +315,7 @@ export async function refreshToken(req, res, next) {
     };
 
     const newAccessToken = generateAccessToken(tokenPayload);
+    setSessionCookies(req, res, { accessToken: newAccessToken });
 
     res.status(200).json({
       success: true,

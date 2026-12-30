@@ -1,21 +1,25 @@
 import { verifyAccessToken } from '../utils/jwt.js';
 import { db } from '../config/db.js';
 import { isDatabaseUnavailable, SERVICE_UNAVAILABLE_MESSAGE } from './errorMiddleware.js';
+import { readCookie, ACCESS_COOKIE } from '../utils/sessionCookies.js';
 
 /**
  * Middleware to require and verify a valid JWT access token.
  */
 export async function requireAuth(req, res, next) {
   try {
+    // The browser sends the session as an httpOnly cookie. A Bearer header is still accepted for
+    // scripts and other non-browser clients that have no cookie jar.
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const cookieToken = readCookie(req, ACCESS_COOKIE);
+    if ((!authHeader || !authHeader.startsWith('Bearer ')) && !cookieToken) {
       return res.status(401).json({
         success: false,
-        message: 'Authentication required. Authorization header missing or malformed.',
+        message: 'Authentication required. Sign in first.',
       });
     }
 
-    const token = authHeader.split(' ')[1];
+    const token = cookieToken || (authHeader ? authHeader.split(' ')[1] : null);
     if (!token) {
       return res.status(401).json({
         success: false,
