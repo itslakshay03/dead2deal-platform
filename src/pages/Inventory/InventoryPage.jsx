@@ -220,6 +220,7 @@ export default function InventoryPage() {
               id="inventory-search"
               type="text"
               className={styles.searchInput}
+              aria-label="Search inventory" 
               placeholder="Search products, SKUs or categories…"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -326,6 +327,7 @@ export default function InventoryPage() {
                         value={item.status}
                         onChange={(e) => handleStatusChange(item.id, e.target.value)}
                         title="Click to change status"
+                        aria-label={`Change status for ${item.name || item.sku || 'this listing'}`}
                       >
                         <option value={INVENTORY_STATUS.ACTIVE}>{INVENTORY_STATUS.ACTIVE}</option>
                         <option value={INVENTORY_STATUS.AT_RISK}>{INVENTORY_STATUS.AT_RISK}</option>
