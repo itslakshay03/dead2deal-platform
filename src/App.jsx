@@ -87,7 +87,9 @@ function NotFound() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    {/* Under GitHub Pages the app lives at /<repo>/, so the router needs the same base
+        the assets were built with; without it every route falls through to not-found. */}
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ScrollToTop />
       {/* AuthProvider wraps all routes so every component can useAuth() */}
       <AuthProvider>
