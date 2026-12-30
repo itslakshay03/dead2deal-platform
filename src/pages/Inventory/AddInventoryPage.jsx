@@ -2,10 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
-import { createInventoryItem, updateInventoryItem as updateInventoryItemApi } from '../../services/inventoryService';
+import { createInventoryItem, getInventoryItem, updateInventoryItem as updateInventoryItemApi } from '../../services/inventoryService';
 import { uploadProductImages } from '../../services/assetService';
 import {
-  loadInventory, newInventoryId, generateMockIntelligence,
+  newInventoryId, generateMockIntelligence,
   INVENTORY_STATUS, INVENTORY_CATEGORIES, UNITS,
 } from '../../data/inventory';
 import styles from './AddInventory.module.css';
@@ -590,36 +590,44 @@ export default function AddInventoryPage() {
     }
   }, [form, isEditing, phase]);
 
-  // Pre-load existing inventory data if editing
+  // Pre-load existing inventory data if editing, from the platform rather than the browser's
+  // copy: the copy could be stale, or belong to a different device.
+  const [loadError, setLoadError] = useState('');
   useEffect(() => {
-    if (editId) {
-      const items = loadInventory();
-      const existing = items.find(i => i.id === editId || i.productId === editId);
-      if (existing) {
+    if (!editId) return undefined;
+    let cancelled = false;
+    getInventoryItem(editId)
+      .then((item) => {
+        if (cancelled || !item) return;
+        const images = Array.isArray(item.images) ? item.images : [];
         setForm({
-          title: existing.title || '',
-          sku: existing.sku || '',
-          category: existing.category || '',
-          subcategory: existing.subcategory || '',
-          brand: existing.brand || '',
-          model: existing.model || '',
-          location: existing.location || '',
-          description: existing.description || '',
-          condition: existing.condition || '',
-          conditionNote: existing.conditionNote || '',
-          quantity: existing.quantity != null ? String(existing.quantity) : '',
-          unit: existing.unit || 'Units',
-          moq: existing.moq != null ? String(existing.moq) : '',
-          referencePrice: existing.referencePrice != null ? String(existing.referencePrice) : '',
-          pricePerUnit: existing.pricePerUnit != null ? String(existing.pricePerUnit) : '',
-          currency: existing.currency || 'INR',
-          photos: existing.photos || [],
-          video: existing.video || null,
-          invoice: existing.invoice || null,
-          documents: existing.documents || [],
+          title: item.title || item.productName || '',
+          sku: item.sku || '',
+          category: item.category || '',
+          subcategory: item.subcategory || '',
+          brand: item.brand || '',
+          model: item.model || '',
+          location: [item.locationCity, item.locationState].filter(Boolean).join(', '),
+          description: item.description || '',
+          condition: item.condition || '',
+          conditionNote: item.conditionNote || '',
+          quantity: item.quantity != null ? String(item.quantity) : '',
+          unit: item.unit || 'Units',
+          moq: item.moq != null ? String(item.moq) : '',
+          referencePrice: item.originalPrice != null ? String(item.originalPrice) : '',
+          pricePerUnit: item.unitPrice != null ? String(item.unitPrice) : '',
+          currency: 'INR',
+          photos: images,
+          video: null,
+          invoice: null,
+          documents: [],
         });
-      }
-    }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(err?.message || 'Could not load this listing from the platform.');
+      });
+    return () => { cancelled = true; };
   }, [editId]);
 
   // ── Validation per step ──────────────────────────────────────
@@ -796,6 +804,16 @@ export default function AddInventoryPage() {
             <p style={{ margin: '8px 0 0', fontSize: 12 }}>
               Nothing you typed is lost, and the photos you picked are still attached to this form.
             </p>
+          </div>
+        )}
+
+        {loadError && (
+          <div role="alert" style={{
+            background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b',
+            borderRadius: 10, padding: '12px 16px', marginBottom: 16, fontSize: 14,
+          }}>
+            <strong>This listing could not be loaded.</strong> {loadError} Editing it now would
+            overwrite it with an empty form, so reload before making changes.
           </div>
         )}
 

@@ -34,3 +34,13 @@ export const passwordResetLimiter = rateLimit({
   legacyHeaders: false,
   message: limitBody('Too many password reset requests. Please try again later.'),
 });
+
+// Money-touching writes: a tighter ceiling than the global one, because a loop or a bug here
+// creates payment intents and orders rather than just reading pages.
+export const moneyWriteLimiter = rateLimit({
+  windowMs: minutes(10),
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: limitBody('Too many payment attempts. Please wait a few minutes and try again.'),
+});
