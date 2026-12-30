@@ -24,7 +24,10 @@ export default function ImageGallery({
     setZoomed(false);
   }, [productTitle]);
 
-  const safeImages = images.length ? images : ['https://images.unsplash.com/photo-1553413077-190dd305871c?w=800&q=60'];
+  // A listing with no photo shows no photo. A stock warehouse image is a picture of goods
+  // nobody has seen, on a page that is making a claim about this listing.
+  const safeImages = images.filter(Boolean);
+  const hasImages = safeImages.length > 0;
   const thumbItems = safeImages.map((src) => ({ src, isVideo: false }));
   if (hasVideo) thumbItems.push({ src: safeImages[0], isVideo: true });
 
@@ -38,14 +41,33 @@ export default function ImageGallery({
       <div className={styles.gallery}>
         {/* ── Main Image ── */}
         <div className={styles.mainImageWrap}>
-          <img
-            src={activeSrc}
-            alt={`${productTitle} — view ${activeIdx + 1}`}
-            className={styles.mainImage}
-            onError={e => {
-              e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=800&q=60';
-            }}
-          />
+          {hasImages ? (
+            <img
+              src={activeSrc}
+              alt={`${productTitle} — view ${activeIdx + 1}`}
+              className={styles.mainImage}
+              onError={e => {
+                e.target.style.visibility = 'hidden';
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: '100%',
+                aspectRatio: '16 / 9',
+                background: '#eef2f7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#94a3b8',
+                fontSize: 13,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+              }}
+            >
+              No photo
+            </div>
+          )}
           {condition && <span className={styles.conditionBadge}>{condition}</span>}
           {onWishlistToggle && (
             <button
@@ -75,20 +97,24 @@ export default function ImageGallery({
           >
             <ChevronRight size={20} />
           </button>
-          {/* Zoom hint */}
-          <button
-            className={styles.zoomBtn}
-            onClick={() => setZoomed(true)}
-            aria-label="Zoom image"
-            type="button"
-          >
-            <ZoomIn size={16} />
-          </button>
-          {/* Image counter */}
-          <span className={styles.counter}>{activeIdx + 1} / {thumbItems.length}</span>
+          {/* Zoom hint and counter only make sense when there is a photo to look at. */}
+          {hasImages && (
+            <>
+              <button
+                className={styles.zoomBtn}
+                onClick={() => setZoomed(true)}
+                aria-label="Zoom image"
+                type="button"
+              >
+                <ZoomIn size={16} />
+              </button>
+              <span className={styles.counter}>{activeIdx + 1} / {thumbItems.length}</span>
+            </>
+          )}
         </div>
 
         {/* ── Thumbnails ── */}
+        {hasImages && (
         <div className={styles.thumbsRow} role="list" aria-label="Product images">
           {thumbItems.map((item, idx) => (
             <button
@@ -106,7 +132,7 @@ export default function ImageGallery({
                 className={styles.thumbImg}
                 loading="lazy"
                 onError={e => {
-                  e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=100&q=60';
+                  e.target.style.visibility = 'hidden';
                 }}
               />
               {item.isVideo && (
@@ -117,6 +143,7 @@ export default function ImageGallery({
             </button>
           ))}
         </div>
+        )}
       </div>
 
       {/* ── Zoom Lightbox ── */}
@@ -134,7 +161,7 @@ export default function ImageGallery({
             className={styles.lightboxImage}
             onClick={e => e.stopPropagation()}
             onError={e => {
-              e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=1200&q=80';
+              e.target.style.visibility = 'hidden';
             }}
           />
           <button

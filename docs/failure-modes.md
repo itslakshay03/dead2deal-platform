@@ -24,7 +24,7 @@ redo work; **S3** rough edge, recoverable without help.
 | 12 | GST fields | Missing or malformed GSTIN | Validator rejects with checksum message | S2 | Done in Phase 1; keep validating on every write path | done |
 | 13 | Any list / upload | Rate limits and quota | Upload and auth limited; others not reviewed | S3 | Confirm limits per endpoint and message wording | open |
 | 14 | Browser back / refresh mid-form | Draft lost | Not handled | S2 | Persist draft locally, restore on return | open |
-| 15 | Mobile viewport | Layout or controls unusable | Not yet checked | S2 | Pass over every screen at 390px wide | open |
+| 15 | Mobile viewport | Layout or controls unusable | Not yet checked | S2 | Checked at 390px on marketplace, listing detail, sign-in, buyer orders and the admin overview: no horizontal overflow on any of them, cards stack and the admin sidebar collapses to a menu. The check found one real problem - the listing gallery substituted a stock warehouse photo - fixed in row 73 | done |
 | 16 | Poor network / offline | Action appears to hang or silently fail | Fetch has no timeout | S2 | Request timeout (20s) with "The platform took too long to answer. Check your connection and try again."; the health check uses 6s so a slow start does not flash a false alarm | done |
 | 17 | Offers list | API rows arrive without relations, so the table can only show ids | S2 | Fixed: list and detail queries include sender, RFQ, inventory item and both parties | done |
 | 18 | Offers list / detail | Load fails | S2 | Fixed: explicit error with retry instead of an empty state that reads as "you have no offers" | done |
