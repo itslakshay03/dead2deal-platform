@@ -317,12 +317,30 @@ model Order {
   offer             Offer?        @relation(fields: [offerId], references: [id], onDelete: SetNull)
   payment           Payment?
   statusEvents      OrderStatusEvent[]
+  reviews           Review[]
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
   @@index([buyerId])
   @@index([sellerId])
   @@index([status])
+}
+
+// A review exists only against a completed order, one per side, and always carries its author.
+// No anonymous reviews, no reviews of listings the reviewer never bought.
+model Review {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  authorId  String
+  subjectId String
+  side      String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([orderId, side])
+  @@index([subjectId])
 }
 
 // Every status change is written here, so a buyer can see what happened and when instead of

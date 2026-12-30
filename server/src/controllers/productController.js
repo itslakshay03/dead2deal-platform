@@ -1,3 +1,4 @@
+import { reviewRepository } from '../repositories/reviewRepository.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { db } from '../config/db.js';
 
@@ -172,6 +173,8 @@ export async function getPublicSellerProfile(req, res, next) {
       limit: 24,
     });
 
+    const reviews = await reviewRepository.summaryForSubject(sellerId).catch(() => ({ count: 0, average: null }));
+
     const [ordersCompleted, ordersTotal] = await Promise.all([
       db.order.count({ where: { sellerId, status: { in: ['DELIVERED', 'COMPLETED'] } } }),
       db.order.count({ where: { sellerId } }),
@@ -194,6 +197,8 @@ export async function getPublicSellerProfile(req, res, next) {
         ordersCompleted,
         // Stated as a count, not a rate: with no orders there is no record to describe.
         completionRate: ordersTotal > 0 ? Math.round((ordersCompleted / ordersTotal) * 100) : null,
+        // Null, not 0: a seller nobody has reviewed yet has no rating, not a bad one.
+        rating: reviews.count > 0 ? { average: reviews.average, count: reviews.count } : null,
       },
       products: items.map(toPublicProduct),
     });

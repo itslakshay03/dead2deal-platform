@@ -4,12 +4,13 @@ import { BadgeCheck, Building2, ChevronRight, Clock3, MapPin, Package, ShieldChe
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import ProductCard from '../../components/ui/ProductCard';
-import { fetchSellerProfile } from '../../services/marketplaceService';
+import { fetchSellerProfile, fetchSellerReviews } from '../../services/marketplaceService';
 import styles from './PublicSellerProfilePage.module.css';
 
 export default function PublicSellerProfilePage() {
   const { sellerId } = useParams();
   const [state, setState] = useState({ loading: true, seller: null, record: null, listings: [], error: null, missing: false });
+  const [reviews, setReviews] = useState({ summary: { count: 0, average: null }, items: [] });
 
   useEffect(() => {
     let cancelled = false;
@@ -24,6 +25,9 @@ export default function PublicSellerProfilePage() {
         const missing = /404|not found/i.test(err?.message || '');
         setState({ loading: false, seller: null, record: null, listings: [], error: err?.message || 'Could not load this seller.', missing });
       });
+    fetchSellerReviews(sellerId)
+      .then((res) => { if (!cancelled) setReviews({ summary: res.summary, items: res.reviews }); })
+      .catch(() => { if (!cancelled) setReviews({ summary: { count: 0, average: null }, items: [] }); });
     return () => { cancelled = true; };
   }, [sellerId]);
 
@@ -108,6 +112,11 @@ export default function PublicSellerProfilePage() {
               <strong>{record.completionRate === null ? 'No orders yet' : `${record.completionRate}%`}</strong>
               <span>Completion Rate</span>
             </div>
+            <div>
+              <Star size={19} />
+              <strong>{reviews.summary.count ? `${reviews.summary.average} / 5` : 'No reviews yet'}</strong>
+              <span>{reviews.summary.count ? `${reviews.summary.count} review${reviews.summary.count === 1 ? '' : 's'}` : 'Seller rating'}</span>
+            </div>
           </div>
         </section>
 
@@ -136,6 +145,34 @@ export default function PublicSellerProfilePage() {
             </div>
           </aside>
         </div>
+
+        <section className={styles.card} style={{ marginTop: 20 }}>
+          <h2>Reviews</h2>
+          {reviews.items.length === 0 ? (
+            <p style={{ margin: 0, color: '#64748b', fontSize: 14 }}>
+              No reviews yet. A review can only be written by someone who completed an order with this
+              seller on Dead2Deal, so there is nothing to show until then.
+            </p>
+          ) : (
+            <>
+              <p style={{ margin: '0 0 14px', color: '#475569', fontSize: 14 }}>
+                {reviews.summary.average} out of 5 from {reviews.summary.count} completed order{reviews.summary.count === 1 ? '' : 's'}.
+              </p>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 14 }}>
+                {reviews.items.map((review) => (
+                  <li key={review.id} style={{ borderTop: '1px solid #f1f5f9', paddingTop: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#334155' }}>
+                      <strong>{review.authorCompany || review.authorName || 'Buyer'}</strong>
+                      <span style={{ color: '#059669', fontWeight: 700 }}>{review.rating} / 5</span>
+                      <span style={{ color: '#94a3b8' }}>{new Date(review.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    </div>
+                    {review.comment && <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>{review.comment}</p>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
 
         <section className={styles.listingsSection}>
           <div className={styles.sectionHeader}>

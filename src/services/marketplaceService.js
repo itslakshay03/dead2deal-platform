@@ -106,3 +106,9 @@ export async function fetchSellerProfile(sellerId) {
     products,
   };
 }
+
+/** A seller's reviews, as recorded against completed orders. */
+export async function fetchSellerReviews(sellerId) {
+  const res = await apiClient.get(`/reviews/seller/${encodeURIComponent(sellerId)}`);
+  return { summary: res?.summary || { count: 0, average: null }, reviews: res?.reviews || [] };
+}

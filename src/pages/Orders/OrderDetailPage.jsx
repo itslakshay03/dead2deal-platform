@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { getOrderById } from '../../services/orderService';
+import { getOrderReviewState, submitReview } from '../../services/reviewService';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -46,6 +47,28 @@ export default function OrderDetailPage() {
       .catch((err) => { if (!cancelled) setState({ loading: false, order: null, error: err?.message || 'Could not load this order.' }); });
     return () => { cancelled = true; };
   }, [id]);
+
+  const [reviewState, setReviewState] = useState({ loading: true, canReview: false, myReview: null });
+  const [form, setForm] = useState({ rating: 0, comment: '', sending: false, message: '' });
+
+  useEffect(() => {
+    if (!id) return;
+    getOrderReviewState(id)
+      .then((res) => setReviewState({ loading: false, canReview: Boolean(res?.canReview), myReview: res?.myReview || null }))
+      .catch(() => setReviewState({ loading: false, canReview: false, myReview: null }));
+  }, [id]);
+
+  const sendReview = async () => {
+    if (!form.rating) { setForm((f) => ({ ...f, message: 'Pick a rating from 1 to 5 first.' })); return; }
+    setForm((f) => ({ ...f, sending: true, message: '' }));
+    try {
+      const res = await submitReview({ orderId: id, rating: form.rating, comment: form.comment });
+      setReviewState({ loading: false, canReview: false, myReview: res?.review || null });
+      setForm({ rating: 0, comment: '', sending: false, message: '' });
+    } catch (err) {
+      setForm((f) => ({ ...f, sending: false, message: err?.message || 'Could not save the review.' }));
+    }
+  };
 
   const { order, loading, error } = state;
 
@@ -139,6 +162,63 @@ export default function OrderDetailPage() {
               );
             })}
           </ol>
+        )}
+      </div>
+
+      <div style={{ ...card, marginTop: 16 }}>
+        <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>Your review</h3>
+        {reviewState.myReview ? (
+          <p style={{ margin: 0, fontSize: 14, color: '#334155' }}>
+            You rated this order {reviewState.myReview.rating} out of 5.
+            {reviewState.myReview.comment ? ` "${reviewState.myReview.comment}"` : ''}
+          </p>
+        ) : reviewState.canReview ? (
+          <div>
+            <p style={{ margin: '0 0 10px', fontSize: 13.5, color: '#64748b' }}>
+              This order is complete, so you can rate it once. The other side sees your rating and comment.
+            </p>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, rating: n }))}
+                  aria-label={`Rate ${n} out of 5`}
+                  style={{
+                    width: 36, height: 36, borderRadius: 8, cursor: 'pointer',
+                    border: form.rating >= n ? '1px solid #059669' : '1px solid #e2e8f0',
+                    background: form.rating >= n ? '#ecfdf5' : '#fff', fontWeight: 700, color: '#0f172a',
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <textarea
+              value={form.comment}
+              onChange={(e) => setForm((f) => ({ ...f, comment: e.target.value }))}
+              placeholder="How did this order go? (optional)"
+              rows={3}
+              style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 14, fontFamily: 'inherit' }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10 }}>
+              <button
+                type="button"
+                onClick={sendReview}
+                disabled={form.sending}
+                style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#059669', color: '#fff', fontWeight: 700, cursor: form.sending ? 'wait' : 'pointer' }}
+              >
+                {form.sending ? 'Saving…' : 'Submit review'}
+              </button>
+              {form.message && <span style={{ fontSize: 13, color: '#b91c1c' }}>{form.message}</span>}
+            </div>
+          </div>
+        ) : (
+          <p style={{ margin: 0, fontSize: 14, color: '#64748b' }}>
+            {order.status === 'COMPLETED'
+              ? 'You have already reviewed this order.'
+              : 'A review opens once the order is completed.'}
+          </p>
         )}
       </div>
 
