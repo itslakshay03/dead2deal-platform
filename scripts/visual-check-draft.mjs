@@ -1,6 +1,6 @@
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
-const APP = process.env.APP_URL || 'http://127.0.0.1:4204';
+const APP = process.env.APP_URL || 'http://127.0.0.1:4205';
 const seed = JSON.parse(fs.readFileSync('/tmp/seed-verify.json', 'utf8'));
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'], protocolTimeout: 180000 });
 const page = await browser.newPage();
