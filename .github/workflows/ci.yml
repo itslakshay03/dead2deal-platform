@@ -70,3 +70,25 @@ jobs:
       - name: test
         working-directory: server
         run: node --test --test-concurrency=1 tests/*.test.mjs
+
+      # The idempotency replay has to be proven against a real server and a real database, not
+      # read off the code: boot the API on the CI database and send the same key twice.
+      - name: boot api
+        working-directory: server
+        env:
+          PORT: '5055'
+        run: |
+          node src/server.js > /tmp/api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5055/api/health > /dev/null; then echo "api up"; exit 0; fi
+            sleep 2
+          done
+          echo "api did not start"; cat /tmp/api.log; exit 1
+      - name: idempotency replay
+        working-directory: server
+        env:
+          API_URL: http://127.0.0.1:5055/api
+        run: node ../scripts/check-idempotency.mjs
+      - name: api log on failure
+        if: failure()
+        run: cat /tmp/api.log || true
