@@ -1,0 +1,208 @@
+# Dead2Deal — Handover
+
+**Phase 8 close, prepared 30 December 2026.** This document is built from the project register
+(`docs/failure-modes.md`), the client ask (`docs/client-inputs.md`) and the operations record
+(`docs/operations.md`), and from checks run against the build on the day. Where something could
+not be verified, it says so rather than claiming it works.
+
+Two facts up front, because they decide how the demo may be shown:
+
+> **Payments run in test mode only.** Razorpay is wired and exercised against its test
+> environment. Real money cannot move until the client completes Razorpay's KYC and supplies the
+> account's own key id, key secret, webhook secret, PAN and bank account. That approval is the
+> client's to obtain; no amount of work on the platform can substitute for it.
+
+> **The demo catalogue deliberately carries no product photos.** Every demo lot shows a
+> "NO PHOTO" block instead of an image. A stock photo that is not the actual goods makes a
+> listing look less trustworthy than an empty slot, so nothing was filled in. Real photos, or a
+> stock library the client is happy with, drop straight into the same slots.
+
+---
+
+## 1. What is finished and verified
+
+Each line says what it does and how it was checked. "Run" means the behaviour was exercised
+against the running API, not read in the code. "Screen" means the page was opened in a browser
+and the resulting image inspected. "CI" means the automated workflow on GitHub ran green.
+
+### Catalogue, search and storefront
+- **Marketplace with working search and filters** — keyword, category, location, price range,
+  quantity and condition, with sorting and pagination that survives a reload. Run against the
+  API, and the paged result was read back after a refresh.
+- **Seller storefront** — the seller's details, verification state, live listings and response
+  record, on one page. Screen.
+- **Listing detail** — a real listing's own page, with its condition, quantity, price, seller and
+  a working request-for-quotation and offer path. Screen.
+- **Saved items** — the heart on a listing writes to the account, survives a reload, and the
+  wishlist page lists what was saved. Run and screen.
+- **No invented imagery** — a listing without a photo shows a plain placeholder; a seller who is
+  not verified is never labelled as verified. Both were found as defects during the build and
+  fixed (register rows 78-82).
+
+### Orders and money path
+- **Order detail with a status timeline** — every state change is recorded with a timestamp and
+  rendered in the buyer's own timezone. The timezone handling was a real defect, found and fixed
+  (an order showed times shifted by hours); the timeline was re-shot after the fix.
+- **Payment states** — pending, secured, payout pending, paid out — drive the order rather than
+  sitting in a table nobody reads.
+- **Commission and payout** are computed from the client's configured numbers. There is no
+  default: without `PLATFORM_COMMISSION_PERCENT` the payout refuses to compute instead of
+  inventing a rate. Run.
+- **Idempotency** — a repeated create or money call with the same key returns the first result
+  rather than charging or ordering twice. Proven in CI against a real server.
+
+### Reviews and disputes
+- **Reviews and ratings only after a completed order**, one per order per side, attributed to the
+  account that wrote them, with no anonymous reviews. Run and screen. Where there are none, the
+  page says there are none rather than showing invented ones.
+- **Dispute flow end to end** — buyer raises it from the order, the admin reviews it, the
+  resolution is recorded, and the payout follows the resolution. Run, and the money path was
+  checked separately.
+
+### Admin
+- **Analytics and settings endpoints and pages** — the two pages that used to say "not built" now
+  read real counts and the platform's own configured values. Screen.
+- **Disputes queue** with resolution. Screen.
+- **Users, sellers, KYC, orders, offers, RFQs, audit log** — all reachable and reading from the
+  API.
+
+### Accounts and access
+- **Sign up, sign in, sign out** with hashed passwords and signed, time-limited tokens.
+- **Password reset** proven end to end: request, single-use signed link, new password, old one
+  rejected. When the server has no mail configured, the page says the mail could not be sent
+  instead of telling the user to check an inbox. Run.
+- **Email verification** proven end to end: the link confirms once, the second use says it was
+  already confirmed, a tampered signature is refused, and the signed-in banner asks an
+  unconfirmed account to confirm. Run and screen. Two defects were found and fixed here: a broken
+  layout in the failure state, and a double-submit that made a fresh link report "already
+  confirmed".
+- **Admin sign-in is a separate door** — an admin account signs in through the admin portal only.
+
+### Public pages, legal and SEO
+- **Legal pages are explicit placeholders** the client can edit in one file, with no invented
+  company name and no invented "last updated" date.
+- **Help/FAQ, How it works and Resources** rewritten to describe what the platform actually does.
+  The FAQ previously promised a 2-4% fee, a 14-28 day time to deal, named freight carriers with
+  live GPS, an RBI escrow account and automatic verification of company documents. None of that
+  was true, so all of it is gone; the pages now describe seller-declared condition, the fee shown
+  on the order summary, recorded RFQ rounds, the dispute path and what a verification badge
+  actually means.
+- **Per-page titles and descriptions** on the public pages, including listing detail and seller
+  storefront, checked by reading the live page's title. **`robots.txt`** and a **`sitemap.xml`**.
+
+### Accessibility and mobile
+- **28 pages checked at 390px wide**: no horizontal overflow anywhere, no image without alt text,
+  no button or link without an accessible name, no console errors. Fixes that came out of it:
+  a missing page heading on the marketplace, two headings competing on three dashboard pages,
+  unlabelled search boxes, filters and per-row status dropdowns, and fourteen profile form fields
+  whose visible labels were never associated with their inputs.
+- **Mobile screenshots** of the main screens were taken from the current build and inspected.
+
+### Operations
+- **Request ids and JSON error logs** — every response carries `X-Request-Id`; every failing
+  request writes one parseable line with the same id, so a screenshot from a user traces to a log
+  line. Verified by making the requests.
+- **Fatal process handlers** — an exception outside a request logs and exits so the host restarts
+  a clean process, instead of serving from a broken one. Verified by causing the failure.
+- **Backup script** with retention, which strips Prisma-only URL parameters, deletes a partial
+  dump on failure and refuses an empty one. Every failure path was run for real. See section 2:
+  a successful dump has **not** been verified.
+- **Security and performance measured** on the live hosts: full security headers on the API, CORS
+  allowlist refusing a foreign origin with 403, rate limits that really do return 429, no secret
+  of any kind in the deployed JavaScript bundle, live site TTFB 40-58 ms, hosted API 232-718 ms
+  for health and 243-309 ms for a product list.
+
+---
+
+## 2. What is left, and why
+
+- **A backup has never been produced or restored.** The script exists and fails safely, but this
+  build machine's `pg_dump` is version 14 while the database is 19, and `pg_dump` refuses a newer
+  server. The first real dump and a restore must happen on the host. **No backup exists today.**
+- **The hosted API is one build behind.** It does not yet return `X-Request-Id`, so it predates
+  the operations work and needs a redeploy to pick up request ids and JSON error logs.
+- **The static site sends no security headers beyond HSTS.** GitHub Pages does not let a project
+  site set response headers. A content security policy has to be added at a proxy or CDN in front
+  of the site, or on the client's own domain.
+- **Session tokens live in `localStorage`, not httpOnly cookies.** Any cross-site scripting could
+  read them. Fixing it properly means `SameSite=None; Secure` cookies, credentials on one named
+  origin, and a change to how the app restores a session — a session-model change, not something
+  to do half-way at the end of a build.
+- **Verification is manual.** A GSTIN is checked for format and then sits at "format valid,
+  awaiting review" until a person checks it. A checksum-valid GSTIN is never presented as
+  verified. Automated checks need the client's GSTN access.
+- **The admin sidebar's dispute count does not refresh** after a dispute is resolved without a
+  page reload. Cosmetic, known, unfixed.
+- **Signed-in pages keep the generic site title.** They are behind authentication and are not
+  indexed, so this was left below the public pages.
+- **Dependency vulnerability scanning has not run.** `npm audit` needs the package registry,
+  which this build machine cannot reach. It should run in CI, where it can.
+- **The API does not compress responses.** Worth adding at the host; it changes nothing on the
+  static site, which the CDN compresses itself.
+- **Payments are test mode.** See the box at the top.
+
+---
+
+## 3. What the client must supply
+
+Each item says what it unblocks. The first three are the ones that decide whether this can go
+live at all.
+
+### Money
+- **Razorpay KYC, PAN and bank account, then the account's own key id, key secret and webhook
+  secret.** Until this exists, payments are test mode only and no real money can move. KYC takes
+  weeks, so it should start now.
+- **The commission percentage** the platform keeps per transaction. No default is assumed: the
+  payout refuses to compute without it.
+- **Payout timing** — how many days after delivery a seller is paid. Same rule.
+- **Platform GSTIN and legal name** for the platform-fee invoice, and the GST rate that applies
+  to the fee if it differs from 18%.
+- **Refund policy** — who may refund, within what window, and what is deducted.
+- **Bank account and IFSC for seller payouts**, and whether payouts are per order or batched.
+
+### Mail
+- **SMTP credentials and a from-address.** Until they exist, password reset and email
+  verification cannot send anything. The pages say exactly that rather than pretending a mail
+  went out, which is the honest behaviour but not a finished flow.
+
+### Images
+- **A Cloudinary account** (cloud name, API key, API secret) for real product images, plus the
+  photos themselves or a stock library the client is happy with. The demo shows none by choice.
+
+### Trust and verification
+- **GSTN API access or a verification vendor** for real GSTIN checks. Until then every submission
+  waits for a person, which does not scale past a few sellers a day.
+- **Who verifies, and how fast** — the platform team or the client's compliance desk, and the
+  turnaround sellers are promised.
+- **What verification unlocks** — may an unverified business list at all, or list but not be paid?
+  The gate is built and currently permissive because that is a policy decision.
+- **The document set** required beyond GSTIN, and where documents are stored.
+
+### Hosting and operations
+- **A host for the API** with Postgres, its public URL, and a decision on who operates it. The web
+  app deploys from CI to Pages today; the API needs its own home.
+- **Domain and DNS access**, so the app and API can sit on the client's own domain, with TLS.
+- **A content security policy at the CDN or proxy** in front of the static site.
+- **An error tracker account and DSN** (Sentry or similar) if errors should be aggregated and
+  alerted, rather than only logged.
+- **A nightly backup schedule on the host**, with `pg_dump` matching the database's major version,
+  storage that is not the database server, and one restore actually tried.
+- **Database network access restricted** to the API host.
+
+### Content and policy
+- **Legal page content** — terms, privacy, refund policy and seller agreement — in the client's
+  own words. The current pages are marked placeholders so nobody mistakes them for final.
+- **Who operates the admin desk** — verification queue, suspensions, refunds — and whether that is
+  the client's staff or ours.
+- **The dispute policy**: who decides, within what window, and what evidence is required.
+
+---
+
+## How this was checked
+
+The web app is deployed from CI to GitHub Pages; the API is hosted separately. During the build
+every feature above was exercised against a running API and database, the pages were opened in a
+browser and the resulting screenshots inspected before anything was reported as working, and the
+automated build-and-test workflow ran green on every push. The register in
+`docs/failure-modes.md` lists every defect found along the way — 87 rows — with what it was and
+what fixed it; the open rows are exactly the items in section 2.
