@@ -26,6 +26,13 @@ export const RFQ_STATUS_MAP = {
 
 const num = (value) => (value === null || value === undefined ? null : Number(value));
 
+const firstImage = (images) => {
+  if (!Array.isArray(images) || images.length === 0) return null;
+  const first = images[0];
+  if (typeof first === 'string') return first;
+  return first?.url || first?.secureUrl || first?.secure_url || null;
+};
+
 const companyOf = (user) => user?.company?.companyName || user?.name || null;
 
 const locationOf = (user) =>
@@ -63,16 +70,21 @@ export const normalizeOffer = (offer) => {
     id: offer.id,
     type: 'Offer',
     rfqId: offer.rfqId,
-    buyerId: sender.id,
-    buyer: profileOf(sender),
-    buyerCompany: companyOf(sender),
-    buyerVerified: Boolean(sender.company?.isVerified),
-    buyerLocation: locationOf(sender),
+    // Either party can send an offer, so the buyer is always the RFQ's buyer and the
+    // seller is the RFQ's seller - never whoever happened to send this message.
+    buyerId: offer.rfq?.buyer?.id || sender.id,
+    buyer: profileOf(offer.rfq?.buyer || sender),
+    buyerCompany: companyOf(offer.rfq?.buyer) || companyOf(sender),
+    buyerVerified: Boolean((offer.rfq?.buyer || sender).company?.isVerified),
+    buyerLocation: locationOf(offer.rfq?.buyer) || locationOf(sender),
     sellerName: companyOf(offer.rfq?.seller),
     seller: profileOf(offer.rfq?.seller),
+    senderId: sender.id,
     productTitle: item.title || item.productName || 'Inventory item',
     productCondition: item.category || '',
-    productImage: Array.isArray(item.images) ? item.images[0] : null,
+    productImage: firstImage(item.images),
+    availableQty: num(item.quantity),
+    listedPrice: num(item.unitPrice),
     quantity: offer.quantity,
     offerPrice: num(offer.amount),
     targetPrice: num(offer.rfq?.requestedPrice),
@@ -103,7 +115,9 @@ export const normalizeRFQ = (rfq) => {
     seller: profileOf(rfq.seller),
     productTitle: item.title || item.productName || 'Inventory item',
     productCondition: item.category || '',
-    productImage: Array.isArray(item.images) ? item.images[0] : null,
+    productImage: firstImage(item.images),
+    availableQty: num(item.quantity),
+    listedPrice: num(item.unitPrice),
     quantity: rfq.quantity,
     offerPrice: null,
     targetPrice: num(rfq.requestedPrice),

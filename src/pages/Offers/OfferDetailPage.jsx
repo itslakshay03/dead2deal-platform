@@ -163,7 +163,6 @@ export default function OfferDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { triggerWorkflowNotif } = useNotifications();
   const isSeller = user?.role === 'seller';
 
   const [offer, setOffer] = useState(null);
@@ -398,12 +397,17 @@ export default function OfferDetailPage() {
             <div className={styles.card}>
               <p className={styles.cardTitle}>Product</p>
               <div className={styles.productRow}>
-                <img
-                  src={offer.productImage}
-                  alt={offer.productTitle}
-                  className={styles.productThumb}
-                  onError={e => { e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=160&q=60'; }}
-                />
+                {offer.productImage ? (
+                  <img
+                    src={offer.productImage}
+                    alt={offer.productTitle}
+                    className={styles.productThumb}
+                  />
+                ) : (
+                  <div className={styles.productThumb} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f3f4f6', color: '#9ca3af' }}>
+                    <Package size={22} />
+                  </div>
+                )}
                 <div className={styles.productInfo}>
                   <p className={styles.productName}>{offer.productTitle}</p>
                   <span className={styles.productCond}>
@@ -539,10 +543,15 @@ export default function OfferDetailPage() {
             <div className={styles.card}>
               <p className={styles.cardTitle}>Trust & Transparency</p>
               <div className={styles.trustList}>
-                <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Business Verified</div>
-                <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Seller-Declared Condition</div>
-                <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Seller-Provided Evidence Available</div>
-                <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> B2B Transaction Record</div>
+                {(offer.seller?.verified || offer.buyer?.verified) ? (
+                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Business verified with GSTIN</div>
+                ) : (
+                  <div className={styles.trustItem}><span className={styles.trustDot}>·</span> Business not verified yet</div>
+                )}
+                {offer.productCondition && (
+                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Condition declared: {offer.productCondition}</div>
+                )}
+                <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Every offer, counter and acceptance is recorded on the platform</div>
               </div>
             </div>
           </div>

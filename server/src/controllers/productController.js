@@ -24,13 +24,14 @@ export function toPublicProduct(item) {
         id: item.seller.id,
         name: item.seller.company?.companyName || item.seller.name || 'Verified Industrial Seller',
         city: item.seller.company?.city || item.locationCity || 'India',
-        isVerified: item.seller.company?.isVerified ?? true,
+        // A missing company record is not a verification. Never claim one we cannot show.
+        isVerified: Boolean(item.seller.company?.isVerified),
       }
     : {
         id: item.sellerId,
-        name: 'Verified Industrial Seller',
+        name: 'Seller',
         city: item.locationCity || 'India',
-        isVerified: true,
+        isVerified: false,
       };
 
   return {

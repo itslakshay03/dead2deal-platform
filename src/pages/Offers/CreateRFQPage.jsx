@@ -5,7 +5,7 @@ import {
   MessageSquare, Calendar, DollarSign, Info, ShieldCheck,
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
-import { getInventoryItem } from '../../services/inventoryService';
+import { apiClient } from '../../services/apiClient';
 import { createRFQ } from '../../services/rfqService';
 import { useAuth } from '../../context/AuthContext';
 import { checkContactGuard } from '../../utils/contactGuard';
@@ -49,6 +49,8 @@ export default function CreateRFQPage() {
     contactPerson: user?.name || '',
     gst:           '',
   });
+  const totalValue = Number(form.quantity || 0) * Number(form.targetPrice || 0);
+
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -59,9 +61,11 @@ export default function CreateRFQPage() {
       setLoadingProduct(true);
       setProductError('');
       try {
-        const item = await getInventoryItem(productId);
+        // The public product route: buyers are not allowed to read /inventory, and the
+        // marketplace view of a listing is the one an RFQ is raised against.
+        const res = await apiClient.get(`/products/${productId}`);
         if (cancelled) return;
-        const listing = mapListing(item.item || item);
+        const listing = mapListing(res.product || res.item || res);
         setProduct(listing);
         setForm((prev) => ({
           ...prev,
