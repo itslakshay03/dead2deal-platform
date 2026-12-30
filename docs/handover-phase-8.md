@@ -204,6 +204,15 @@ Each item says what it unblocks. The first three decide whether this can go live
   the paid plan with longer history, or a nightly dump stored off the database host with
   `pg_dump` matching the database's major version, and one restore tried from it.
 - **Database network access restricted** to the API host.
+- **Who owns the two hosting accounts.** They are not the same account, and neither is a
+ client account yet. The API runs on Lakshay's personal Render account
+ (`lakshayanand3939@gmail.com`, workspace "My Workspace", service `dead2deal-api`), and the
+ database runs on the project Gmail's Neon account (`dead2deal.platform@gmail.com`, project
+ `dead2deal`, branch `production`). Both logins are in the Instinct vault, and the redeploy is
+ driven by the repository secret `RENDER_DEPLOY_HOOK_URL`, which points at that one service.
+ On handover the client needs control of both accounts, or the platform re-created under
+ accounts they own; either way, rotate the Render deploy hook secret and reissue the Neon
+ connection string in the Render environment variables at the moment of transfer.
 
 ### Content and policy
 - **Legal page content**: terms, privacy, refund policy and seller agreement, in the client's own
