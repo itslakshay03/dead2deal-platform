@@ -9,6 +9,7 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import { getPlatformStats } from '../../services/statsService';
 import Footer from '../../components/layout/Footer';
 import styles from './AboutPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 // These were fixed marketing numbers (₹850Cr, 2,500 businesses, 78% recovery). They are now the
 // platform's own counts, and a tile only appears when the number behind it is real.
@@ -91,6 +92,10 @@ const LEADERSHIP = [
 ];
 
 export default function AboutPage() {
+  usePageMeta({
+    title: 'About Dead2Deal',
+    description: 'Why Dead2Deal exists: a B2B marketplace for surplus and slow-moving industrial stock in India.',
+  });
   const [stats, setStats] = useState(null);
   useEffect(() => {
     let cancelled = false;

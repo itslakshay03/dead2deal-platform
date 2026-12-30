@@ -9,6 +9,7 @@ import ProductCard from '../../components/ui/ProductCard';
 import SortDropdown from '../../components/ui/SortDropdown';
 import { fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './MarketplacePage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 /* ── Default filter state ──────────────────────────────────── */
 const DEFAULT_FILTERS = {
@@ -77,6 +78,10 @@ function filtersFromParams(params) {
 
 /* ── Main Marketplace Page ─────────────────────────────────── */
 export default function MarketplacePage() {
+  usePageMeta({
+    title: 'Marketplace — surplus and dead stock lots | Dead2Deal',
+    description: 'Browse live surplus lots from verified and unverified sellers across India: machinery, metals, chemicals, packaging, electricals and more.',
+  });
   const [searchParams, setSearchParams] = useSearchParams();
 
   // ── State ──

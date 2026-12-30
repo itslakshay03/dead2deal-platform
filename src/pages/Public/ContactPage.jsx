@@ -8,8 +8,13 @@ import {
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './ContactPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function ContactPage() {
+  usePageMeta({
+    title: 'Contact Dead2Deal',
+    description: 'How to reach the Dead2Deal team about an account, an order, a dispute or a listing.',
+  });
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',

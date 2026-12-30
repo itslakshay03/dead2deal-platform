@@ -1,0 +1,30 @@
+# Dead2Deal
+# Public pages may be crawled. Everything behind a login is not for crawlers.
+User-agent: *
+Allow: /
+Allow: /marketplace
+Allow: /sellers/
+Allow: /how-it-works
+Allow: /resources
+Allow: /about
+Allow: /contact
+Allow: /faq
+Allow: /terms
+Allow: /privacy
+
+Disallow: /admin
+Disallow: /admin-login
+Disallow: /dashboard
+Disallow: /inventory
+Disallow: /orders
+Disallow: /offers
+Disallow: /cart
+Disallow: /wishlist
+Disallow: /notifications
+Disallow: /profile
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
+Disallow: /forgot-password
+
+Sitemap: /sitemap.xml

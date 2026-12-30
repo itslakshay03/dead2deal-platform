@@ -4,8 +4,14 @@ import { ShieldCheck, Lock, EyeOff, FileText, ArrowRight } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './LegalPage.module.css';
+import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function PrivacyPage() {
+  usePageMeta({
+    title: 'Privacy Policy | Dead2Deal',
+    description: "What Dead2Deal collects, why, and how long it keeps it. Placeholder wording until the client's own policy replaces it.",
+  });
   return (
     <div className={styles.page}>
       <PublicNavbar />
@@ -16,9 +22,13 @@ export default function PrivacyPage() {
           <span className={styles.eyebrow}>Data Protection &amp; Confidentiality</span>
           <h1 className={styles.title}>Privacy Policy</h1>
           <p className={styles.subtitle}>
-            Last updated: September 15, 2024. Your business data, enterprise inventory pricing, and counterparty negotiations are protected with bank-grade security standards.
+            Not dated and not yet in force. This is placeholder wording, not the client's privacy policy.
           </p>
         </div>
+      </section>
+
+      <section className={styles.container || undefined} style={{ paddingTop: 8 }}>
+        <LegalPlaceholderNotice />
       </section>
 
       {/* Content */}

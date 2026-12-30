@@ -7,6 +7,7 @@ import {
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './FAQPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 const FAQS = [
   {
@@ -64,6 +65,10 @@ const FAQS = [
 const CATEGORIES = ['All', 'Buying', 'Selling', 'Pricing & RFQs', 'Logistics & Inspection', 'Verification & Escrow'];
 
 export default function FAQPage() {
+  usePageMeta({
+    title: 'Help and FAQ | Dead2Deal',
+    description: 'Answers to the questions buyers and sellers ask about buying, selling, payments, disputes and verification on Dead2Deal.',
+  });
   const [selectedCat, setSelectedCat] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [openIndex, setOpenIndex] = useState(null);

@@ -4,8 +4,14 @@ import { ShieldCheck, FileText, ArrowRight, HelpCircle } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './LegalPage.module.css';
+import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function TermsPage() {
+  usePageMeta({
+    title: 'Terms of Service | Dead2Deal',
+    description: "The terms that govern use of the Dead2Deal platform. Placeholder wording until the client's own terms replace it.",
+  });
   return (
     <div className={styles.page}>
       <PublicNavbar />
@@ -16,9 +22,13 @@ export default function TermsPage() {
           <span className={styles.eyebrow}>Legal Agreement</span>
           <h1 className={styles.title}>Terms of Service</h1>
           <p className={styles.subtitle}>
-            Last updated: September 15, 2024. Please read these terms carefully before engaging in commercial transactions on the Dead2Deal platform.
+            Not dated and not yet in force. This is placeholder wording, not the client's terms.
           </p>
         </div>
+      </section>
+
+      <section className={styles.container || undefined} style={{ paddingTop: 8 }}>
+        <LegalPlaceholderNotice />
       </section>
 
       {/* Content */}
@@ -45,7 +55,7 @@ export default function TermsPage() {
               <div id="platform-role" className={styles.sectionBlock}>
                 <h2>1. Platform Role &amp; Eligibility</h2>
                 <p>
-                  Dead2Deal Technologies Private Limited (“Dead2Deal”, “we”, “our”) provides a technology-enabled B2B marketplace facilitating the discovery, negotiation, and settlement of surplus, slow-moving, and excess business inventory between verified commercial entities.
+                  Dead2Deal (the platform; the operating legal entity's name is supplied by the client) provides a technology-enabled B2B marketplace facilitating the discovery, negotiation, and settlement of surplus, slow-moving, and excess business inventory between verified commercial entities.
                 </p>
                 <p>
                   Dead2Deal acts as an intermediary under Section 79 of the Information Technology Act, 2000. All users must be registered commercial businesses (Private Limited, Public Limited, LLP, Partnership, or Sole Proprietorship) with a valid Goods and Services Tax Identification Number (GSTIN) in India.
