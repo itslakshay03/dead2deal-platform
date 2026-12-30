@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const APP='http://127.0.0.1:4229', API='http://127.0.0.1:5163/api';
+const r=await (await fetch(`${API}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'ops@dead2deal.test',password:'local-admin-check-2026',portal:'admin'})})).json();
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage'],protocolTimeout:120000});
+const p=await b.newPage(); await p.setViewport({width:1440,height:900});
+await p.goto(`${APP}/login`,{waitUntil:'domcontentloaded',timeout:90000});
+await p.evaluate(([t,rf])=>{localStorage.setItem('dead2deal_access_token',t);localStorage.setItem('dead2deal_refresh_token',rf);},[r.accessToken,r.refreshToken]);
+await p.goto(`${APP}/admin/disputes`,{waitUntil:'domcontentloaded',timeout:90000});
+await new Promise(x=>setTimeout(x,6000));
+console.log('url:', p.url());
+console.log('title:', await p.evaluate(()=>document.title));
+console.log('h1:', await p.evaluate(()=>document.querySelector('h1')?.innerText?.slice(0,60)));
+await b.close();

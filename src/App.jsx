@@ -7,6 +7,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute';
 import ScrollToTop from './components/layout/ScrollToTop';
 import BackendStatusBanner from './components/system/BackendStatusBanner';
 import EmailVerificationBanner from './components/system/EmailVerificationBanner';
+import { useRouteTitle } from './hooks/useRouteTitle';
 import LandingPage from './pages/LandingPage/LandingPage';
 
 // Auth pages (eager — small and needed immediately)
@@ -90,12 +91,19 @@ function NotFound() {
   );
 }
 
+function RouteTitle() {
+  useRouteTitle();
+  return null;
+}
+
 export default function App() {
   // Under GitHub Pages the app lives at /<repo>/, so the router needs the same base the
   // assets were built with; without it every route falls through to not-found.
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ScrollToTop />
+      {/* Titles for the signed-in pages, resolved from the route in one place. */}
+      <RouteTitle />
       {/* Shown only when no API answers behind this build, so empty screens are explained. */}
       <BackendStatusBanner />
       {/* AuthProvider wraps all routes so every component can useAuth() */}
