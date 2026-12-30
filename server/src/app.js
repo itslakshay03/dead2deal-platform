@@ -6,6 +6,7 @@ import apiRouter from './routes/index.js';
 import { notFoundHandler, errorHandler } from './middleware/errorMiddleware.js';
 import { globalLimiter } from './middleware/rateLimiters.js';
 import { requestLog } from './middleware/requestLog.js';
+import { compress } from './middleware/compress.js';
 import { storageDriver, localUploadDir } from './utils/storage.js';
 
 const app = express();
@@ -58,6 +59,7 @@ app.use(express.json({
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 app.use(requestLog);
+app.use(compress);
 
 app.get('/', (_req, res) => {
   res.status(200).json({
