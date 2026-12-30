@@ -1,6 +1,27 @@
 import { ZodError } from 'zod';
 
 /**
+ * A database that is down or out of connections is not the caller's fault and is not a crash in
+ * the request. Without this, Prisma's own text ("Server has closed the connection", plus the
+ * query) reaches the client, which reads as the platform being broken and leaks internals.
+ */
+export function isDatabaseUnavailable(err) {
+  if (!err) return false;
+  const code = err.code || err.errorCode;
+  if (code === 'P1001' || code === 'P1002' || code === 'P1017' || code === 'P2024') return true;
+  const message = String(err.message || '');
+  return (
+    message.includes('Server has closed the connection') ||
+    message.includes("Can't reach database server") ||
+    message.includes('Timed out fetching a new connection') ||
+    message.includes('too many clients already')
+  );
+}
+
+export const SERVICE_UNAVAILABLE_MESSAGE =
+  'The platform is temporarily unavailable. Please try again in a moment.';
+
+/**
  * 404 Not Found handler for undefined API routes
  */
 export function notFoundHandler(req, res, _next) {
@@ -32,6 +53,14 @@ export function errorHandler(err, _req, res, _next) {
     return res.status(400).json({
       success: false,
       message: 'Malformed JSON payload in request body.',
+    });
+  }
+
+  if (isDatabaseUnavailable(err)) {
+    console.error('💥 Database unavailable:', err.message);
+    return res.status(503).json({
+      success: false,
+      message: SERVICE_UNAVAILABLE_MESSAGE,
     });
   }
 

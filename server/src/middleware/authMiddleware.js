@@ -1,5 +1,6 @@
 import { verifyAccessToken } from '../utils/jwt.js';
 import { db } from '../config/db.js';
+import { isDatabaseUnavailable, SERVICE_UNAVAILABLE_MESSAGE } from './errorMiddleware.js';
 
 /**
  * Middleware to require and verify a valid JWT access token.
@@ -64,6 +65,14 @@ export async function requireAuth(req, res, next) {
     next();
   } catch (error) {
     console.error('requireAuth middleware error:', error);
+    // A database outage is not a failed authentication, and telling the caller it was is
+    // misleading. Say what actually happened.
+    if (isDatabaseUnavailable(error)) {
+      return res.status(503).json({
+        success: false,
+        message: SERVICE_UNAVAILABLE_MESSAGE,
+      });
+    }
     return res.status(500).json({
       success: false,
       message: 'Internal server error during authentication verification.',

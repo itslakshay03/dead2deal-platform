@@ -91,3 +91,28 @@ console.log(`\n${results.length - failed.length}/${results.length} failure paths
 if (failed.length) {
   console.log('Needs attention:', failed.map((f) => `${f.name} (${f.status}: ${f.message})`).join(' | '));
 }
+
+// ---- Second batch: listings, orders, payments, and access to other people's records ----
+const batch2 = [];
+const listingBase = { title: 'Failure path lot', category: 'Industrial Machinery', condition: 'NEW_UNUSED' };
+batch2.push(show('listing: missing price', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 2 } }), [400, 422]));
+batch2.push(show('listing: zero quantity', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 0, unitPrice: 100 } }), [400, 422]));
+batch2.push(show('listing: negative price', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 1, unitPrice: -50 } }), [400, 422]));
+batch2.push(show('listing: bad condition value', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 1, unitPrice: 100, condition: 'MELTED' } }), [400, 422]));
+batch2.push(show('listing: phone number in description', await api('POST', '/inventory', { token: sellerToken, body: { ...listingBase, quantity: 1, unitPrice: 100, description: 'Call me on 9876543210 to close fast' } }), [400, 422]));
+batch2.push(show('listing: not found', await api('GET', '/inventory/does-not-exist', { token: sellerToken }), [400, 404]));
+batch2.push(show('payment intent: no order id', await api('POST', '/payments/intent', { token: buyerToken, body: {} }), [400]));
+batch2.push(show('payment intent: unknown order', await api('POST', '/payments/intent', { token: buyerToken, body: { orderId: 'does-not-exist' } }), [400, 403, 404]));
+batch2.push(show('payment config', await api('GET', '/payments/config', { token: buyerToken }), [200]));
+const otherOrder = orderId;
+if (otherOrder) {
+  batch2.push(show('order detail: another buyer', await api('GET', `/orders/${otherOrder}`, { token: buyerToken }), [401, 403, 404]));
+}
+const capped = await api('GET', '/admin/users?limit=100000', { token: adminToken });
+const capInfo = `${capped.status} | returned ${capped.body?.items?.length ?? 'n/a'} rows, limit field ${capped.body?.limit ?? 'n/a'}`;
+console.log(`${capped.body?.items?.length > 100 ? 'FAIL' : 'PASS'} | admin users: absurd page size | ${capInfo}`);
+batch2.push({ ok: capped.body?.items?.length > 100 ? 'FAIL' : 'PASS' });
+
+const failed2 = batch2.filter((r) => r.ok === 'FAIL');
+console.log(`\n${batch2.length - failed2.length}/${batch2.length} second-batch paths behaved as intended`);
+if (failed2.length) console.log('Needs attention:', failed2.map((f) => `${f.name} (${f.status}: ${f.message})`).join(' | '));
