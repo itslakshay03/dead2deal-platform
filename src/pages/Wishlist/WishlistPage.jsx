@@ -8,7 +8,6 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import ConditionBadge from '../../components/ui/ConditionBadge';
 import { useCommerce } from '../../context/CommerceContext';
-import { sellers } from '../../data/sellers';
 import styles from './WishlistPage.module.css';
 
 const formatINR = (n) =>
@@ -62,16 +61,19 @@ export default function WishlistPage() {
           ) : (
             <div className={styles.grid}>
               {wishlist.map((product) => {
-                const seller = sellers.find(s => s.id === product.sellerId);
+                // The saved item carries the seller the API returned; the local demo seller list is gone.
+                const seller = product.seller || null;
 
                 return (
                   <div key={product.id} className={styles.card}>
                     <div className={styles.imageWrap}>
-                      <img
-                        src={product.images[0]}
-                        alt={product.title}
-                        className={styles.image}
-                      />
+                      {product.images?.[0] ? (
+                        <img src={product.images[0]} alt={product.title} className={styles.image} />
+                      ) : (
+                        <div className={styles.image} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9', color: '#94a3b8', fontSize: 12, fontWeight: 600, letterSpacing: 0.6 }}>
+                          NO PHOTO
+                        </div>
+                      )}
                       <button
                         type="button"
                         className={styles.removeBtn}
@@ -95,7 +97,7 @@ export default function WishlistPage() {
 
                       {/* Seller Information */}
                       <p style={{ fontSize: '0.75rem', color: '#475569', margin: '2px 0 6px' }}>
-                        Seller: <strong>{seller?.companyName || 'Verified Enterprise'}</strong>
+                        Seller: <strong>{seller?.companyName || seller?.name || 'Seller name not given'}</strong>
                       </p>
 
                       {/* Location */}

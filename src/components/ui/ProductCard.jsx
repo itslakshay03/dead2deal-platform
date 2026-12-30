@@ -95,7 +95,7 @@ export default function ProductCard({ product }) {
             }}
             className={`${styles.iconCircleBtn} ${isWishlisted ? styles.iconCircleWishlisted : ''}`}
             title={isWishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}
-            aria-label="Save to Wishlist"
+            aria-label={isWishlisted ? 'Remove from Wishlist' : 'Save to Wishlist'}
           >
             <Heart size={14} fill={isWishlisted ? '#059669' : 'none'} color={isWishlisted ? '#059669' : '#64748b'} />
           </button>
@@ -135,7 +135,7 @@ export default function ProductCard({ product }) {
 
         {/* Seller Info */}
         <p className={styles.seller}>
-          Sold by <strong>{seller?.companyName || 'Verified Enterprise'}</strong>
+          Sold by <strong>{seller?.companyName || seller?.name || 'Seller name not given'}</strong>
         </p>
 
         {/* Meta row — Location & Quantity */}
