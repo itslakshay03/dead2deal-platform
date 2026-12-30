@@ -88,3 +88,53 @@ Open items that belong to the host or the client, not to this repository:
   site because Pages compresses its own responses.
 - Every list endpoint is paginated, and the marketplace and inventory screens request one page at
   a time.
+
+## Final check, measured
+
+All numbers below were measured against the live hosts on 30 December 2026, not estimated.
+
+**Security headers, live site** (`https://itslakshay03.github.io/dead2deal-platform/`): HTTP/2 200,
+`strict-transport-security: max-age=31556952`, served through Fastly with a 600-second cache.
+The static site carries no `Content-Security-Policy`, no `X-Frame-Options` and no
+`X-Content-Type-Options`, because GitHub Pages does not let a project site set response headers.
+A CSP for the site has to be added at a proxy or CDN in front of it, or on the client's own
+domain; that is a hosting item, not something this repository can do.
+
+**Security headers, API** (measured on the running API): `Content-Security-Policy`,
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Frame-Options: SAMEORIGIN`,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`,
+`X-Permitted-Cross-Domain-Policies: none`, `X-XSS-Protection: 0`, and no `X-Powered-By`. All from
+`helmet`, confirmed by reading the response headers.
+
+**CORS**: a request with `Origin: https://evil.example` was refused with
+`403 {"message":"Origin https://evil.example is not allowed to call this API."}`. A request from
+an allowlisted origin returned `Access-Control-Allow-Origin` for that origin with
+`Access-Control-Allow-Credentials: true`.
+
+**Rate limiting**: the limits are global, sign-in/registration (failed attempts only), password
+reset (one hour), and a tighter one on money-writing endpoints. They were exercised for real
+during this build: repeated scripted sign-ins produced
+`429 "Too many requests. Please slow down and try again shortly."`, which is the limiter doing its
+job. Health checks are exempt so an uptime monitor is never throttled.
+
+**Where the tokens live**: the access and refresh tokens are kept in `localStorage`, not in
+httpOnly cookies. That means any cross-site scripting on the page could read them. It is a real
+weakness and it is recorded as one: moving to httpOnly cookies needs `SameSite=None; Secure`,
+CORS credentials on a single named origin, and a change to how the SPA rehydrates a session. It
+was not done in this pass because it is a session-model change, not a demo-blocking fix, and
+doing it half-way would be worse than the current, understood state.
+
+**Secrets in the browser bundle**: the deployed bundle was downloaded and searched. Only one
+build-time variable is exposed, `VITE_API_BASE_URL`. No key, token, connection string or private
+key pattern was found in it, and the server's secrets never enter the client build because they
+are read from the server's environment.
+
+**Performance, measured**:
+- Live site: TTFB 40-58 ms over three requests, 1.5 KB of HTML, then the bundle.
+- JavaScript shipped: 408 KB total across the two entry chunks (346 KB main, 62 KB settings),
+  with route-level code splitting for every page.
+- Hosted API (`https://dead2deal-api.onrender.com/api`): `/api/health` 232-718 ms and
+  `/api/products?limit=12` 243-309 ms over repeated calls. The first call after idle is the slow
+  one; that is the host's cold start, not the code.
+- Local API: `/api/health` under 1.4 ms, which is the code's own cost without the network.

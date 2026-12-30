@@ -37,6 +37,7 @@ rather than remembered. Each item says which phase needs it and what it blocks.
 - **Where the logs go** - the host's log collector, or a decision to use the tracker's own logging. Right now stderr is the only destination.
 - **A nightly backup schedule on the host**, with `pg_dump` matching the database's major version, storage that is not the database server, and one restore actually tried. The backup script is written and refuses to produce a bad file, but a schedule belongs to whatever runs it.
 - **TLS and the certificate** for the API domain, and restricting database access to the API host.
+- **A content security policy for the static site**, which GitHub Pages cannot set for a project site: it needs a proxy or CDN in front of it, or the app served from the client's own domain. The API already sends a full set of security headers; the static site sends none beyond HSTS.
 
 ## Launch
 - **Domain and hosting** for the app and the API, and who owns the DNS.
