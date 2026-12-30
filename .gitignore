@@ -36,3 +36,4 @@ dist-ssr
 *.sqlite
 *.sqlite3
 *.db
+server/src/generated/

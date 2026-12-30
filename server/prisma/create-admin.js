@@ -6,10 +6,12 @@
  *
  * There is no default password: an admin account can only be created with one you supply.
  */
-import { PrismaClient } from '@prisma/client';
+import 'dotenv/config';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 const WEAK_PASSWORDS = new Set(['admin123', 'admin', 'password', 'dead2deal', '12345678', 'changeme']);
 const MIN_LENGTH = 12;

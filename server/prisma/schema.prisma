@@ -2,7 +2,8 @@
 // Phase 21: PostgreSQL Production Database Schema with Optimized Indexing & Persistence
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {

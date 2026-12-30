@@ -6,11 +6,13 @@
  * to DRAFT, which the marketplace never lists. Rows whose text carries an email address or phone
  * number are removed outright where nothing references them.
  */
-import { PrismaClient } from '@prisma/client';
+import 'dotenv/config';
+import { PrismaClient } from '../src/generated/prisma/client.js';
+import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 import { DEMO_SELLERS, seedDemoCatalogue } from '../prisma/demo-catalogue.js';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 const demoEmails = new Set(DEMO_SELLERS.map((s) => s.email));
 

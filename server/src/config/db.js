@@ -1,9 +1,15 @@
-import { PrismaClient } from '@prisma/client';
+import './env.js';
+import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaPg } from '@prisma/adapter-pg';
 
 // Single Prisma client for the process. There is no in-memory fallback: if PostgreSQL is
 // unreachable the API refuses to start, rather than serving demo data that looks real.
+// Prisma 7 needs a driver adapter: the client no longer opens its own connection pool.
+const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+
 const createClient = () =>
   new PrismaClient({
+    adapter,
     log: [
       { emit: 'event', level: 'error' },
       { emit: 'event', level: 'warn' },
