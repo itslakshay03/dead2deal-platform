@@ -23,6 +23,8 @@ async function shoot({ token, refreshToken, path, file, waitFor }) {
 }
 
 await shoot({ token: seed.sellerToken, refreshToken: seed.sellerRefresh, path: '/settings', file: '/downloads/seller-verification.png', waitFor: 'Business verification' });
-await shoot({ token: seed.adminToken, refreshToken: seed.adminRefresh, path: '/admin/kyc', file: '/downloads/admin-verification.png', waitFor: 'Business verification' });
 await shoot({ token: seed.buyerToken, refreshToken: seed.buyerRefresh, path: '/orders', file: '/downloads/buyer-nav.png', waitFor: 'Your orders' });
+await shoot({ token: seed.adminToken, refreshToken: seed.adminRefresh, path: '/admin', file: '/downloads/admin-overview.png', waitFor: 'Platform overview' });
+await shoot({ token: seed.adminToken, refreshToken: seed.adminRefresh, path: '/admin/users', file: '/downloads/admin-users.png', waitFor: 'Accounts' });
+await shoot({ token: seed.adminToken, refreshToken: seed.adminRefresh, path: '/admin/disputes', file: '/downloads/admin-disputes.png', waitFor: 'Disputes' });
 await browser.close();

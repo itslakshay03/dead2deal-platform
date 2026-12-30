@@ -1,256 +1,142 @@
-import React, { useState, useMemo } from 'react';
-import { Search, Filter, Eye, ShieldAlert, CheckCircle, UserX, UserCheck } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Search, ShieldCheck, UserX, UserCheck } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
-import UserDetailModal from './components/UserDetailModal';
-import ConfirmActionModal from './components/ConfirmActionModal';
-import { getAdminUsers, updateAdminUserStatus } from '../../data/adminData';
-import styles from './admin.module.css';
+import { adminService } from '../../services/adminService';
 
+/**
+ * Accounts, from the platform database.
+ *
+ * Search and role filters go to the API rather than filtering a mock list, and a status
+ * change is a real write with the server's answer shown back.
+ */
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState(getAdminUsers);
+  const [users, setUsers] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [userToConfirm, setUserToConfirm] = useState(null);
-  const [confirmActionType, setConfirmActionType] = useState(null); // 'suspend' | 'activate'
+  const [role, setRole] = useState('');
+  const [busyId, setBusyId] = useState('');
 
-  // Filtered users
-  const filteredUsers = useMemo(() => {
-    return users.filter(user => {
-      const matchSearch =
-        user.name.toLowerCase().includes(search.toLowerCase()) ||
-        user.company.toLowerCase().includes(search.toLowerCase()) ||
-        user.email.toLowerCase().includes(search.toLowerCase()) ||
-        user.location.toLowerCase().includes(search.toLowerCase());
-
-      const matchRole = roleFilter === 'ALL' || user.role === roleFilter.toLowerCase();
-      const matchStatus = statusFilter === 'ALL' || user.accountStatus.toLowerCase() === statusFilter.toLowerCase();
-
-      return matchSearch && matchRole && matchStatus;
-    });
-  }, [users, search, roleFilter, statusFilter]);
-
-  const handleOpenConfirm = (user, type) => {
-    setUserToConfirm(user);
-    setConfirmActionType(type);
-  };
-
-  const handleConfirmAction = () => {
-    if (!userToConfirm) return;
-    const newStatus = confirmActionType === 'suspend' ? 'Suspended' : 'Active';
-    const updated = updateAdminUserStatus(userToConfirm.id, newStatus);
-    setUsers(updated);
-    if (selectedUser && selectedUser.id === userToConfirm.id) {
-      setSelectedUser(prev => ({ ...prev, accountStatus: newStatus }));
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await adminService.getUsers({ search: search || undefined, role: role || undefined, limit: 50 });
+      setUsers(res.items || []);
+      setTotal(res.total ?? (res.items || []).length);
+    } catch (err) {
+      setError(err?.message || 'Accounts could not be loaded.');
+      setUsers([]);
+    } finally {
+      setLoading(false);
     }
-    setUserToConfirm(null);
-    setConfirmActionType(null);
+  }, [search, role]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const toggleStatus = async (user) => {
+    const next = user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    setBusyId(user.id);
+    setError('');
+    setNotice('');
+    try {
+      await adminService.updateUserStatus(user.id, next);
+      setNotice(`${user.email} is now ${next.toLowerCase()}.`);
+      await load();
+    } catch (err) {
+      setError(err?.message || 'The status could not be changed.');
+    } finally {
+      setBusyId('');
+    }
   };
+
+  const rows = useMemo(() => users, [users]);
 
   return (
     <AdminLayout>
-      <div className={styles.pageHeader}>
-        <div className={styles.pageHeaderLeft}>
-          <h1 className={styles.pageTitle}>User &amp; Account Management</h1>
-          <p className={styles.pageSubtitle}>
-            Monitor, inspect, and manage sellers, buyers, and operational administrators across the platform.
-          </p>
-        </div>
-      </div>
+      <div style={{ padding: '24px 28px', maxWidth: 1200 }}>
+        <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Accounts</h1>
+        <p style={{ color: '#6b7280', margin: '4px 0 16px', fontSize: 14 }}>
+          {total} account{total === 1 ? '' : 's'} on the platform. Suspending an account blocks sign-in;
+          it does not delete their listings or orders.
+        </p>
 
-      <div className={styles.card}>
-        {/* Filter toolbar */}
-        <div className={styles.cardHeader}>
-          <div className={styles.filterGroup}>
-            {/* Search */}
-            <div className={styles.searchBox}>
-              <Search size={15} color="#64748b" />
-              <input
-                type="text"
-                placeholder="Search user, company, email, city..."
-                className={styles.searchInput}
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-              />
-            </div>
-
-            {/* Role Filter */}
-            <select
-              className={styles.selectBox}
-              value={roleFilter}
-              onChange={e => setRoleFilter(e.target.value)}
-              aria-label="Filter by Role"
-            >
-              <option value="ALL">All Roles</option>
-              <option value="SELLER">Sellers</option>
-              <option value="BUYER">Buyers</option>
-              <option value="ADMIN">Admins</option>
-            </select>
-
-            {/* Status Filter */}
-            <select
-              className={styles.selectBox}
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-              aria-label="Filter by Status"
-            >
-              <option value="ALL">All Account Statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="PENDING">Pending</option>
-              <option value="SUSPENDED">Suspended</option>
-            </select>
+        {notice && (
+          <div role="status" style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 10, padding: '12px 16px', marginBottom: 14, fontSize: 14 }}>
+            {notice}
           </div>
+        )}
+        {error && (
+          <div role="alert" style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', borderRadius: 10, padding: '12px 16px', marginBottom: 14, fontSize: 14 }}>
+            {error}
+          </div>
+        )}
 
-          <span style={{ fontSize: 13, color: '#64748b' }}>
-            Showing <strong>{filteredUsers.length}</strong> of {users.length} accounts
-          </span>
+        <div style={{ display: 'flex', gap: 10, marginBottom: 14, alignItems: 'center' }}>
+          <Search size={14} style={{ color: '#9ca3af' }} />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name or email"
+            style={{ padding: '8px 12px', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13, minWidth: 280 }}
+          />
+          {['', 'SELLER', 'BUYER', 'ADMIN'].map((option) => (
+            <button
+              key={option || 'ALL'}
+              type="button"
+              onClick={() => setRole(option)}
+              style={{
+                border: '1px solid ' + (role === option ? '#059669' : '#e5e7eb'),
+                background: role === option ? '#ecfdf5' : '#fff',
+                color: role === option ? '#047857' : '#374151',
+                borderRadius: 999, padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              {option || 'All roles'}
+            </button>
+          ))}
         </div>
 
-        {/* User Table */}
-        <div className={styles.tableWrapper}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>User / Contact</th>
-                <th>Company</th>
-                <th>Role</th>
-                <th>Location</th>
-                <th>KYC Status</th>
-                <th>Account Status</th>
-                <th>Joined</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
-                    No accounts match the selected filter criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredUsers.map(u => (
-                  <tr key={u.id}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{
-                          width: 32, height: 32, borderRadius: 6,
-                          backgroundColor: u.avatarColor || '#0f172a',
-                          color: '#ffffff', display: 'flex', alignItems: 'center',
-                          justifyContent: 'center', fontWeight: 700, fontSize: 12
-                        }}>
-                          {u.initials}
-                        </div>
-                        <div>
-                          <span style={{ fontWeight: 600, color: '#0f172a', display: 'block' }}>{u.name}</span>
-                          <span style={{ fontSize: 11, color: '#64748b' }}>{u.email}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span style={{ fontWeight: 500, color: '#1e293b' }}>{u.company}</span>
-                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>{u.businessType || 'Enterprise'}</span>
-                    </td>
-                    <td>
-                      <span className={`${styles.badge} ${
-                        u.role === 'seller' ? styles.badgeSuccess :
-                        u.role === 'buyer' ? styles.badgeInfo : styles.badgeNeutral
-                      }`}>
-                        {u.role.toUpperCase()}
-                      </span>
-                    </td>
-                    <td>{u.location}</td>
-                    <td>
-                      <span className={`${styles.badge} ${
-                        u.kycStatus === 'Verified' ? styles.badgeSuccess :
-                        u.kycStatus === 'Rejected' ? styles.badgeDanger : styles.badgeWarning
-                      }`}>
-                        {u.kycStatus}
-                      </span>
-                    </td>
-                    <td>
-                      <span className={`${styles.badge} ${
-                        u.accountStatus === 'Active' ? styles.badgeSuccess :
-                        u.accountStatus === 'Suspended' ? styles.badgeDanger : styles.badgeWarning
-                      }`}>
-                        {u.accountStatus}
-                      </span>
-                    </td>
-                    <td>{u.joinedDate}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
-                          onClick={() => setSelectedUser(u)}
-                          title="View complete user details"
-                        >
-                          <Eye size={12} /> View
-                        </button>
-                        {u.role !== 'admin' && (
-                          u.accountStatus === 'Suspended' ? (
-                            <button
-                              type="button"
-                              className={`${styles.btn} ${styles.btnSuccess} ${styles.btnSm}`}
-                              onClick={() => handleOpenConfirm(u, 'activate')}
-                              title="Activate account"
-                            >
-                              <UserCheck size={12} /> Activate
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className={`${styles.btn} ${styles.btnDanger} ${styles.btnSm}`}
-                              onClick={() => handleOpenConfirm(u, 'suspend')}
-                              title="Suspend account"
-                            >
-                              <UserX size={12} /> Suspend
-                            </button>
-                          )
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+        <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '6px 20px 16px' }}>
+          {loading && <p style={{ color: '#6b7280', fontSize: 14 }}>Loading accounts…</p>}
+          {!loading && rows.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, padding: '20px 0' }}>No accounts match that.</p>}
+          {!loading && rows.map((user) => (
+            <div key={user.id} style={{ borderTop: '1px solid #f3f4f6', padding: '12px 0', display: 'grid', gridTemplateColumns: '1.6fr 0.8fr 1fr auto', gap: 14, alignItems: 'center' }}>
+              <div>
+                <p style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{user.name || user.email}</p>
+                <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6b7280' }}>{user.email}</p>
+              </div>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#374151', textTransform: 'capitalize' }}>
+                {String(user.role).toLowerCase()}
+              </span>
+              <span style={{ fontSize: 12, color: user.status === 'ACTIVE' ? '#166534' : '#991b1b', fontWeight: 700 }}>
+                {user.status === 'ACTIVE' ? 'Active' : 'Suspended'}
+                {user.company?.companyName ? <span style={{ color: '#9ca3af', fontWeight: 400 }}> · {user.company.companyName}</span> : null}
+              </span>
+              <button
+                type="button"
+                onClick={() => toggleStatus(user)}
+                disabled={busyId === user.id}
+                style={{
+                  border: '1px solid ' + (user.status === 'ACTIVE' ? '#e5e7eb' : '#059669'),
+                  background: user.status === 'ACTIVE' ? '#fff' : '#059669',
+                  color: user.status === 'ACTIVE' ? '#b91c1c' : '#fff',
+                  borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                }}
+              >
+                {user.status === 'ACTIVE' ? <><UserX size={13} /> Suspend</> : <><UserCheck size={13} /> Reinstate</>}
+              </button>
+            </div>
+          ))}
         </div>
 
-        <div className={styles.tableFooter}>
-          <span>Enterprise User Directory • Page 1 of 1</span>
-          <span>Role updates immediately persist across local session state.</span>
-        </div>
+        <p style={{ marginTop: 12, fontSize: 12, color: '#9ca3af', display: 'flex', gap: 6, alignItems: 'center' }}>
+          <ShieldCheck size={13} /> Every status change is recorded in the audit log.
+        </p>
       </div>
-
-      {/* User Detail Modal */}
-      <UserDetailModal
-        user={selectedUser}
-        isOpen={!!selectedUser}
-        onClose={() => setSelectedUser(null)}
-        onToggleStatus={(u) => {
-          handleOpenConfirm(u, u.accountStatus === 'Suspended' ? 'activate' : 'suspend');
-        }}
-      />
-
-      {/* Confirmation Modal */}
-      <ConfirmActionModal
-        isOpen={!!userToConfirm}
-        title={confirmActionType === 'suspend' ? 'Suspend Corporate Account' : 'Activate Account'}
-        message={
-          confirmActionType === 'suspend'
-            ? `Are you sure you want to suspend "${userToConfirm?.company}" (${userToConfirm?.name})? They will be immediately blocked from creating listings, placing RFQs, and executing escrow orders.`
-            : `Are you sure you want to re-activate "${userToConfirm?.company}"? Their full trading permissions will be restored.`
-        }
-        confirmLabel={confirmActionType === 'suspend' ? 'Yes, Suspend' : 'Yes, Activate'}
-        isDanger={confirmActionType === 'suspend'}
-        onConfirm={handleConfirmAction}
-        onCancel={() => {
-          setUserToConfirm(null);
-          setConfirmActionType(null);
-        }}
-      />
     </AdminLayout>
   );
 }

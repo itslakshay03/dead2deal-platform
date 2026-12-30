@@ -21,6 +21,12 @@ rather than remembered. Each item says which phase needs it and what it blocks.
 - **What verification unlocks** - whether an unverified business may list at all, or may list but not receive payouts. The approval gate is built but currently permissive, because that is the client's policy to set.
 - **Company document set** - beyond GSTIN, which documents are required (PAN, incorporation certificate, cancelled cheque) and where they are stored.
 
+## Phase 6 - admin and deployment
+- **Hosting for the API** (the web app can go to GitHub Pages from CI, but the API needs a real host with Postgres) and the public URL for it, which goes into the repository variable VITE_API_BASE_URL so the deployed site talks to the right API.
+- **Domain and DNS access**, so the app and API can sit on the client's own domain.
+- **Who operates the admin desk** - verification queue, account suspensions, refunds - and whether that is the client's staff or ours.
+- **Dispute policy** if disputes are to be built: who decides, within what window, and what evidence is required. Nothing exists today and the admin page says so rather than showing invented cases.
+
 ## Launch
 - **Domain and hosting** for the app and the API, and who owns the DNS.
 - **Legal page content** - terms, privacy, refund policy, seller agreement - in the client's own words.

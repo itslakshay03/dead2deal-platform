@@ -58,3 +58,6 @@ redo work; **S3** rough edge, recoverable without help.
 | 46 | Shell | Buyers saw seller-only navigation | S2 | Buyer navigation: Dashboard, Offers/RFQs, Orders, Notifications, Profile, Settings | done |
 | 47 | Seller settings | "Penny-drop verification confirmed" banner with a made-up GSTIN, shown to every seller | S1 | Removed: the banner now says the account is not verified and what that means for payouts | done |
 | 48 | Shell | Buyers still saw the Add Inventory button | S2 | Hidden for buyers; sellers keep it | done |
+| 49 | Admin overview | Dashboard KPIs, GMV chart and growth percentages from invented data | S1 | Rewired to /admin/dashboard: real counts only; the time series is gone because there is no history table behind it | done |
+| 50 | Admin users | Account list, search and status changes from a localStorage mock | S1 | Rewired to /admin/users with server-side search and role filter; suspend/reinstate is a real write | done |
+| 51 | Admin disputes | Invented disputes between named companies with amounts and outcomes | S1 | Replaced with an honest empty state: the feature does not exist yet, and the page says so | done |
