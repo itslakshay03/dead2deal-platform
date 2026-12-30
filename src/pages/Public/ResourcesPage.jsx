@@ -151,6 +151,7 @@ export default function ResourcesPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={styles.searchInput}
+              aria-label="Search the guides"
             />
             {searchQuery && (
               <button className={styles.clearBtn} onClick={() => setSearchQuery('')}>

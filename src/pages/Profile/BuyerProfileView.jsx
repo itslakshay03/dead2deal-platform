@@ -145,7 +145,7 @@ export default function BuyerProfileView() {
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
                     <label>Authorized Representative Name</label>
-                    <input
+                    <input aria-label="Authorized Representative Name"
                       type="text"
                       value={companyInfo.name}
                       onChange={(e) => setCompanyInfo({ ...companyInfo, name: e.target.value })}
@@ -154,7 +154,7 @@ export default function BuyerProfileView() {
                   </div>
                   <div className={styles.formGroup}>
                     <label>Enterprise Entity Name</label>
-                    <input
+                    <input aria-label="Enterprise Entity Name"
                       type="text"
                       value={companyInfo.company}
                       onChange={(e) => setCompanyInfo({ ...companyInfo, company: e.target.value })}
@@ -166,7 +166,7 @@ export default function BuyerProfileView() {
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
                     <label>Work Email (for Invoices &amp; RFQs)</label>
-                    <input
+                    <input aria-label="Work Email (for Invoices &amp; RFQs)"
                       type="email"
                       value={companyInfo.email}
                       onChange={(e) => setCompanyInfo({ ...companyInfo, email: e.target.value })}
@@ -175,7 +175,7 @@ export default function BuyerProfileView() {
                   </div>
                   <div className={styles.formGroup}>
                     <label>Mobile Number (for Dispatch OTP)</label>
-                    <input
+                    <input aria-label="Mobile Number (for Dispatch OTP)"
                       type="tel"
                       value={companyInfo.phone}
                       onChange={(e) => setCompanyInfo({ ...companyInfo, phone: e.target.value })}
@@ -187,7 +187,7 @@ export default function BuyerProfileView() {
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
                     <label>Corporate GSTIN</label>
-                    <input
+                    <input aria-label="Corporate GSTIN"
                       type="text"
                       value={companyInfo.gstin}
                       onChange={(e) => setCompanyInfo({ ...companyInfo, gstin: e.target.value })}
@@ -196,7 +196,7 @@ export default function BuyerProfileView() {
                   </div>
                   <div className={styles.formGroup}>
                     <label>Permanent Account Number (PAN)</label>
-                    <input
+                    <input aria-label="Permanent Account Number (PAN)"
                       type="text"
                       value={companyInfo.pan}
                       onChange={(e) => setCompanyInfo({ ...companyInfo, pan: e.target.value })}
@@ -207,7 +207,7 @@ export default function BuyerProfileView() {
 
                 <div className={styles.formGroup}>
                   <label>Primary Procurement Industry</label>
-                  <input
+                  <input aria-label="Primary Procurement Industry"
                     type="text"
                     value={companyInfo.category}
                     onChange={(e) => setCompanyInfo({ ...companyInfo, category: e.target.value })}

@@ -110,6 +110,7 @@ export default function FAQPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={styles.searchInput}
+              aria-label="Search the help articles"
             />
             {searchQuery && (
               <button className={styles.clearBtn} onClick={() => setSearchQuery('')}>

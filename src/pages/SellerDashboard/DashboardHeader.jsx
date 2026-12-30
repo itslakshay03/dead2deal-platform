@@ -24,9 +24,9 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
           <Menu size={20} />
         </button>
         <div>
-          <h1 className={styles.greeting}>
+          <h2 className={styles.greeting}>
             {greeting}, <span className={styles.sellerHighlight}>{seller?.contactName || seller?.name || user?.name || 'there'}</span> 👋
-          </h1>
+          </h2>
           <p className={styles.subtitle}>
             {String(user?.role || '').toLowerCase() === 'buyer'
               ? 'Your orders, quotes and deals in one place.'

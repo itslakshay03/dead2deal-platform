@@ -99,7 +99,7 @@ export default function SellerProfileView() {
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label>Company Legal Name</label>
-                  <input
+                  <input aria-label="Company Legal Name"
                     type="text"
                     value={sellerInfo.company}
                     onChange={(e) => setSellerInfo({ ...sellerInfo, company: e.target.value })}
@@ -108,7 +108,7 @@ export default function SellerProfileView() {
                 </div>
                 <div className={styles.formGroup}>
                   <label>Authorized Signatory</label>
-                  <input
+                  <input aria-label="Authorized Signatory"
                     type="text"
                     value={sellerInfo.name}
                     onChange={(e) => setSellerInfo({ ...sellerInfo, name: e.target.value })}
@@ -120,7 +120,7 @@ export default function SellerProfileView() {
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label>GSTIN (Active Status)</label>
-                  <input
+                  <input aria-label="GSTIN (Active Status)"
                     type="text"
                     value={sellerInfo.gstin}
                     onChange={(e) => setSellerInfo({ ...sellerInfo, gstin: e.target.value })}
@@ -129,7 +129,7 @@ export default function SellerProfileView() {
                 </div>
                 <div className={styles.formGroup}>
                   <label>PAN Number</label>
-                  <input
+                  <input aria-label="PAN Number"
                     type="text"
                     value={sellerInfo.pan}
                     onChange={(e) => setSellerInfo({ ...sellerInfo, pan: e.target.value })}
@@ -155,7 +155,7 @@ export default function SellerProfileView() {
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
                   <label>Current Account Number</label>
-                  <input
+                  <input aria-label="Current Account Number"
                     type="text"
                     value={sellerInfo.bankAccount}
                     onChange={(e) => setSellerInfo({ ...sellerInfo, bankAccount: e.target.value })}
@@ -164,7 +164,7 @@ export default function SellerProfileView() {
                 </div>
                 <div className={styles.formGroup}>
                   <label>IFSC Code</label>
-                  <input
+                  <input aria-label="IFSC Code"
                     type="text"
                     value={sellerInfo.ifsc}
                     onChange={(e) => setSellerInfo({ ...sellerInfo, ifsc: e.target.value })}
@@ -175,7 +175,7 @@ export default function SellerProfileView() {
 
               <div className={styles.formGroup}>
                 <label>Bank Name &amp; Branch</label>
-                <input
+                <input aria-label="Bank Name &amp; Branch"
                   type="text"
                   value={sellerInfo.bankName}
                   onChange={(e) => setSellerInfo({ ...sellerInfo, bankName: e.target.value })}

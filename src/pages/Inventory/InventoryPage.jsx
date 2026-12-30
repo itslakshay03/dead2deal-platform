@@ -226,7 +226,7 @@ export default function InventoryPage() {
             />
           </div>
 
-          <select id="filter-status"    className={styles.filterSelect} value={statusFilter} onChange={e => setStatus(e.target.value)}>
+          <select id="filter-status" aria-label="Filter by status"    className={styles.filterSelect} value={statusFilter} onChange={e => setStatus(e.target.value)}>
             <option>All</option>
             <option>{INVENTORY_STATUS.ACTIVE}</option>
             <option>{INVENTORY_STATUS.DRAFT}</option>
@@ -234,7 +234,7 @@ export default function InventoryPage() {
             <option>{INVENTORY_STATUS.SOLD}</option>
           </select>
 
-          <select id="filter-condition" className={styles.filterSelect} value={condFilter} onChange={e => setCond(e.target.value)}>
+          <select id="filter-condition" aria-label="Filter by condition" className={styles.filterSelect} value={condFilter} onChange={e => setCond(e.target.value)}>
             <option>All</option>
             <option>New / Unused</option>
             <option>Open Box</option>
@@ -242,12 +242,12 @@ export default function InventoryPage() {
             <option>Refurbished</option>
           </select>
 
-          <select id="filter-category"  className={styles.filterSelect} value={catFilter} onChange={e => setCat(e.target.value)}>
+          <select id="filter-category" aria-label="Filter by category"  className={styles.filterSelect} value={catFilter} onChange={e => setCat(e.target.value)}>
             <option>All</option>
             {INVENTORY_CATEGORIES.slice(0,8).map(c => <option key={c}>{c}</option>)}
           </select>
 
-          <select id="filter-age"       className={styles.filterSelect} value={ageFilter} onChange={e => setAge(e.target.value)}>
+          <select id="filter-age" aria-label="Filter by stock age"       className={styles.filterSelect} value={ageFilter} onChange={e => setAge(e.target.value)}>
             <option value="All">All Ages</option>
             <option value="<30">&lt;30 days</option>
             <option value="30-90">30–90 days</option>
@@ -255,7 +255,7 @@ export default function InventoryPage() {
             <option value="180+">180+ days</option>
           </select>
 
-          <select id="sort-by"          className={styles.filterSelect} value={sortBy} onChange={e => setSort(e.target.value)}>
+          <select id="sort-by" aria-label="Sort listings"          className={styles.filterSelect} value={sortBy} onChange={e => setSort(e.target.value)}>
             <option>Newest</option>
             <option>Oldest</option>
             <option>Highest Value</option>

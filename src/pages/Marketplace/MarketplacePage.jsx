@@ -289,6 +289,9 @@ export default function MarketplacePage() {
         {/* ── RIGHT: Results & Shelves ── */}
         <div className={styles.resultsCol}>
 
+          {/* The page had no h1, which leaves screen readers and search engines without a
+              page heading. It is visually hidden because the design shows the tabs instead. */}
+          <h1 style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}>Surplus inventory marketplace</h1>
           {/* ── Section Shelves / Tabs ── */}
           <div className={styles.shelvesTabs}>
             <button
