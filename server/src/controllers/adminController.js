@@ -21,6 +21,42 @@ function parsePagination(query) {
 }
 
 export const adminController = {
+  // ── GSTIN verification queue (Phase 5) ─────────────────────────────
+  async getVerificationQueue(req, res, next) {
+    try {
+      const status = (req.query.status || 'PENDING').toUpperCase();
+      const where = ['UNVERIFIED', 'PENDING', 'VERIFIED', 'MISMATCH', 'REJECTED'].includes(status)
+        ? { gstinStatus: status }
+        : {};
+      const companies = await db.company.findMany({
+        where,
+        orderBy: { gstinCheckedAt: 'desc' },
+        take: 100,
+        include: { members: { select: { id: true, email: true, name: true } } },
+      });
+      res.status(200).json({ success: true, count: companies.length, companies });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async reviewVerification(req, res, next) {
+    try {
+      const { decision, note } = req.body || {};
+      const { reviewGstin } = await import('../services/gstinVerification.js');
+      const company = await reviewGstin({
+        companyId: req.params.id,
+        decision,
+        note,
+        adminId: req.user.id,
+      });
+      res.status(200).json({ success: true, company });
+    } catch (err) {
+      if (err.statusCode) return res.status(err.statusCode).json({ success: false, message: err.message });
+      next(err);
+    }
+  },
+
   // ── 1. Dashboard ──────────────────────────────────────────────────
   async getDashboard(req, res, next) {
     try {

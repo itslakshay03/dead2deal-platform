@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Landmark, Bell, Lock, Truck, ShieldCheck,
@@ -7,6 +7,7 @@ import {
 import DashboardLayout from './DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import styles from './SellerSettingsPage.module.css';
+import { getMyCompany, saveCompany, submitGstin } from '../../services/companyService';
 
 export default function SellerSettingsPage() {
   const { logout } = useAuth();
@@ -22,14 +23,63 @@ export default function SellerSettingsPage() {
   };
 
   // Form states
+  // Nothing pre-filled: a bank account nobody entered must not look entered.
   const [bankSettings, setBankSettings] = useState({
-    accountNumber: '984400210009841',
-    confirmAccountNumber: '984400210009841',
-    ifsc: 'HDFC0000128',
-    beneficiaryName: 'KSB India Private Limited',
-    bankName: 'HDFC Bank Ltd., Sector 62 Branch, Noida',
-    payoutCycle: 'T+2 Days Post Inspection Sign-off',
+    accountNumber: '',
+    confirmAccountNumber: '',
+    ifsc: '',
+    beneficiaryName: '',
+    bankName: '',
+    payoutCycle: '',
   });
+
+  const [company, setCompany] = useState(null);
+  const [companyForm, setCompanyForm] = useState({ companyName: '', city: '', state: '', gstin: '', legalName: '' });
+  const [verificationMsg, setVerificationMsg] = useState('');
+  const [verificationBusy, setVerificationBusy] = useState(false);
+
+  const loadCompany = useCallback(async () => {
+    try {
+      const row = await getMyCompany();
+      setCompany(row);
+      setCompanyForm((prev) => ({
+        ...prev,
+        companyName: row?.companyName || prev.companyName,
+        city: row?.city || prev.city,
+        state: row?.state || prev.state,
+        gstin: row?.gstin || prev.gstin,
+        legalName: row?.gstinLegalName || prev.legalName,
+      }));
+    } catch {
+      // A missing company record is a normal state for a new account.
+    }
+  }, []);
+
+  useEffect(() => { loadCompany(); }, [loadCompany]);
+
+  const submitVerification = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    setVerificationBusy(true);
+    setVerificationMsg('');
+    try {
+      await saveCompany({ companyName: companyForm.companyName, city: companyForm.city, state: companyForm.state });
+      const res = await submitGstin({ gstin: companyForm.gstin, legalName: companyForm.legalName });
+      await loadCompany();
+      if (!res?.result?.valid) {
+        setVerificationMsg(`That GSTIN did not pass its checksum: ${res?.result?.reason || 'check the number'}.`);
+      } else {
+        setVerificationMsg(
+          res.result.status === 'VERIFIED'
+            ? 'Verified.'
+            : 'Format valid, awaiting verification. Your business stays unverified until our team confirms it against the GST portal.'
+        );
+      }
+    } catch (err) {
+      setVerificationMsg(err?.message || 'The GSTIN could not be submitted.');
+    } finally {
+      setVerificationBusy(false);
+    }
+  };
 
   const [notifications, setNotifications] = useState({
     emailRfqs: true,
@@ -67,6 +117,56 @@ export default function SellerSettingsPage() {
             <p className={styles.subtitle}>
               Configure your escrow payout banking details, automated notification alerts, security, and transaction policies.
             </p>
+          </div>
+        </div>
+
+        <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px', marginBottom: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <ShieldCheck size={16} style={{ color: '#059669' }} />
+            <h2 style={{ margin: 0, fontSize: 16, color: '#0f172a' }}>Business verification</h2>
+          </div>
+          <p style={{ margin: '0 0 14px', fontSize: 13, color: '#6b7280' }}>
+            {company?.gstinStatus === 'VERIFIED'
+              ? 'Your business is verified. Buyers see the verified badge on your listings and offers.'
+              : company?.gstinStatus === 'PENDING'
+                ? 'Format valid, awaiting verification. Your business shows as unverified until our team confirms the GSTIN against the GST portal.'
+                : company?.gstinStatus === 'REJECTED' || company?.gstinStatus === 'MISMATCH'
+                  ? 'Not verified. Correct the details below and submit again.'
+                  : 'Add your GSTIN to get verified. A well-formed number is checked against the GST portal by our team before your business is marked verified.'}
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151', fontWeight: 600 }}>
+              Company name
+              <input value={companyForm.companyName} onChange={(e) => setCompanyForm((f) => ({ ...f, companyName: e.target.value }))}
+                style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 400 }} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151', fontWeight: 600 }}>
+              GSTIN
+              <input value={companyForm.gstin} onChange={(e) => setCompanyForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))}
+                placeholder="27AABCU9603R1ZM" maxLength={15}
+                style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 400, fontFamily: 'monospace' }} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151', fontWeight: 600 }}>
+              Legal name on the GST record
+              <input value={companyForm.legalName} onChange={(e) => setCompanyForm((f) => ({ ...f, legalName: e.target.value }))}
+                style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 400 }} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151', fontWeight: 600 }}>
+              City
+              <input value={companyForm.city} onChange={(e) => setCompanyForm((f) => ({ ...f, city: e.target.value }))}
+                style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 400 }} />
+            </label>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+            <button type="button" onClick={submitVerification} disabled={verificationBusy}
+              style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontWeight: 700, cursor: 'pointer' }}>
+              {verificationBusy ? 'Submitting…' : 'Submit for verification'}
+            </button>
+            {verificationMsg && (
+              <span style={{ fontSize: 13, color: verificationMsg === 'Verified.' || verificationMsg.startsWith('Format valid') ? '#047857' : '#b91c1c' }}>
+                {verificationMsg}
+              </span>
+            )}
           </div>
         </div>
 

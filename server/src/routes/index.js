@@ -13,6 +13,7 @@ import adminRoutes from './adminRoutes.js';
 import commerceRoutes from './commerceRoutes.js';
 import assetRoutes from './assetRoutes.js';
 import paymentRoutes from './paymentRoutes.js';
+import companyRoutes from './companyRoutes.js';
 import { requireAuth, requireRole } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -40,6 +41,9 @@ router.use('/commerce', commerceRoutes);
 
 // Payments, refunds and the seller payout ledger (Phase 4)
 router.use('/payments', paymentRoutes);
+
+// Company profile and GSTIN verification (Phase 5)
+router.use('/company', companyRoutes);
 
 // Admin Operations Center (Phase 23)
 router.use('/seller', sellerRoutes);

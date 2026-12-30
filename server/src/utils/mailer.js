@@ -81,3 +81,48 @@ export async function sendPasswordResetEmail({ to, name, resetUrl, expiresAt }) 
 
   return { delivered: true };
 }
+
+/**
+ * Verification mail. Sent on submission (format valid, awaiting review) and on the
+ * admin's decision. A seller who submits documents and hears nothing is the complaint
+ * this exists to prevent.
+ */
+export async function sendVerificationEmail({ to, name, companyName, stage, note }) {
+  const greeting = name ? `Hi ${name},` : 'Hello,';
+  const subjectByStage = {
+    submitted: 'We received your GSTIN - verification is pending',
+    verified: 'Your business is verified on Dead2Deal',
+    rejected: 'We could not verify your GSTIN',
+    mismatch: 'The GSTIN you submitted needs another look',
+  };
+  const bodyByStage = {
+    submitted: `We have your GSTIN for ${companyName || 'your business'}. The number is well formed and is now with our team for verification against the GST portal. This usually takes one working day. Being well formed is not the same as verified: your business shows as unverified until we confirm it.`,
+    verified: `${companyName || 'Your business'} is now verified on Dead2Deal. Buyers will see the verified badge on your listings, offers and profile.`,
+    rejected: `We could not verify the GSTIN submitted for ${companyName || 'your business'}.${note ? ` Reason: ${note}` : ''} You can correct the number and submit it again from your company settings.`,
+    mismatch: `The GSTIN submitted for ${companyName || 'your business'} does not pass our checks.${note ? ` Reason: ${note}` : ''} Please check the number and submit it again.`,
+  };
+
+  const text = [greeting, '', bodyByStage[stage] || bodyByStage.submitted, '', 'Dead2Deal'].join('\n');
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">
+      <h2 style="font-size:20px;margin:0 0 16px">${subjectByStage[stage] || subjectByStage.submitted}</h2>
+      <p style="margin:0 0 12px">${greeting}</p>
+      <p style="margin:0 0 20px">${bodyByStage[stage] || bodyByStage.submitted}</p>
+      <p style="margin:0;font-size:13px;color:#9ca3af">Dead2Deal</p>
+    </div>
+  `;
+
+  const mailer = getTransporter();
+  if (!mailer) {
+    console.warn('[mailer] SMTP is not configured, so no verification email was sent.');
+    return { delivered: false };
+  }
+  await mailer.sendMail({
+    from: env.MAIL_FROM,
+    to,
+    subject: subjectByStage[stage] || subjectByStage.submitted,
+    text,
+    html,
+  });
+  return { delivered: true };
+}

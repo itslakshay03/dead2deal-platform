@@ -9,7 +9,7 @@ import { useNotifications } from '../../context/NotificationsContext';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Sidebar.module.css';
 
-const NAV_ITEMS = [
+const SELLER_NAV_ITEMS = [
   { icon: LayoutDashboard, label: 'Dashboard',             path: '/dashboard',       exact: true  },
   { icon: Package,         label: 'Inventory',             path: '/inventory',       exact: false },
   { icon: Target,          label: 'Buyer Matching',        path: '/buyer-matching',  exact: false },
@@ -21,15 +21,34 @@ const NAV_ITEMS = [
   { icon: Settings,        label: 'Settings',              path: '/settings',        exact: false },
 ];
 
+// A buyer has no inventory, no buyer matching and no listings of their own.
+const BUYER_NAV_ITEMS = [
+  { icon: LayoutDashboard, label: 'Dashboard',      path: '/dashboard',     exact: true  },
+  { icon: MessageSquare,   label: 'Offers / RFQs',  path: '/offers',        exact: false },
+  { icon: Truck,           label: 'Orders / Deals', path: '/orders',        exact: false },
+  { icon: Bell,            label: 'Notifications',  path: '/notifications', exact: false },
+  { icon: User,            label: 'Profile',        path: '/profile',       exact: false },
+  { icon: Settings,        label: 'Settings',       path: '/settings',      exact: false },
+];
+
 export default function Sidebar({ seller, collapsed, onToggle }) {
   const navigate = useNavigate();
   const { unreadCount } = useNotifications();
 
   const { logout, user } = useAuth();
   const role = String(user?.role || '').toLowerCase();
+  const NAV_ITEMS = role === 'buyer' ? BUYER_NAV_ITEMS : SELLER_NAV_ITEMS;
+  const displayName = seller?.name || user?.name || (role === 'buyer' ? 'Buyer' : 'Seller');
+  const displayLocation = seller?.location || user?.company?.city || '—';
+  const initials = String(displayName)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 
   const handleLogout = () => {
-    if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
+    if (window.confirm('Are you sure you want to sign out?')) {
       logout();
       navigate('/login');
     }
@@ -57,11 +76,11 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
             className={styles.sellerAvatar}
             style={{ background: seller?.logoColor || '#059669' }}
           >
-            {seller?.initials || 'SD'}
+            {seller?.initials || initials || 'DD'}
           </div>
           <div className={styles.sellerInfo}>
-            <p className={styles.sellerName}>{seller?.name || 'Seller'}</p>
-            <p className={styles.sellerLocation}>{seller?.location || '—'}</p>
+            <p className={styles.sellerName}>{displayName}</p>
+            <p className={styles.sellerLocation}>{displayLocation}</p>
           </div>
           {seller?.verified && (
             <span className={styles.verifiedDot} title="Verified Business" />

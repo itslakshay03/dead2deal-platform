@@ -1,0 +1,81 @@
+import { submitGstin, getCompanyForUser } from '../services/gstinVerification.js';
+import { db } from '../config/db.js';
+
+const fail = (res, err) =>
+  res.status(err.statusCode || 500).json({
+    success: false,
+    message: err.message,
+    ...(err.code ? { code: err.code } : {}),
+    ...(err.missing ? { missing: err.missing } : {}),
+  });
+
+export const companyController = {
+  /** GET /company - the signed-in user's company and its verification state. */
+  async mine(req, res, next) {
+    try {
+      const company = await getCompanyForUser(req.user.id);
+      res.status(200).json({ success: true, company });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /** POST /company/gstin - submit or correct a GSTIN. Verification is not granted here. */
+  async submitGstin(req, res, next) {
+    try {
+      const { gstin, legalName } = req.body || {};
+      if (!gstin) return res.status(400).json({ success: false, message: 'A GSTIN is required.' });
+      const company = await getCompanyForUser(req.user.id);
+      if (!company) {
+        return res.status(409).json({
+          success: false,
+          message: 'Your account has no company record yet. Add the business details first.',
+        });
+      }
+      const { company: updated, result } = await submitGstin({
+        companyId: company.id,
+        gstin,
+        legalName,
+        actorId: req.user.id,
+      });
+      res.status(200).json({ success: true, result, company: updated });
+    } catch (err) {
+      if (err.statusCode) return fail(res, err);
+      next(err);
+    }
+  },
+
+  /** POST /company - create or update the business details on the account. */
+  async upsert(req, res, next) {
+    try {
+      const { companyName, city, state, pan, businessType, billingAddress, warehouseAddress } = req.body || {};
+      if (!companyName) return res.status(400).json({ success: false, message: 'A company name is required.' });
+
+      const existing = await getCompanyForUser(req.user.id);
+      const data = {
+        companyName,
+        city: city || null,
+        state: state || null,
+        pan: pan || null,
+        businessType: businessType || null,
+        billingAddress: billingAddress || null,
+        warehouseAddress: warehouseAddress || null,
+      };
+
+      const company = existing
+        ? await db.company.update({ where: { id: existing.id }, data })
+        : await db.company.create({ data: { ...data, members: { connect: { id: req.user.id } } } });
+
+      if (!existing) {
+        await db.user.update({ where: { id: req.user.id }, data: { companyId: company.id } });
+      }
+
+      res.status(existing ? 200 : 201).json({ success: true, company });
+    } catch (err) {
+      if (err.statusCode) return fail(res, err);
+      next(err);
+    }
+  },
+};
+
+export default companyController;
