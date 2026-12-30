@@ -1,5 +1,5 @@
 import './env.js';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 // Single Prisma client for the process. There is no in-memory fallback: if PostgreSQL is

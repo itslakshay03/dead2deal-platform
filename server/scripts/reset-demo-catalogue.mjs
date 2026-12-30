@@ -7,7 +7,7 @@
  * number are removed outright where nothing references them.
  */
 import 'dotenv/config';
-import { PrismaClient } from '../src/generated/prisma/client.js';
+import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 import { DEMO_SELLERS, seedDemoCatalogue } from '../prisma/demo-catalogue.js';

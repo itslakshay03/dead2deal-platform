@@ -7,7 +7,7 @@
  * There is no default password: an admin account can only be created with one you supply.
  */
 import 'dotenv/config';
-import { PrismaClient } from '../src/generated/prisma/client.js';
+import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 
