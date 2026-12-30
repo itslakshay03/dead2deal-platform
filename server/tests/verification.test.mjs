@@ -94,7 +94,12 @@ test('a GSTIN with a bad checksum is rejected outright', async () => {
   try {
     const seller = await registerSeller(api);
     await api('POST', '/company', { token: seller.token, body: { companyName: 'Typo Trading Co' } });
-    const bad = `${uniqueGstin().slice(0, 14)}X`;
+    // The replacement character must differ from the real checksum character: taking a random
+    // valid GSTIN and overwriting its last character with 'X' produces a VALID GSTIN whenever the
+    // checksum happens to be 'X' (about one run in thirty-six), and the test then fails on
+    // correct behaviour. Build the bad value from the value it replaces.
+    const valid = uniqueGstin();
+    const bad = valid.slice(0, 14) + (valid[14] === 'X' ? 'Y' : 'X');
     const submit = await api('POST', '/company/gstin', { token: seller.token, body: { gstin: bad } });
     assert.equal(submit.status, 200);
     assert.equal(submit.body.result.valid, false);
