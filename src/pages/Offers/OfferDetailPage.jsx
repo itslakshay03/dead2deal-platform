@@ -559,11 +559,15 @@ export default function OfferDetailPage() {
             <div className={styles.card}>
               <p className={styles.cardTitle}>Trust & Transparency</p>
               <div className={styles.trustList}>
-                {(offer.seller?.verified || offer.buyer?.verified) ? (
-                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Business verified with GSTIN</div>
-                ) : (
-                  <div className={styles.trustItem}><span className={styles.trustDot}>·</span> Business not verified yet</div>
-                )}
+                {/* The badge is KYC approval. It used to say "verified with GSTIN", which the platform
+                    does not check for every seller, and it fired for either party on the offer. */}
+                {isSeller
+                  ? (offer.buyer?.verified
+                      ? <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Buyer business KYC-verified</div>
+                      : <div className={styles.trustItem}><span className={styles.trustDot}>·</span> Buyer business not verified yet</div>)
+                  : (offer.seller?.verified
+                      ? <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Seller business KYC-verified</div>
+                      : <div className={styles.trustItem}><span className={styles.trustDot}>·</span> Seller business not verified yet</div>)}
                 {offer.productCondition && (
                   <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Condition declared: {offer.productCondition}</div>
                 )}

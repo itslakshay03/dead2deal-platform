@@ -11,7 +11,9 @@ export async function getPublicStats(_req, res, next) {
   try {
     const [verifiedBusinesses, activeListings, categories, cities, completedDeals, valueAgg] =
       await Promise.all([
-        db.company.count({ where: { isVerified: true } }),
+        // A suspended account is not a verified business on the storefront, whatever its company
+        // record says: the count used to keep including it after suspension.
+        db.company.count({ where: { isVerified: true, members: { some: { status: 'ACTIVE' } } } }),
         db.inventoryItem.count({ where: { status: 'ACTIVE' } }),
         db.inventoryItem.findMany({ where: { status: 'ACTIVE' }, distinct: ['category'], select: { category: true } }),
         db.inventoryItem.findMany({
