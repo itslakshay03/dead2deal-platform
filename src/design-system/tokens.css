@@ -45,7 +45,7 @@
   /* ── Condition Colors ── */
   --condition-new:         #047857;   /* emerald */
   --condition-new-bg:      #ecfdf5;
-  --condition-openbox:     #0284c7;   /* blue */
+  --condition-openbox:     #0369a1;   /* blue, dark enough to read on its own tint (5.2:1) */
   --condition-openbox-bg:  #e0f2fe;
   --condition-used:        #b45309;   /* amber, dark enough to read on its own tint */
   --condition-used-bg:     #fef3c7;

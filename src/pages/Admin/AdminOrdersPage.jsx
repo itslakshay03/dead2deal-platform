@@ -28,6 +28,8 @@ export default function AdminOrdersPage() {
   const [totalOrders, setTotalOrders] = useState(0);
   const [detail, setDetail] = useState(null);
   const [detailError, setDetailError] = useState(null);
+  const [invoiceError, setInvoiceError] = useState(null);
+  const [invoiceBusy, setInvoiceBusy] = useState(false);
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -150,7 +152,7 @@ export default function AdminOrdersPage() {
         )}
 
         <div className={styles.tableWrapper}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.ordersTable}`}>
             <thead>
               <tr>
                 <th>Order</th>
@@ -315,20 +317,38 @@ export default function AdminOrdersPage() {
               {detail.invoiceNumber && (
                 <button
                   type="button"
-                  className={`${styles.btn} ${styles.btnPrimary || ''}`}
-                  onClick={() => downloadInvoice(detail.id, detail.invoiceNumber).catch(() => null)}
+                  className={`${styles.btn} ${styles.btnPrimary}`}
+                  disabled={invoiceBusy}
+                  onClick={async () => {
+                    // A failed download used to be swallowed, so the button looked dead. Say what
+                    // went wrong instead.
+                    setInvoiceError(null);
+                    setInvoiceBusy(true);
+                    try {
+                      await downloadInvoice(detail.id, detail.invoiceNumber);
+                    } catch (err) {
+                      setInvoiceError(err?.message || 'The invoice could not be downloaded.');
+                    } finally {
+                      setInvoiceBusy(false);
+                    }
+                  }}
                 >
-                  Download invoice
+                  {invoiceBusy ? 'Preparing invoice...' : 'Download invoice'}
                 </button>
               )}
               <button
                 type="button"
                 className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={() => setDetail(null)}
+                onClick={() => { setDetail(null); setInvoiceError(null); }}
               >
                 Close
               </button>
             </div>
+            {invoiceError && (
+              <p role="alert" style={{ margin: '10px 0 0', fontSize: 12.5, color: '#b91c1c' }}>
+                {invoiceError}
+              </p>
+            )}
           </div>
         </div>
       )}

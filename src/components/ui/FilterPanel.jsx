@@ -13,15 +13,19 @@ const CONDITION_OPTIONS = [
   { value: 'REFURBISHED', label: CONDITIONS.REFURBISHED },
 ];
 
-function FilterSection({ title, children, defaultOpen = true }) {
+function FilterSection({ title, children, defaultOpen = true, idPrefix = 'filters' }) {
   const [open, setOpen] = useState(defaultOpen);
+  // The panel is rendered twice at phone width (sidebar and drawer). A fixed id gave the second
+  // copy the first one's id, which axe reports as a duplicate and which pointed aria-controls at
+  // the wrong body.
+  const sectionId = `${idPrefix}-section-${title.replace(/\s+/g, '-').toLowerCase()}`;
   return (
     <div className={styles.section}>
       <button
         className={styles.sectionHeader}
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        aria-controls={`filter-section-${title.replace(/\s+/g, '-').toLowerCase()}`}
+        aria-controls={sectionId}
         type="button"
       >
         <span className={styles.sectionTitle}>{title}</span>
@@ -31,10 +35,7 @@ function FilterSection({ title, children, defaultOpen = true }) {
         }
       </button>
       {open && (
-        <div
-          id={`filter-section-${title.replace(/\s+/g, '-').toLowerCase()}`}
-          className={styles.sectionBody}
-        >
+        <div id={sectionId} className={styles.sectionBody}>
           {children}
         </div>
       )}
@@ -136,7 +137,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       </div>
 
       {/* ── Category ── */}
-      <FilterSection title="Category">
+      <FilterSection title="Category" idPrefix={idPrefix}>
         <div className={styles.checkList}>
           {displayCats.map(cat => (
             <label key={cat.id} className={styles.checkItem} htmlFor={pid(`cat-${cat.id}`)}>
@@ -168,7 +169,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       </FilterSection>
 
       {/* ── Location ── */}
-      <FilterSection title="Location">
+      <FilterSection title="Location" idPrefix={idPrefix}>
         <select
           className={styles.select}
           value={local.location}
@@ -183,7 +184,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       </FilterSection>
 
       {/* ── Price Range ── */}
-      <FilterSection title="Price Range (₹)">
+      <FilterSection title="Price Range (₹)" idPrefix={idPrefix}>
         <div className={styles.rangeRow}>
           <div className={styles.rangeInputWrap}>
             <span className={styles.rangePrefix}>₹</span>
@@ -216,7 +217,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       </FilterSection>
 
       {/* ── Quantity Range ── */}
-      <FilterSection title="Quantity (units)" defaultOpen={false}>
+      <FilterSection title="Quantity (units)" defaultOpen={false} idPrefix={idPrefix}>
         <div className={styles.rangeRow}>
           <input
             type="number"
@@ -243,7 +244,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       </FilterSection>
 
       {/* ── Condition (Seller-Declared) ── */}
-      <FilterSection title="Condition">
+      <FilterSection title="Condition" idPrefix={idPrefix}>
         <p className={styles.conditionNote}>Seller-declared conditions only</p>
         <div className={styles.checkList}>
           {CONDITION_OPTIONS.map((cond) => (
@@ -262,10 +263,10 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       </FilterSection>
 
       {/* ── Seller Type ── */}
-      <FilterSection title="Seller Type" defaultOpen={false}>
-        <label className={styles.checkItem} htmlFor="filter-verified-only">
+      <FilterSection title="Seller Type" defaultOpen={false} idPrefix={idPrefix}>
+        <label className={styles.checkItem} htmlFor={pid("verified-only")}>
           <input
-            id="filter-verified-only"
+            id={pid("verified-only")}
             type="checkbox"
             className={styles.checkbox}
             checked={local.verifiedOnly}
@@ -284,7 +285,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
           className={styles.applyBtn}
           onClick={handleApply}
           type="button"
-          id="filter-apply-btn"
+          id={pid("apply")}
         >
           Apply Filters
           {activeCount > 0 && <span className={styles.applyCount}>({activeCount})</span>}

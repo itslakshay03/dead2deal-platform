@@ -71,5 +71,7 @@ export async function downloadInvoice(id, invoiceNumber = null) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Revoking straight after the click cancelled the download in some browsers, so the button
+  // looked dead. Give the save a moment to start.
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
