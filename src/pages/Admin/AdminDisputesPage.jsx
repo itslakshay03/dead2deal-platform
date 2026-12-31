@@ -200,7 +200,7 @@ export default function AdminDisputesPage() {
                       <button
                         type="button"
                         onClick={() => resolve(d.id)}
-                        style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#059669', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                        style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#047857', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
                       >
                         Record resolution
                       </button>

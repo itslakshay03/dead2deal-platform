@@ -165,7 +165,7 @@ export default function AdminKYCPage() {
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button type="button" onClick={() => decide(row, 'VERIFIED')} disabled={busyId === row.id}
-                    style={{ border: '1px solid #059669', background: '#059669', color: '#fff', borderRadius: 8, padding: '6px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                    style={{ border: '1px solid #059669', background: '#047857', color: '#fff', borderRadius: 8, padding: '6px 12px', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                     <CheckCircle size={13} /> Verify
                   </button>
                   <button type="button" onClick={() => decide(row, 'REJECTED')} disabled={busyId === row.id}

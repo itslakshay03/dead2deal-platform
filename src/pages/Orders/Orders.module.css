@@ -64,7 +64,7 @@
 .newProcureBtn {
   display: inline-flex;
   align-items: center;
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   padding: 0.65rem 1.25rem;
   border-radius: 8px;
@@ -324,7 +324,7 @@
 }
 
 .milestoneDone .milestoneDot {
-  background: #059669;
+  background: #047857;
 }
 
 .milestoneTitle {
@@ -493,7 +493,7 @@
 .exploreBtn {
   display: inline-block;
   margin-top: 1rem;
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   padding: 0.65rem 1.25rem;
   border-radius: 8px;

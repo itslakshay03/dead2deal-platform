@@ -398,7 +398,7 @@ export default function OrderDetailPage() {
                 type="button"
                 onClick={sendReview}
                 disabled={form.sending}
-                style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#059669', color: '#fff', fontWeight: 700, cursor: form.sending ? 'wait' : 'pointer' }}
+                style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#047857', color: '#fff', fontWeight: 700, cursor: form.sending ? 'wait' : 'pointer' }}
               >
                 {form.sending ? 'Saving…' : 'Submit review'}
               </button>

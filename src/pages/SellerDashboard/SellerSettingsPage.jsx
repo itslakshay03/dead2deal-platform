@@ -155,7 +155,7 @@ export default function SellerSettingsPage() {
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
             <button type="button" onClick={submitVerification} disabled={verificationBusy}
-              style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontWeight: 700, cursor: 'pointer' }}>
+              style={{ background: '#047857', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontWeight: 700, cursor: 'pointer' }}>
               {verificationBusy ? 'Submitting…' : 'Submit for verification'}
             </button>
             {verificationMsg && (

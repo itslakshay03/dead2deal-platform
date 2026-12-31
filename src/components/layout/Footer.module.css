@@ -152,7 +152,8 @@
 
 .tagline {
   font-size: var(--font-size-xs);
-  color: var(--color-emerald-600);
+  /* The footer is dark: the light-surface emerald is 3.3:1 here. */
+  color: #34d399;
   font-weight: var(--font-weight-medium);
 }
 

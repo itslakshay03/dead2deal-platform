@@ -42,7 +42,7 @@ export default class ErrorBoundary extends React.Component {
         <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
           <button
             onClick={this.handleReload}
-            style={{ background: '#059669', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontWeight: 600, cursor: 'pointer' }}
+            style={{ background: '#047857', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontWeight: 600, cursor: 'pointer' }}
           >
             Reload page
           </button>

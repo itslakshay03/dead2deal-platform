@@ -249,7 +249,7 @@ export default function OfferDetailPage() {
             <button
               type="button"
               onClick={load}
-              style={{ border: '1px solid #059669', background: '#059669', color: '#fff', borderRadius: 8, padding: '8px 14px', fontWeight: 600, cursor: 'pointer' }}
+              style={{ border: '1px solid #059669', background: '#047857', color: '#fff', borderRadius: 8, padding: '8px 14px', fontWeight: 600, cursor: 'pointer' }}
             >
               Try again
             </button>
@@ -542,7 +542,7 @@ export default function OfferDetailPage() {
                     "Industrial Machinery" and "Seller since Mar 2023" for every seller, with a
                     Verified tick that nobody had checked. */}
                 <div className={styles.profileRow}>
-                  <div className={styles.profileAvatar} style={{ background: '#059669' }}>
+                  <div className={styles.profileAvatar} style={{ background: '#047857' }}>
                     {offer.seller?.initials || '—'}
                   </div>
                   <div>

@@ -60,7 +60,7 @@ export default function SellerDashboardPage() {
           </div>
           <Link
             to="/inventory/new"
-            style={{ background: '#059669', color: '#fff', borderRadius: 10, padding: '10px 16px', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            style={{ background: '#047857', color: '#fff', borderRadius: 10, padding: '10px 16px', fontWeight: 700, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8 }}
           >
             <Plus size={16} /> Add inventory
           </Link>

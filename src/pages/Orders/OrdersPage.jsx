@@ -274,7 +274,7 @@ export default function OrdersPage() {
                         )}
                         {!isSeller && !payFor(order) && order.status !== 'CANCELLED' && (
                           <button onClick={() => startPayment(order)} disabled={busyId === order.id}
-                            style={{ border: '1px solid #059669', background: '#059669', color: '#fff', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: 'pointer', marginRight: 8 }}>
+                            style={{ border: '1px solid #059669', background: '#047857', color: '#fff', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: 'pointer', marginRight: 8 }}>
                             Pay now
                           </button>
                         )}

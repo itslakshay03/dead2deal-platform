@@ -42,7 +42,7 @@
 .stepper output { display: grid; place-items: center; padding: 0 7px; border-inline: 1px solid #e2e8f0; font-size: .78rem; font-weight: 750; }
 .moqText { margin: 7px 0 16px; color: #64748b; font-size: .69rem; }
 .buyButton, .cartButton { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 11px; font-family: inherit; font-size: .85rem; font-weight: 750; cursor: pointer; }
-.buyButton { border: 0; background: linear-gradient(135deg, #059669, #047857); color: #fff; box-shadow: 0 6px 14px rgba(5,150,105,.22); }
+.buyButton { border: 0; background: linear-gradient(135deg, #047857, #065f46); color: #fff; box-shadow: 0 6px 14px rgba(5,150,105,.22); }
 .buyButton span { display: flex; flex-direction: column; line-height: 1.15; }
 .buyButton small { margin-top: 3px; font-size: .66rem; font-weight: 500; opacity: .86; }
 .cartButton { margin-top: 10px; border: 1.5px solid #64748b; background: #fff; color: #0f172a; }
@@ -87,7 +87,7 @@
 .notFound { min-height: 65vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #64748b; text-align: center; }
 .notFound h1 { margin: 0; color: #0f172a; }
 .notFound p { margin: 0; }
-.notFound a { margin-top: 8px; padding: 10px 16px; border-radius: 9px; background: #059669; color: #fff; font-weight: 700; text-decoration: none; }
+.notFound a { margin-top: 8px; padding: 10px 16px; border-radius: 9px; background: #047857; color: #fff; font-weight: 700; text-decoration: none; }
 .modalBackdrop { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 18px; background: rgba(15,23,42,.67); backdrop-filter: blur(4px); }
 .loginModal { position: relative; width: min(410px, 100%); padding: 28px; border-radius: 16px; background: #fff; text-align: center; box-shadow: 0 24px 60px rgba(15,23,42,.25); }
 .modalClose { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #f1f5f9; color: #64748b; cursor: pointer; }
@@ -96,7 +96,7 @@
 .loginModal p { margin: 8px 0 20px; color: #64748b; font-size: .86rem; line-height: 1.5; }
 .loginActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .loginActions button, .loginActions a { display: flex; align-items: center; justify-content: center; min-height: 42px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; color: #334155; font-family: inherit; font-size: .82rem; font-weight: 700; text-decoration: none; cursor: pointer; }
-.loginActions a { border-color: #059669; background: #059669; color: #fff; }
+.loginActions a { border-color: #059669; background: #047857; color: #fff; }
 
 @media (max-width: 1180px) {
   .main { width: min(1060px, calc(100% - 32px)); min-height: 0; }
@@ -124,7 +124,7 @@
   .mobileBar strong { font-size: .9rem; }
   .mobileBar small { color: #64748b; font-size: .65rem; }
   .mobileBar button { min-height: 38px; padding: 0 13px; border: 1px solid #059669; border-radius: 8px; background: #fff; color: #047857; font-family: inherit; font-size: .72rem; font-weight: 750; }
-  .mobileBar button:last-child { background: #059669; color: #fff; }
+  .mobileBar button:last-child { background: #047857; color: #fff; }
 }
 
 @media (max-width: 480px) {

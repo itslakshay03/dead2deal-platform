@@ -138,7 +138,7 @@
 }
 
 .filterPillActive {
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   border-color: #059669;
 }
@@ -316,7 +316,7 @@
 .resetBtn {
   margin-top: 1.25rem;
   padding: 0.6rem 1.25rem;
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -467,7 +467,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   border: none;
   padding: 0.65rem 1.25rem;

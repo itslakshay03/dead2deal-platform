@@ -131,7 +131,7 @@
 }
 
 .tabBtnActive {
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   border-color: #059669;
 }
@@ -222,7 +222,7 @@
 .resetBtn {
   margin-top: 1rem;
   padding: 0.55rem 1.25rem;
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   border: none;
   border-radius: 8px;
