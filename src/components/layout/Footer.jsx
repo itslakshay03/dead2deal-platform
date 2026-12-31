@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Mail, Phone, MapPin, Link2, X as XIcon } from 'lucide-react';
+import { Package, Mail, MapPin, Link2, X as XIcon } from 'lucide-react';
+import { CONTACT, mailto } from '../../config/contact';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Footer.module.css';
 
@@ -24,12 +25,9 @@ export default function Footer() {
                 India's trusted B2B platform for buying and selling surplus, slow-moving and excess inventory with intelligent market insights.
               </p>
               <div className={styles.contactInfo}>
-                <span className={styles.contactItem}>
-                  <Mail size={14} /> support@dead2deal.in
-                </span>
-                <span className={styles.contactItem}>
-                  <Phone size={14} /> +91 98100 XXXXX
-                </span>
+                <a className={styles.contactItem} href={mailto()}>
+                  <Mail size={14} /> {CONTACT.email}
+                </a>
                 <span className={styles.contactItem}>
                   <MapPin size={14} /> New Delhi, India
                 </span>

@@ -6,6 +6,7 @@ import Footer from '../../components/layout/Footer';
 import styles from './LegalPage.module.css';
 import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { CONTACT, mailto } from '../../config/contact';
 
 export default function TermsPage() {
   usePageMeta({
@@ -112,7 +113,7 @@ export default function TermsPage() {
 
               <div className={styles.legalFooterBox}>
                 <h4>Questions regarding our commercial terms?</h4>
-                <p>Contact our compliance desk at <a href="mailto:legal@dead2deal.in">legal@dead2deal.in</a> or visit our <Link to="/contact">Contact Page</Link>.</p>
+                <p>Contact our compliance desk at <a href={mailto('Compliance')}>{CONTACT.email}</a> or visit our <Link to="/contact">Contact Page</Link>.</p>
               </div>
             </div>
 

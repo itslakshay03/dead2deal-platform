@@ -6,6 +6,7 @@ import Footer from '../../components/layout/Footer';
 import styles from './LegalPage.module.css';
 import LegalPlaceholderNotice from '../../components/ui/LegalPlaceholderNotice';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { CONTACT, mailto } from '../../config/contact';
 
 export default function PrivacyPage() {
   usePageMeta({
@@ -104,11 +105,10 @@ export default function PrivacyPage() {
                   In accordance with the Information Technology Act, 2000 and Digital Personal Data Protection Act, the details of our designated Grievance Officer are:
                 </p>
                 <div className={styles.officerBox}>
-                  <strong>Mr. Pradeep Nambiar</strong><br />
                   Grievance &amp; Compliance Officer, Dead2Deal Technologies Pvt. Ltd.<br />
-                  Tower B, 7th Floor, DLF Cyber City, Gurugram, Haryana - 122002<br />
-                  Email: <a href="mailto:grievance@dead2deal.in">grievance@dead2deal.in</a><br />
-                  Phone: +91 11 4982 XXXX
+                  Email: <a href={mailto('Grievance')}>{CONTACT.email}</a><br />
+                  Every grievance sent here is logged and answered on business days. The officer's name
+                  and postal address are published here once the registered entity details are final.
                 </div>
               </div>
 
