@@ -68,8 +68,50 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
+  // Prisma's own error codes, translated. Without this a missing record reads as a 500 with
+  // "An operation failed because it depends on one or more records that were required but not
+  // found" in the body, which tells the caller nothing and tells an attacker the table shape.
+  const prismaCode = err?.code;
+  if (prismaCode === 'P2025') {
+    return res.status(404).json({
+      success: false,
+      message: 'The record you asked for does not exist.',
+      requestId: req?.id || undefined,
+    });
+  }
+  if (prismaCode === 'P2002') {
+    return res.status(409).json({
+      success: false,
+      message: 'That record already exists.',
+      requestId: req?.id || undefined,
+    });
+  }
+  if (prismaCode === 'P2000' || prismaCode === 'P2003' || prismaCode === 'P2023') {
+    return res.status(422).json({
+      success: false,
+      message: 'One of the values is outside the allowed range or length.',
+      requestId: req?.id || undefined,
+    });
+  }
+  if (prismaCode === 'P2024' || prismaCode === 'P1001') {
+    return res.status(503).json({
+      success: false,
+      message: SERVICE_UNAVAILABLE_MESSAGE,
+      requestId: req?.id || undefined,
+    });
+  }
+  if (/out of range|value too long|invalid value for|numeric field overflow/i.test(String(err?.message || ''))) {
+    return res.status(422).json({
+      success: false,
+      message: 'One of the values is outside the allowed range or length.',
+      requestId: req?.id || undefined,
+    });
+  }
+
   const statusCode = err.statusCode || err.status || 500;
-  const message = err.message || 'Internal server error';
+  // A 500's own message can name a table, a column or a file path. The caller gets a generic
+  // sentence and the request id; the detail goes to the log line below.
+  const message = statusCode >= 500 ? 'Something went wrong on our side. The request id below identifies it.' : (err.message || 'Request failed');
 
   if (statusCode >= 500) {
     process.stderr.write(`${JSON.stringify({
