@@ -6,6 +6,7 @@ import {
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import FilterPanel from '../../components/ui/FilterPanel';
 import ProductCard from '../../components/ui/ProductCard';
+import ProductCardSkeleton from '../../components/ui/ProductCardSkeleton';
 import SortDropdown from '../../components/ui/SortDropdown';
 import { fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './MarketplacePage.module.css';
@@ -359,7 +360,14 @@ export default function MarketplacePage() {
 
           {/* ── Product Listings Grid ── */}
           {loadingProducts ? (
-            <p style={{ padding: '32px 0', color: '#6b7280' }}>Loading listings...</p>
+            <div
+              className={styles.productGrid}
+              aria-busy="true"
+              aria-label="Loading listings"
+              style={{ marginTop: '8px' }}
+            >
+              {Array.from({ length: 8 }).map((_, i) => <ProductCardSkeleton key={i} />)}
+            </div>
           ) : productsError ? (
             <div style={{ padding: '28px 24px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, color: '#92400e', maxWidth: 640 }}>
               <p style={{ margin: 0, fontWeight: 700 }}>Listings cannot load right now</p>
