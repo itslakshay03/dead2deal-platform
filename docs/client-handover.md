@@ -85,8 +85,9 @@ a `public/_redirects` file, so routing changes belong in the dashboard, not in t
 Invoice numbering: invoices run `D2D/<financial year>/<sequence>`. Numbers are never reused or
 reissued. The sequence has gaps where test orders were removed during the build
 (`D2D/2026-27/0019` and `0020` no longer exist); new invoices continue from `D2D/2026-27/0021`.
-Every invoice PDF carries the same line, so an accountant reconciling the series knows why a
-number is missing. If the client's accountant needs a different series (prefix, financial-year
+Every invoice PDF carries the same line ("Invoice numbering has gaps where test orders were
+removed; numbers are never reused"), so an accountant reconciling the series knows why a number
+is missing. The line does not name the next number, because the series moves. If the client's accountant needs a different series (prefix, financial-year
 cutover, or a per-state series), that is row 24 and it changes the generator, not the data.
 | 25 | Back-in-stock email alerts | A sold-out listing now says so and points at the RFQ, which reaches the seller. Automatic "email me when it is back" needs a transactional mail provider (row 20) and a stock watcher; nothing was faked in the meantime |
 | 30 | Edge WAF answers with HTML, not JSON | Render serves onrender.com through its own Cloudflare zone, whose managed rules answer SQLi-shaped query strings (for example `' OR 1=1--`) with a 403 HTML page. Ordinary quotes and semicolons pass, and the same string in a JSON request body reaches the app, which returns its own JSON 400. The rule is not in the client's Cloudflare account, so it cannot be customised there. Durable fix: point the client's own domain at Render behind their Cloudflare proxy, then set a custom JSON 403 and a skip rule for API paths. Accepted for now. |
