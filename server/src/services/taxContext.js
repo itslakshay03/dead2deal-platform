@@ -1,4 +1,5 @@
 import { platformConfig } from '../config/payments.js';
+import { getGoodsGstRates } from './platformSettings.js';
 
 /**
  * Everything the tax lines on an order need, gathered in one place.
@@ -14,11 +15,18 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
     tx.user.findUnique({ where: { id: sellerId }, select: { company: { select: { state: true, gstin: true, gstinStatus: true, companyName: true } } } }),
   ]);
 
+  // The rate is the client's, entered per category in the admin desk. The environment value is a
+  // fallback for a deployment that sets one rate outside the app.
+  const savedRates = await getGoodsGstRates(tx);
   const configuredRate = platformConfig.goodsGstRatePercent;
-  const rateForCategory =
-    configuredRate && typeof configuredRate === 'object'
-      ? configuredRate[category] ?? null
-      : configuredRate ?? null;
+  let rateForCategory = null;
+  if (category && savedRates[category] !== undefined && savedRates[category] !== null) {
+    rateForCategory = savedRates[category];
+  } else if (configuredRate && typeof configuredRate === 'object') {
+    rateForCategory = configuredRate[category] ?? null;
+  } else if (configuredRate !== null && configuredRate !== undefined) {
+    rateForCategory = configuredRate;
+  }
 
   return {
     goodsGstRatePercent: rateForCategory === null ? null : Number(rateForCategory),

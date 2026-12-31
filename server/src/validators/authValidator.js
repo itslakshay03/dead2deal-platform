@@ -3,7 +3,9 @@ import { plainText, optionalPlainText } from './sanitize.js';
 
 export const registerSchema = z.object({
   email: z.string().email('Invalid email address').trim().toLowerCase(),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
+  // The sign-up screen asks for 8; the API used to accept 6, so a 6-character password
+  // created through the API was weaker than the product said it was.
+  password: z.string().min(8, 'Password must be at least 8 characters long'),
   name: z.string().min(2, 'Name must be at least 2 characters long').max(120, 'Name cannot be longer than 120 characters').trim(),
   phone: z.string().optional(),
   role: z.enum(['BUYER', 'SELLER'], {
@@ -31,7 +33,9 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(20, 'Reset token is required'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
+  // The sign-up screen asks for 8; the API used to accept 6, so a 6-character password
+  // created through the API was weaker than the product said it was.
+  password: z.string().min(8, 'Password must be at least 8 characters long'),
 });
 
 /**

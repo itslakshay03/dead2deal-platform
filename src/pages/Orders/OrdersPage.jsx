@@ -191,7 +191,7 @@ export default function OrdersPage() {
             {/* Fixed layout with a minimum width: the status and payment cells used to run into the
                 quantity and total columns on a narrow window, which read as "QTYTOTAL". */}
             <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <table style={{ width: '100%', minWidth: isSeller ? 960 : 860, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
               <thead>
                 <tr>
                   <th style={th}>Order</th>
@@ -199,6 +199,7 @@ export default function OrdersPage() {
                   <th style={th}>Item</th>
                   <th style={th}>Qty</th>
                   <th style={th}>Total</th>
+                  {isSeller && <th style={th}>Payout</th>}
                   <th style={th}>Status</th>
                   <th style={th}>Payment</th>
                   <th style={th}>Placed</th>
@@ -219,6 +220,13 @@ export default function OrdersPage() {
                       <td style={td}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
                       <td style={td}>{order.quantity}</td>
                       <td style={{ ...td, fontWeight: 700 }}>{inr(order.totalAmount)}</td>
+                      {isSeller && (
+                        <td style={td}>
+                          {order.commissionAmount != null
+                            ? inr(Number(order.totalAmount) - Number(order.commissionAmount) - Number(order.gstAmount || 0))
+                            : <span style={{ color: '#9ca3af', fontSize: 12 }}>Commission not set</span>}
+                        </td>
+                      )}
                       <td style={td}>
                         <span style={{ background: style.bg, color: style.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 }}>
                           {order.status.replace('_', ' ')}
@@ -292,7 +300,7 @@ export default function OrdersPage() {
                         )}
                         {/* The invoice was only reachable by typing its URL: every order row now
                             offers it, for the buyer, the seller and an admin alike. */}
-                        <button onClick={() => downloadInvoice(order.id).catch(() => null)} disabled={busyId === order.id}
+                        <button onClick={() => downloadInvoice(order.id, order.invoiceNumber).catch(() => null)} disabled={busyId === order.id}
                           style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#0f172a', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
                           Invoice
                         </button>

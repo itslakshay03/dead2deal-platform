@@ -74,6 +74,8 @@ export const adminController = {
   async getSettings(req, res, next) {
     try {
       const { paymentsConfig, platformConfig, missingGatewayConfig, missingPolicyConfig } = await import('../config/payments.js');
+      // The client's per-category rate on the goods themselves. Nothing is seeded: an empty map
+      // means no order can compute goods GST yet, and the invoice stays a proforma.
       res.status(200).json({
         success: true,
         payments: {
@@ -94,8 +96,31 @@ export const adminController = {
           gstRatePercent: platformConfig.gstRatePercent,
           missingPolicy: missingPolicyConfig(),
         },
+        goodsGstRates: await getGoodsGstRates(),
+        categories: LISTING_CATEGORIES,
         environment: process.env.NODE_ENV || 'development',
       });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  /**
+   * Save the client's per-category GST rate on goods. Admin-supplied policy data, so it is
+   * written only through this endpoint and read by the order path.
+   */
+  async updateGoodsGstRates(req, res, next) {
+    try {
+      const rates = req.body?.rates && typeof req.body.rates === 'object' ? req.body.rates : {};
+      const saved = await setGoodsGstRates(rates);
+      await auditLogRepository.create({
+        actorId: req.user.id,
+        action: 'GOODS_GST_RATES_UPDATED',
+        entity: 'PlatformSetting',
+        entityId: 'goods_gst_rates',
+        details: saved,
+      }).catch(() => null);
+      res.status(200).json({ success: true, message: 'Goods GST rates saved.', goodsGstRates: saved });
     } catch (err) {
       next(err);
     }

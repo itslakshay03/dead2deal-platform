@@ -62,6 +62,9 @@ export default function AdminKYCPage() {
   }, [rows, search]);
 
   const decide = async (row, decision) => {
+    // A company can be a buyer or a seller; calling a verified buyer "the seller" is wrong on the
+    // one screen an operator reads right after making the decision.
+    const party = String(row.role || '').toUpperCase() === 'BUYER' ? 'buyer' : 'seller';
     setBusyId(row.id);
     setError('');
     setNotice('');
@@ -69,8 +72,8 @@ export default function AdminKYCPage() {
       await reviewVerification(row.id, { decision, note: note || undefined });
       setNotice(
         decision === 'VERIFIED'
-          ? `${row.companyName} is verified. The seller has been told by email and in the app.`
-          : `${row.companyName} was marked ${decision.toLowerCase()}. The seller has the reason.`
+          ? `${row.companyName} is verified. The ${party} has been told by email and in the app.`
+          : `${row.companyName} was marked ${decision.toLowerCase()}. The ${party} has the reason.`
       );
       setNote('');
       await load();

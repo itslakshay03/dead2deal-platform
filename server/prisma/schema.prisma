@@ -409,6 +409,13 @@ model Review {
 // only the state the order happens to be in now. Append-only: rows are never edited.
 /// One row per financial year, holding the last invoice serial issued. Incremented with an
 /// upsert inside the order transaction so two simultaneous orders cannot share a number.
+/// Client-supplied settings entered in the admin desk (tax rates and the like), as key/value.
+model PlatformSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now())
+}
+
 model InvoiceCounter {
   period String @id
   last   Int    @default(0)

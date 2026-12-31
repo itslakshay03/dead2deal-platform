@@ -14,6 +14,7 @@ router.get('/dashboard', adminController.getDashboard);
 // ── Analytics and settings ───────────────────────────────────────────
 router.get('/analytics', adminController.getAnalytics);
 router.get('/settings', adminController.getSettings);
+router.put('/settings/goods-gst-rates', adminController.updateGoodsGstRates);
 
 // ── GSTIN verification queue ─────────────────────────────────────────
 router.get('/verifications', adminController.getVerificationQueue);

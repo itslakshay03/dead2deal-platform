@@ -46,7 +46,7 @@ export async function cancelOrder(id, reason) {
  * The file comes from the API with the session's token, so it is fetched rather than linked: a
  * plain link would arrive without the Authorization header and be refused.
  */
-export async function downloadInvoice(id) {
+export async function downloadInvoice(id, invoiceNumber = null) {
   const token = localStorage.getItem('dead2deal_access_token');
   const response = await fetch(`${apiConfig.baseUrl}/orders/${id}/invoice`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -65,7 +65,9 @@ export async function downloadInvoice(id) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `invoice-${String(id).slice(0, 8)}.pdf`;
+  // The file is named after the invoice number the buyer quotes to their accounts team, not a
+  // slice of a database id. Slashes are not allowed in a filename.
+  link.download = `invoice-${String(invoiceNumber || String(id).slice(0, 8)).replace(/[^A-Za-z0-9-]+/g, '-')}.pdf`;
   document.body.appendChild(link);
   link.click();
   link.remove();

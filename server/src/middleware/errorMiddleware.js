@@ -41,9 +41,11 @@ export function errorHandler(err, req, res, _next) {
       path: e.path.join('.'),
       message: e.message,
     }));
+    // The first problem is the message. A bare "Validation failed." hid the one sentence the
+    // person needed ("Quantity must be a whole number of units") behind a generic banner.
     return res.status(400).json({
       success: false,
-      message: 'Validation failed.',
+      message: formattedErrors[0]?.message || 'Validation failed.',
       errors: formattedErrors,
     });
   }

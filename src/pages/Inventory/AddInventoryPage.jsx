@@ -38,6 +38,8 @@ const CONDITION_TO_API = {
 const toApiPayload = (form, status, imageUrls = []) => ({
   title: form.title.trim(),
   sku: form.sku?.trim() || undefined,
+  // What a GST invoice line needs. Optional, but without it the buyer cannot claim input credit.
+  hsnCode: form.hsnCode?.trim() || undefined,
   category: form.category || 'Uncategorised',
   description: form.description || undefined,
   quantity: Number(form.quantity),
@@ -125,6 +127,16 @@ function ProductStep({ data, onChange, errors }) {
 
       <div className={styles.fieldGrid3}>
         <div className={styles.fieldGroup}>
+          <label className={styles.label} htmlFor="prd-hsn">HSN / SAC code</label>
+          <input id="prd-hsn" className={styles.input}
+            placeholder="e.g. 8479" value={data.hsnCode}
+            maxLength={20}
+            onChange={e => set('hsnCode', e.target.value)} />
+          <p style={{ margin: '2px 0 10px', fontSize: '0.75rem', color: '#475569' }}>
+            The GST classification for this product. Optional, but an invoice line needs it for the
+            buyer to claim input credit.
+          </p>
+
           <label className={styles.label} htmlFor="prd-brand">Brand</label>
           <input id="prd-brand" className={styles.input}
             placeholder="e.g. the manufacturer" value={data.brand}
@@ -555,7 +567,7 @@ export default function AddInventoryPage() {
 
   const [form, setForm] = useState({
     // Step 1
-    title: '', sku: '', category: '', subcategory: '', brand: '', model: '', location: '', description: '',
+    title: '', sku: '', hsnCode: '', category: '', subcategory: '', brand: '', model: '', location: '', description: '',
     // Step 2
     condition: '', conditionNote: '',
     // Step 3

@@ -134,7 +134,7 @@ export default function OrderDetailPage() {
   const handleInvoice = async () => {
     setInvoiceState({ busy: true, error: '' });
     try {
-      await downloadInvoice(order.id);
+      await downloadInvoice(order.id, order.invoiceNumber);
       setInvoiceState({ busy: false, error: '' });
     } catch (err) {
       setInvoiceState({ busy: false, error: err?.message || 'The invoice could not be downloaded.' });

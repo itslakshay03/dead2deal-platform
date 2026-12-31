@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
+import { downloadInvoice } from '../../services/orderService';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
@@ -274,6 +275,8 @@ export default function AdminOrdersPage() {
                     ? `${money(detail.goodsGstAmount)}${detail.cgstAmount != null ? ' (CGST + SGST)' : detail.igstAmount != null ? ' (IGST)' : ''}`
                     : 'Rate not configured'}
                 </dd>
+                <dt style={{ color: '#64748b' }}>HSN/SAC</dt>
+                <dd style={{ margin: 0 }}>{detail.hsnCode || detail.inventoryItem?.hsnCode || 'Not recorded'}</dd>
                 <dt style={{ color: '#64748b' }}>Freight</dt><dd style={{ margin: 0 }}>{detail.freightAmount != null ? money(detail.freightAmount) : 'Quoted after review'}</dd>
                 <dt style={{ color: '#64748b' }}>Order total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
                 <dt style={{ color: '#64748b' }}>Payout due</dt>
@@ -290,14 +293,24 @@ export default function AdminOrdersPage() {
                 <dt style={{ color: '#64748b' }}>Tracking</dt><dd style={{ margin: 0 }}>{detail.trackingNumber || 'Not recorded'}</dd>
               </dl>
             )}
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnSecondary}`}
-              style={{ marginTop: 18 }}
-              onClick={() => setDetail(null)}
-            >
-              Close
-            </button>
+            <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
+              {detail.invoiceNumber && (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnPrimary || ''}`}
+                  onClick={() => downloadInvoice(detail.id, detail.invoiceNumber).catch(() => null)}
+                >
+                  Download invoice
+                </button>
+              )}
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnSecondary}`}
+                onClick={() => setDetail(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

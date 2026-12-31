@@ -113,3 +113,8 @@ export async function getAnalytics() {
 export async function getPlatformSettings() {
   return await apiClient.get('/admin/settings');
 }
+
+/** Save the client's per-category GST rate on goods. Empty inputs are left unset, not zeroed. */
+export async function saveGoodsGstRates(rates) {
+  return await apiClient.put('/admin/settings/goods-gst-rates', { rates });
+}

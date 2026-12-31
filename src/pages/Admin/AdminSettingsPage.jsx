@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
-import { getPlatformSettings } from '../../services/adminService';
+import { getPlatformSettings, saveGoodsGstRates } from '../../services/adminService';
 
 /**
  * Platform settings are not stored anywhere yet.
@@ -11,14 +11,25 @@ import { getPlatformSettings } from '../../services/adminService';
  * genuinely needs are commercial terms only the client can supply, so this page lists what is
  * missing instead of offering switches that do nothing.
  */
-const NEEDED = [
-  { item: 'Commission percentage', why: 'The payout engine refuses to compute a payout without it.' },
-  { item: 'Payout timing', why: 'When seller funds release after delivery is confirmed.' },
-  { item: 'Platform GSTIN', why: 'Needed on invoices before any order can be billed.' },
-  { item: 'GST verification provider', why: 'Turns a format-valid GSTIN into a verified one.' },
-  { item: 'Payment gateway keys', why: 'Collection and payouts both depend on them.' },
-  { item: 'Transactional email credentials', why: 'Verification and order emails cannot send without them.' },
-];
+/**
+ * What the platform still needs from the client, derived from the values actually in force.
+ *
+ * A fixed list used to sit under the live values and contradict them: the page showed a
+ * commission of 5% and, three lines lower, said the commission was still waiting on the client.
+ */
+function neededFrom(data) {
+  const policy = data?.policy || {};
+  const payments = data?.payments || {};
+  const rates = data?.goodsGstRates || {};
+  const rows = [];
+  if (!policy.payoutHoldDays) rows.push({ item: 'Payout timing', why: 'When seller funds release after delivery is confirmed.' });
+  if (!policy.gstin) rows.push({ item: 'Platform GSTIN', why: 'Needed on invoices before any order can be billed as a tax invoice.' });
+  if (!Object.keys(rates).length) {
+    rows.push({ item: 'GST rate on goods, per category', why: 'Without it an order cannot compute goods GST and the invoice stays a proforma. Enter it below once the client confirms the rate for each category.' });
+  }
+  if (!payments.gatewayConfigured) rows.push({ item: 'Payment gateway keys', why: 'Collection and payouts both depend on them.' });
+  return rows;
+}
 
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
 const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 0', borderTop: '1px solid #f1f5f9', fontSize: 13.5 };
@@ -38,12 +49,34 @@ function ValueRow({ label, value, missing }) {
 
 export default function AdminSettingsPage() {
   const [state, setState] = useState({ loading: true, data: null, error: '' });
+  const [rates, setRates] = useState({});
+  const [rateSaving, setRateSaving] = useState(false);
+  const [rateMessage, setRateMessage] = useState('');
 
   useEffect(() => {
     getPlatformSettings()
-      .then((data) => setState({ loading: false, data, error: '' }))
+      .then((data) => {
+        setState({ loading: false, data, error: '' });
+        setRates(data?.goodsGstRates || {});
+      })
       .catch((err) => setState({ loading: false, data: null, error: err?.message || 'Could not load settings.' }));
   }, []);
+
+
+  const saveRates = async () => {
+    setRateSaving(true);
+    setRateMessage('');
+    try {
+      const saved = await saveGoodsGstRates(rates);
+      setRates(saved.goodsGstRates || rates);
+      setRateMessage('Saved. New orders will compute goods GST at these rates; orders already placed keep the numbers they were priced with.');
+      setState((s) => (s.data ? { ...s, data: { ...s.data, goodsGstRates: saved.goodsGstRates || {} } } : s));
+    } catch (err) {
+      setRateMessage(err?.message || 'The rates could not be saved.');
+    } finally {
+      setRateSaving(false);
+    }
+  };
 
   const { data, loading, error } = state;
 
@@ -74,6 +107,12 @@ export default function AdminSettingsPage() {
             <div style={{ ...card, marginTop: 14 }}>
               <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 8px' }}>Commercial terms</h2>
               <ValueRow label="Commission percentage" value={data.policy?.commissionPercent ? `${data.policy.commissionPercent}%` : null} missing={!data.policy?.commissionPercent} />
+              {data.policy?.commissionPercent && (
+                <p style={{ margin: '4px 0 10px', fontSize: 12.5, color: '#92400e' }}>
+                  Set in the deployment configuration. It is in force for every order priced now, and
+                  it is still the client&rsquo;s number to confirm in writing.
+                </p>
+              )}
               <ValueRow label="Payout hold (days)" value={data.policy?.payoutHoldDays} missing={!data.policy?.payoutHoldDays} />
               <ValueRow label="Platform GSTIN" value={data.policy?.gstin} missing={!data.policy?.gstin} />
               <ValueRow label="Platform legal name" value={data.policy?.legalName} missing={!data.policy?.legalName} />
@@ -83,6 +122,45 @@ export default function AdminSettingsPage() {
                   These are configuration values only the client can supply. The payout engine refuses to compute a payout while they are missing, rather than pick a number nobody agreed to.
                 </p>
               )}
+            </div>
+
+            <div style={{ ...card, marginTop: 14 }}>
+              <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 6px' }}>GST rate on the goods, by category</h2>
+              <p style={{ margin: '0 0 12px', fontSize: 13, color: '#475569' }}>
+                The client&rsquo;s rate, not ours. A category left blank cannot compute goods GST, and its
+                orders stay proforma. Rates apply to orders placed after saving.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+                {(data.categories || []).map((category) => (
+                  <label key={category} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 13.5, color: '#334155' }}>
+                    <span>{category}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <input
+                        type="number"
+                        min="0"
+                        max="28"
+                        step="0.01"
+                        value={rates[category] ?? ''}
+                        onChange={(e) => setRates((r) => ({ ...r, [category]: e.target.value }))}
+                        placeholder="not set"
+                        style={{ width: 84, padding: '6px 8px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13.5 }}
+                      />
+                      <span style={{ color: '#64748b' }}>%</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
+                <button
+                  type="button"
+                  onClick={saveRates}
+                  disabled={rateSaving}
+                  style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: rateSaving ? '#94a3b8' : '#047857', color: '#fff', fontWeight: 700, cursor: rateSaving ? 'default' : 'pointer' }}
+                >
+                  {rateSaving ? 'Saving…' : 'Save rates'}
+                </button>
+                {rateMessage && <span style={{ fontSize: 13, color: rateMessage.startsWith('Saved') ? '#047857' : '#b91c1c' }}>{rateMessage}</span>}
+              </div>
             </div>
 
             <p style={{ marginTop: 14, fontSize: 12.5, color: '#94a3b8' }}>Environment: {data.environment}</p>
@@ -101,7 +179,7 @@ export default function AdminSettingsPage() {
               </tr>
             </thead>
             <tbody>
-              {NEEDED.map((row) => (
+              {neededFrom(data).map((row) => (
                 <tr key={row.item} style={{ borderTop: '1px solid #eef2f7' }}>
                   <td style={{ padding: '10px 16px', fontWeight: 600, color: '#0f172a' }}>{row.item}</td>
                   <td style={{ padding: '10px 16px', color: '#475569' }}>{row.why}</td>
