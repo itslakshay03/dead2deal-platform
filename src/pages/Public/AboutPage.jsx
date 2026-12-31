@@ -114,8 +114,10 @@ export default function AboutPage() {
             <Sparkles size={14} />
             <span>Our Mission &amp; Purpose</span>
           </div>
+          {/* The page's own heading: it used to repeat the home hero verbatim, so a screen reader
+              and a search engine saw two pages with the same H1. */}
           <h1 className={styles.heroTitle}>
-            Turn Dead Stock into Live Deals.
+            About Dead2Deal
           </h1>
           <p className={styles.heroSubtitle}>
             Dead2Deal is India’s dedicated B2B platform engineered to solve industrial inventory immobility.

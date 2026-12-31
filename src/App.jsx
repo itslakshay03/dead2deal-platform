@@ -93,6 +93,9 @@ export default function App() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ScrollToTop />
+      {/* Keyboard users land here first: the header has a dozen links, and every page needs a way
+          past them. The target is the route content, which is a <main> landmark. */}
+      <a href="#main-content" className="skip-to-content">Skip to content</a>
       {/* A dead session sends the person to sign in, with the page they were on remembered. */}
       <SessionExpiryGuard />
       <CookieConsent />
@@ -107,6 +110,7 @@ export default function App() {
         <NotificationsProvider>
           <CommerceProvider>
             <React.Suspense fallback={<Spinner />}>
+              <main id="main-content">
               <Routes>
                 {/* ── Public Core Pages ── */}
                 <Route path="/"               element={<LandingPage />} />
@@ -453,6 +457,7 @@ export default function App() {
                 {/* ── Fallback ── */}
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
+              </main>
             </React.Suspense>
           </CommerceProvider>
         </NotificationsProvider>

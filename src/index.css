@@ -146,3 +146,22 @@ ul, ol {
   outline: 2px solid var(--color-emerald-500);
   outline-offset: 2px;
 }
+
+
+/* The first thing a keyboard user meets: hidden until focused, then a clear target. */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  background: #0b7a4b;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 0 0 8px 0;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-to-content:focus {
+  left: 0;
+}
