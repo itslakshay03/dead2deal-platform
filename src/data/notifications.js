@@ -67,6 +67,8 @@ export const TYPE_TO_CATEGORY = {
 // Icon + color map for notification types
 export const TYPE_META = {
   RFQ_RECEIVED:           { icon: '📋', color: '#0284c7', label: 'RFQ Received' },
+  ORDER_RECEIVED:         { icon: '📦', color: '#059669', label: 'Order Received' },
+  ORDER_STATUS:           { icon: '🚚', color: '#0284c7', label: 'Order Update' },
   RFQ_SUBMITTED:          { icon: '📤', color: '#0284c7', label: 'RFQ Submitted' },
   OFFER_RECEIVED:         { icon: '💼', color: '#7c3aed', label: 'Offer Received' },
   OFFER_SUBMITTED:        { icon: '📨', color: '#7c3aed', label: 'Offer Submitted' },

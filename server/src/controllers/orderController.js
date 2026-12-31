@@ -1,6 +1,17 @@
 import { db } from '../config/db.js';
 import { orderRepository, listStatusEvents } from '../repositories/orderRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
+
+// The status codes are the platform's; these are the words a buyer or seller reads.
+const ORDER_STATUS_LABEL = {
+  PROCESSING: 'Processing',
+  CONFIRMED: 'Confirmed',
+  SHIPPED: 'Shipped',
+  IN_TRANSIT: 'In transit',
+  DELIVERED: 'Delivered',
+  COMPLETED: 'Completed',
+  CANCELLED: 'Cancelled',
+};
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
 
 export async function getOrders(req, res, next) {
@@ -267,6 +278,25 @@ export async function updateOrderStatus(req, res, next) {
       actorRole: req.user.role,
       note,
     });
+
+    // The other party cannot see the parcel move. A status change is the one signal they are
+    // waiting for, so it is written to their notifications: the buyer hears about every seller
+    // update, and the seller hears when the buyer completes or cancels.
+    const statusChanged = Boolean(updateData.status) && updateData.status !== order.status;
+    if (statusChanged) {
+      const recipientId = req.user.id === order.buyerId ? order.sellerId : order.buyerId;
+      const label = ORDER_STATUS_LABEL[updated.status] || updated.status;
+      await notificationRepository
+        .create({
+          userId: recipientId,
+          type: 'ORDER_STATUS',
+          title: `Order #${order.id.slice(0, 8)} is now ${label}`,
+          message: note
+            ? `Status changed to ${label}. ${note}.`
+            : `Status changed to ${label}.`,
+        })
+        .catch(() => null);
+    }
 
     res.status(200).json({
       success: true,
