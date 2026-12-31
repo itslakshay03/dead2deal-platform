@@ -12,7 +12,7 @@ import NotificationBell from '../notifications/NotificationBell';
 import styles from './PublicNavbar.module.css';
 
 const Dead2DealLogo = () => (
-  <Link to="/" className={styles.logo} aria-label="Dead2Deal - Home">
+  <Link to="/" className={styles.logo} aria-label="Dead2Deal Turn Dead Stock into Live Deals. Home page">
     <div className={styles.logoIcon}>
       <Package size={20} strokeWidth={2.5} />
     </div>

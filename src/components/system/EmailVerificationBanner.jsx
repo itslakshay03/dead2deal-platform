@@ -45,17 +45,25 @@ export default function EmailVerificationBanner() {
   useEffect(() => {
     if (!visible) return undefined;
     const previous = document.body.style.paddingBottom;
+    const cookieHeight = () => {
+      const raw = getComputedStyle(document.documentElement).getPropertyValue('--cookie-banner-height');
+      const value = parseFloat(raw);
+      return Number.isFinite(value) ? value : 0;
+    };
     const apply = () => {
       const height = barRef.current?.offsetHeight || 0;
-      document.body.style.paddingBottom = height ? `${height + 8}px` : previous;
+      document.body.style.paddingBottom = height ? `${height + cookieHeight() + 8}px` : previous;
       // Fixed panels (the portal sidebar) end above the bar rather than under it.
       document.documentElement.style.setProperty('--banner-height', height ? `${height}px` : '0px');
     };
     apply();
+    // The cookie banner measures itself a moment later; re-run once it has.
+    const late = setTimeout(apply, 300);
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
     if (observer && barRef.current) observer.observe(barRef.current);
     window.addEventListener('resize', apply);
     return () => {
+      clearTimeout(late);
       observer?.disconnect();
       window.removeEventListener('resize', apply);
       document.body.style.paddingBottom = previous;
@@ -89,7 +97,8 @@ export default function EmailVerificationBanner() {
       role="status"
       style={{
         position: 'fixed',
-        bottom: 0,
+        // Above the cookie banner when both are up: one bar each, no overlap.
+        bottom: 'var(--cookie-banner-height, 0px)',
         left: 0,
         right: 0,
         zIndex: 210,

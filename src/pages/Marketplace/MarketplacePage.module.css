@@ -590,6 +590,13 @@
   color: var(--color-gray-500);
   cursor: pointer;
   padding: 4px;
+  /* A 28x31 target was too small to hit reliably; 32px is the floor used elsewhere. */
+  min-width: 32px;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
 }
 
 .drawerBody {
