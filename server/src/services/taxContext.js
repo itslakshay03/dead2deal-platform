@@ -1,6 +1,19 @@
 import { platformConfig } from '../config/payments.js';
 import { getGoodsGstRates } from './platformSettings.js';
 
+/** The state each GSTIN prefix belongs to, for the cross-check above. */
+const GSTIN_STATE_CODES = {
+  '01': 'Jammu & Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh',
+  '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh',
+  '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur',
+  '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal',
+  '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat',
+  '26': 'Dadra & Nagar Haveli and Daman & Diu', '27': 'Maharashtra', '29': 'Karnataka',
+  '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry',
+  '35': 'Andaman & Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh',
+};
+
+
 /**
  * Everything the tax lines on an order need, gathered in one place.
  *
@@ -28,10 +41,23 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
     rateForCategory = configuredRate;
   }
 
+  // A GSTIN's first two digits are the state code. The company's own state field is typed by hand
+  // and can be wrong, which turns an inter-state sale into a CGST+SGST one and prints the wrong
+  // tax. When the two disagree the GSTIN wins and the disagreement is logged for the desk.
+  const stateFromGstin = (gstin) => GSTIN_STATE_CODES[String(gstin || '').slice(0, 2)] || null;
+  const buyerStateFromGstin = stateFromGstin(buyer?.company?.gstin);
+  const sellerStateFromGstin = stateFromGstin(seller?.company?.gstin);
+  if (buyerStateFromGstin && buyer?.company?.state && buyerStateFromGstin.toLowerCase() !== String(buyer.company.state).trim().toLowerCase()) {
+    console.warn(`GST state mismatch: buyer company ${buyer.company.companyName} says "${buyer.company.state}" but GSTIN ${buyer.company.gstin} is ${buyerStateFromGstin}. Using the GSTIN.`);
+  }
+  if (sellerStateFromGstin && seller?.company?.state && sellerStateFromGstin.toLowerCase() !== String(seller.company.state).trim().toLowerCase()) {
+    console.warn(`GST state mismatch: seller company ${seller.company.companyName} says "${seller.company.state}" but GSTIN ${seller.company.gstin} is ${sellerStateFromGstin}. Using the GSTIN.`);
+  }
+
   return {
     goodsGstRatePercent: rateForCategory === null ? null : Number(rateForCategory),
-    buyerState: buyer?.company?.state || null,
-    sellerState: seller?.company?.state || null,
+    buyerState: buyerStateFromGstin || buyer?.company?.state || null,
+    sellerState: sellerStateFromGstin || seller?.company?.state || null,
     hsnCode: hsnCode || null,
     buyerGstin: buyer?.company?.gstin || null,
     buyerGstinVerified: buyer?.company?.gstinStatus === 'VERIFIED',
