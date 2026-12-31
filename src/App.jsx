@@ -44,6 +44,7 @@ const FAQPage             = React.lazy(() => import('./pages/Public/FAQPage'));
 const TermsPage           = React.lazy(() => import('./pages/Public/TermsPage'));
 const PrivacyPage         = React.lazy(() => import('./pages/Public/PrivacyPage'));
 const RefundPolicyPage    = React.lazy(() => import('./pages/Public/RefundPolicyPage'));
+const PolicyPage          = React.lazy(() => import('./pages/Public/PolicyPage'));
 const NotFoundPage        = React.lazy(() => import('./pages/NotFound/NotFoundPage'));
 
 // New Buyer Pages (Phase 13)
@@ -120,6 +121,10 @@ export default function App() {
                 <Route path="/terms"          element={<TermsPage />} />
                 <Route path="/privacy"        element={<PrivacyPage />} />
                 <Route path="/refund-policy"  element={<RefundPolicyPage />} />
+                <Route path="/returns"        element={<PolicyPage slug="returns" />} />
+                <Route path="/shipping"       element={<PolicyPage slug="shipping" />} />
+                <Route path="/cookies"        element={<PolicyPage slug="cookies" />} />
+                <Route path="/grievance"      element={<PolicyPage slug="grievance" />} />
 
                 {/* ── Buyer Commerce Pages ── */}
                 <Route path="/cart" element={

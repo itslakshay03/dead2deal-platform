@@ -18,4 +18,8 @@ export const LEGAL_PAGES = {
   terms: { title: 'Terms of Service', updated: null },
   privacy: { title: 'Privacy Policy', updated: null },
   refund: { title: 'Refund and Cancellation Policy', updated: null },
+  returns: { title: 'Returns Policy', updated: null },
+  shipping: { title: 'Shipping and Delivery Policy', updated: null },
+  cookies: { title: 'Cookie Policy', updated: null },
+  grievance: { title: 'Grievance Officer', updated: null },
 };

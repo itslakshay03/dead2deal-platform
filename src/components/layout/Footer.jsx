@@ -71,6 +71,10 @@ export default function Footer() {
                 <li><Link to="/privacy" className={styles.footerLink}>Privacy Policy</Link></li>
                 <li><Link to="/terms" className={styles.footerLink}>Terms of Service</Link></li>
                 <li><Link to="/refund-policy" className={styles.footerLink}>Refund &amp; Cancellation</Link></li>
+                <li><Link to="/returns" className={styles.footerLink}>Returns</Link></li>
+                <li><Link to="/shipping" className={styles.footerLink}>Shipping &amp; Delivery</Link></li>
+                <li><Link to="/cookies" className={styles.footerLink}>Cookies</Link></li>
+                <li><Link to="/grievance" className={styles.footerLink}>Grievance Officer</Link></li>
                 <li><Link to="/privacy#commercial-confidentiality" className={styles.footerLink}>Data Protection</Link></li>
                 {!isBuyer && <li><Link to="/terms#seller-terms" className={styles.footerLink}>Seller Terms</Link></li>}
                 {!isSeller && <li><Link to="/terms#buyer-terms" className={styles.footerLink}>Buyer Terms</Link></li>}
