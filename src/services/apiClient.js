@@ -142,6 +142,11 @@ class ApiClient {
           } catch {
             // Storage is unavailable; the redirect still happens, only the note is lost.
           }
+          // Tell the app the session is gone, so it can send the person to sign in with the page
+          // they were on remembered, instead of leaving them on a screen that will keep failing.
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('dead2deal:session-expired'));
+          }
           const sessionError = new Error('Your session has expired. Please sign in again.');
           sessionError.status = 401;
           sessionError.sessionExpired = true;
