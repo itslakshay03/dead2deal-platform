@@ -184,3 +184,12 @@
   .subtitle { display: none; }
   .outlineBtn { display: none; }
 }
+
+/* At 375 the header only has room for the menu, the bell and the actions, so the greeting
+   truncated to "Good..." - a fragment that tells nobody anything. It goes, and the page keeps
+   its own heading. */
+@media (max-width: 480px) {
+  .left > div {
+    display: none;
+  }
+}
