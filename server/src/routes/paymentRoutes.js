@@ -21,6 +21,6 @@ router.get('/:id', paymentController.getOne);
 router.post('/:id/release', moneyWriteLimiter, requireRole('BUYER', 'ADMIN'), paymentController.release);
 router.post('/:id/refund', moneyWriteLimiter, requireRole('ADMIN'), paymentController.refund);
 // Test mode only; returns 404 in live mode.
-router.post('/:id/simulate', requireRole('BUYER', 'ADMIN'), paymentController.simulate);
+router.post('/:id/simulate', requireRole('ADMIN'), paymentController.simulate);
 
 export default router;

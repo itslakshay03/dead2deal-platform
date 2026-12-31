@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { PUBLIC_USER_SELECT } from '../utils/userSelect.js';
 
 // A search of only spaces is not a search: it filters on nothing and would return zero
 // rows, so it is trimmed to an empty term and dropped before it reaches the query.
@@ -106,7 +107,7 @@ export const inventoryRepository = {
   async findById(id, { includeSeller = true } = {}) {
     return await db.inventoryItem.findUnique({
       where: { id },
-      include: includeSeller ? { seller: true } : undefined,
+      include: includeSeller ? { seller: { select: PUBLIC_USER_SELECT } } : undefined,
     });
   },
 

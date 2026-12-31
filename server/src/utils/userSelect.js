@@ -1,0 +1,39 @@
+/**
+ * The only shape a user is allowed to leave the API in.
+ *
+ * passwordHash is a bcrypt digest, and a digest in a response is a password cracker's head
+ * start: it does not belong in any payload, including one an admin reads. Every relation that
+ * embeds a user selects these fields instead of `true`, and a response filter strips the
+ * password fields anyway, so a relation added later cannot quietly reintroduce the leak.
+ */
+export const PUBLIC_USER_SELECT = {
+  id: true,
+  email: true,
+  name: true,
+  firstName: true,
+  lastName: true,
+  phone: true,
+  role: true,
+  status: true,
+  companyId: true,
+  createdAt: true,
+  updatedAt: true,
+};
+
+const SECRET_KEYS = new Set(['passwordHash', 'password', 'totpSecret', 'refreshTokenHash', 'tokenHash']);
+
+/** Deep copy of a response body with secret-bearing keys removed at any depth. */
+export function stripSecrets(value, seen = new WeakSet()) {
+  if (Array.isArray(value)) return value.map((v) => stripSecrets(v, seen));
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return value;
+  seen.add(value);
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (SECRET_KEYS.has(k)) continue;
+    out[k] = stripSecrets(v, seen);
+  }
+  return out;
+}
+
+export default PUBLIC_USER_SELECT;

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../config/db.js';
+import { PUBLIC_USER_SELECT } from '../utils/userSelect.js';
 
 /**
  * Status history is written and read with plain SQL. The Prisma model exists
@@ -58,8 +59,8 @@ export const orderRepository = {
       include: includeRelations
         ? {
             inventoryItem: true,
-            buyer: true,
-            seller: true,
+            buyer: { select: PUBLIC_USER_SELECT },
+            seller: { select: PUBLIC_USER_SELECT },
           }
         : undefined,
     });

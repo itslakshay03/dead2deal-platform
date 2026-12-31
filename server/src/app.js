@@ -8,6 +8,7 @@ import { globalLimiter } from './middleware/rateLimiters.js';
 import { requestLog } from './middleware/requestLog.js';
 import { compress } from './middleware/compress.js';
 import { storageDriver, localUploadDir } from './utils/storage.js';
+import { stripSecrets } from './utils/userSelect.js';
 
 const app = express();
 
@@ -57,6 +58,14 @@ app.use(express.json({
   },
 }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+// No response leaves this service with a password hash in it, whatever relation a handler
+// happened to include. The repositories select the public user shape; this is the net under it.
+app.use((req, res, next) => {
+  const sendJson = res.json.bind(res);
+  res.json = (body) => sendJson(stripSecrets(body));
+  next();
+});
 
 app.use(requestLog);
 app.use(compress);

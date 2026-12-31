@@ -20,21 +20,27 @@ export const notificationRepository = {
     });
   },
 
-  async markAsRead(id) {
-    return await db.notification.update({
-      where: { id },
-      data: {
-        isRead: true,
-        readAt: new Date(),
-      },
+  /**
+   * Scoped to the owner. A notification id is guessable enough that an unscoped update lets
+   * anyone mark anyone else's notification read, and the 404 below is what a caller sees when
+   * the row is not theirs: the same answer as a row that does not exist.
+   */
+  async markAsRead(id, userId) {
+    const result = await db.notification.updateMany({
+      where: { id, userId },
+      data: { isRead: true, readAt: new Date() },
     });
+    if (result.count === 0) return null;
+    return db.notification.findFirst({ where: { id, userId } });
   },
 
-  async markAsUnread(id) {
-    return await db.notification.update({
-      where: { id },
+  async markAsUnread(id, userId) {
+    const result = await db.notification.updateMany({
+      where: { id, userId },
       data: { isRead: false, readAt: null },
     });
+    if (result.count === 0) return null;
+    return db.notification.findFirst({ where: { id, userId } });
   },
 
   async markAllAsRead(userId) {
