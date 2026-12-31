@@ -33,6 +33,11 @@ const SECRET_KEYS = new Set(['passwordHash', 'password', 'totpSecret', 'refreshT
 export function stripSecrets(value, seen = new WeakSet()) {
   if (Array.isArray(value)) return value.map((v) => stripSecrets(v, seen));
   if (!value || typeof value !== 'object') return value;
+  // A Prisma Decimal is the platform's money type. It serialises to a JSON string, so a client
+  // that does Number(total) or total * 1.18 gets a string concatenation or NaN depending on the
+  // operation. Money leaves the API as a JSON number: every amount here is Decimal(14,2), far
+  // inside the range a double represents exactly.
+  if (typeof value.toNumber === 'function') return value.toNumber();
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return value;
   if (seen.has(value)) return value;
