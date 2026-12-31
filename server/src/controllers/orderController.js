@@ -367,19 +367,42 @@ export async function updateOrderStatus(req, res, next) {
 
     const updateData = {};
 
-    // Seller permissions: update tracking, carrier, fulfillment status, transit
-    if (req.user.role === 'SELLER' || req.user.role === 'ADMIN') {
-      if (validatedData.carrier) updateData.carrier = validatedData.carrier;
-      if (validatedData.trackingNumber) updateData.trackingNumber = validatedData.trackingNumber;
-      if (validatedData.fulfillmentStatus) updateData.fulfillmentStatus = validatedData.fulfillmentStatus;
-      if (validatedData.status) updateData.status = validatedData.status;
-    }
+    // Who may move an order where. Without this a seller could mark their own order delivered and
+    // completed, which is the buyer's confirmation to give, and either side could cancel an order
+    // after dispatch with the stock and the money untouched. Cancellation goes through
+    // POST /orders/:id/cancel, which returns the stock and settles the payment intent.
+    const SELLER_TRANSITIONS = {
+      PROCESSING: ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED'],
+      IN_TRANSIT: ['DELIVERED'],
+      DISPATCHED: ['DELIVERED'],
+      SHIPPED: ['DELIVERED'],
+    };
+    const BUYER_TRANSITIONS = { DELIVERED: ['COMPLETED'] };
 
-    // Buyer permissions: mark completed upon satisfactory delivery
-    if (req.user.role === 'BUYER') {
-      if (validatedData.status === 'COMPLETED' || validatedData.status === 'CANCELLED') {
-        updateData.status = validatedData.status;
+    if (validatedData.carrier) updateData.carrier = validatedData.carrier;
+    if (validatedData.trackingNumber) updateData.trackingNumber = validatedData.trackingNumber;
+    if (validatedData.fulfillmentStatus) updateData.fulfillmentStatus = validatedData.fulfillmentStatus;
+
+    if (validatedData.status && req.user.role !== 'ADMIN') {
+      const allowed = req.user.role === 'SELLER'
+        ? SELLER_TRANSITIONS[order.status] || []
+        : BUYER_TRANSITIONS[order.status] || [];
+
+      if (validatedData.status === 'CANCELLED') {
+        return res.status(409).json({
+          success: false,
+          message: 'Use the cancel action: it returns the stock to the listing and settles any payment intent. A status change alone would leave both untouched.',
+        });
       }
+      if (!allowed.includes(validatedData.status)) {
+        return res.status(409).json({
+          success: false,
+          message: `An order that is ${order.status} cannot be moved to ${validatedData.status} by the ${req.user.role.toLowerCase()}. Allowed now: ${allowed.length ? allowed.join(', ') : 'nothing further'}.`,
+        });
+      }
+      updateData.status = validatedData.status;
+    } else if (validatedData.status && req.user.role === 'ADMIN') {
+      updateData.status = validatedData.status;
     }
 
     const note = updateData.trackingNumber

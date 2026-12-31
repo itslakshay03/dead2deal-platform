@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Package, ArrowRight } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
-import { getOrders, updateOrderStatus, downloadInvoice } from '../../services/orderService';
+import { getOrders, updateOrderStatus, downloadInvoice, cancelOrder } from '../../services/orderService';
 import {
   getPaymentConfig, listPayments, createPaymentIntent, simulatePayment, releasePayment,
 } from '../../services/paymentService';
@@ -294,7 +294,7 @@ export default function OrdersPage() {
                           Invoice
                         </button>
                         {!isSeller && order.status === 'PROCESSING' && (
-                          <button onClick={() => changeStatus(order.id, 'CANCELLED')} disabled={busyId === order.id}
+                          <button onClick={() => cancelOrder(order.id)} disabled={busyId === order.id}
                             style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#b91c1c', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
                             Cancel
                           </button>
