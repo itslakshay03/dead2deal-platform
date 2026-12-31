@@ -4,6 +4,7 @@ import {
   login,
   logout,
   getMe,
+  updateMe,
   refreshToken,
   forgotPassword,
   resetPassword,
@@ -27,6 +28,7 @@ router.post('/resend-verification', requireAuth, resendVerificationEmail);
 router.get('/email-verification', requireAuth, getEmailVerificationState);
 router.post('/logout', logout);
 router.get('/me', requireAuth, getMe);
+router.patch('/me', requireAuth, updateMe);
 router.post('/refresh', refreshToken);
 
 export default router;

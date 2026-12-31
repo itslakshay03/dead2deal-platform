@@ -1,3 +1,4 @@
+import { PUBLIC_USER_SELECT } from '../utils/userSelect.js';
 import { createHash } from 'node:crypto';
 import { db } from '../config/db.js';
 
@@ -37,9 +38,12 @@ export const userRepository = {
   },
 
   async update(id, updateData) {
+    // The public shape only: this result goes straight into a response, and a password hash in a
+    // response is a cracker's head start.
     return await db.user.update({
       where: { id },
       data: updateData,
+      select: PUBLIC_USER_SELECT,
     });
   },
 

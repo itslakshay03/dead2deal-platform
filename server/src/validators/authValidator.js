@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { plainText, optionalPlainText } from './sanitize.js';
 
 export const registerSchema = z.object({
   email: z.string().email('Invalid email address').trim().toLowerCase(),
@@ -32,3 +33,18 @@ export const resetPasswordSchema = z.object({
   token: z.string().min(20, 'Reset token is required'),
   password: z.string().min(6, 'Password must be at least 6 characters long'),
 });
+
+/**
+ * What a person may change about their own account.
+ *
+ * Name and phone only. Email is the sign-in identity and carries a verification link, and a GSTIN
+ * goes through the company verification path, so neither is edited here.
+ */
+export const updateProfileSchema = z
+  .object({
+    name: plainText(80, 'Name').optional(),
+    firstName: optionalPlainText(60, 'First name'),
+    lastName: optionalPlainText(60, 'Last name'),
+    phone: z.string().trim().max(20, 'Phone must be 20 characters or fewer.').optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to change.' });

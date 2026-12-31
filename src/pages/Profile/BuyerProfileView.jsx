@@ -8,20 +8,23 @@ import {
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../context/AuthContext';
+import { updateProfile } from '../../services/profileService';
 import styles from './Profile.module.css';
 
 export default function BuyerProfileView() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  // Only what the account actually holds. This form used to open with an invented GSTIN, PAN,
+  // company and two delivery addresses belonging to nobody.
   const [companyInfo, setCompanyInfo] = useState({
-    name: user?.name || 'Priya Sharma',
-    email: user?.email || 'priya@buildright.in',
-    phone: user?.phone || '+91 87654 32109',
-    company: user?.company || 'BuildRight Infra Ltd.',
-    category: user?.category || 'Construction & Infrastructure',
-    gstin: '27AAACB2234M1Z2',
-    pan: 'AAACB2234M',
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    company: user?.company?.companyName || user?.company || '',
+    category: user?.category || '',
+    gstin: user?.company?.gstin || '',
+    pan: '',
   });
 
   const [preferences, setPreferences] = useState({
@@ -31,37 +34,28 @@ export default function BuyerProfileView() {
     weeklyDigest: false,
   });
 
-  const [addresses, setAddresses] = useState([
-    {
-      id: 'addr_1',
-      title: 'Main Factory Yard (Primary Consignee)',
-      line1: 'Plot 45, MIDC Industrial Area, Phase II',
-      city: 'Navi Mumbai',
-      state: 'Maharashtra',
-      pincode: '400705',
-      contactPerson: 'Priya Sharma',
-      contactPhone: '+91 87654 32109',
-      isDefault: true,
-    },
-    {
-      id: 'addr_2',
-      title: 'Thane Central Warehouse',
-      line1: 'Yard 12, Logistics Park, Bhiwandi',
-      city: 'Thane',
-      state: 'Maharashtra',
-      pincode: '421302',
-      contactPerson: 'Suresh Patil (Stores)',
-      contactPhone: '+91 98231 44556',
-      isDefault: false,
-    },
-  ]);
+  // Delivery addresses are given when an offer is accepted; the platform stores them on the
+  // order, not on the account.
+  const [addresses] = useState([]);
 
   const [isSaved, setIsSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3500);
+    setSaveError(null);
+    setIsSaved(false);
+    setSaving(true);
+    try {
+      await updateProfile({ name: companyInfo.name.trim(), phone: companyInfo.phone.trim() });
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 3500);
+    } catch (err) {
+      setSaveError(err?.message || 'Your details could not be saved.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleLogout = () => {
@@ -215,7 +209,10 @@ export default function BuyerProfileView() {
                   />
                 </div>
 
-                <button type="submit" className={styles.saveBtn}>
+                {saveError && (
+  <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 8px' }}>{saveError}</p>
+)}
+                <button type="submit" className={styles.saveBtn} disabled={saving} aria-busy={saving}>
                   <Save size={16} /> Save Profile Changes
                 </button>
               </form>
@@ -281,14 +278,9 @@ export default function BuyerProfileView() {
                     </div>
                   ))}
                 </div>
-
-                <div className={styles.kycTrustBadge}>
-                  <ShieldCheck size={20} className={styles.kycIcon} />
-                  <div>
-                    <strong>KYC &amp; Commercial Compliance Active</strong>
-                    <p>Your enterprise entity is authorized to purchase surplus equipment and raw materials across India.</p>
-                  </div>
-                </div>
+                {addresses.length === 0 && (
+                  <p className={styles.addrLine}>No saved addresses. You enter the delivery address when you accept an offer.</p>
+                )}
               </div>
             </div>
 

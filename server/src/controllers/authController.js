@@ -1,4 +1,5 @@
 import {
+  updateProfileSchema,
   registerSchema,
   loginSchema,
   refreshTokenSchema,
@@ -257,6 +258,32 @@ export async function logout(req, res, next) {
 /**
  * Get current authenticated user profile.
  */
+/**
+ * PATCH /auth/me - a person editing their own name or phone number.
+ *
+ * Only what a person owns: email is the sign-in identity and changes through its own verification
+ * flow, and a GSTIN goes through company verification.
+ */
+export async function updateMe(req, res, next) {
+  try {
+    const parsed = updateProfileSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(422).json({
+        success: false,
+        message: parsed.error.issues[0]?.message || 'Those details cannot be saved.',
+        errors: parsed.error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message })),
+      });
+    }
+    const user = await userRepository.update(req.user.id, parsed.data);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Account not found.' });
+    }
+    res.status(200).json({ success: true, user });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getMe(req, res, next) {
   try {
     res.status(200).json({

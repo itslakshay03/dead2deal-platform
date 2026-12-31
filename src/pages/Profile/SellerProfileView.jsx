@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
+import { updateProfile } from '../../services/profileService';
 import styles from './Profile.module.css';
 
 export default function SellerProfileView() {
@@ -19,27 +20,36 @@ export default function SellerProfileView() {
     }
   };
 
+  // Only what the account holds: this form used to open with an invented GSTIN, PAN and name.
   const [sellerInfo, setSellerInfo] = useState({
-    name: user?.name || 'Raj Mehta',
-    email: user?.email || 'raj@ksbindia.com',
-    phone: user?.phone || '+91 98765 43210',
-    company: user?.company || 'Kaveri Pump Systems Pvt. Ltd.',
-    category: user?.category || 'Industrial Machinery',
-    location: user?.location || 'Noida, UP',
-    gstin: '09AAACK1234F1Z5',
-    pan: 'AACK1234F',
-    warehouseAddress: 'Plot 18, Sector 62, Electronic City, Noida, UP 201309',
-    bankAccount: '984400210009841',
-    ifsc: 'HDFC0000128',
-    bankName: 'HDFC Bank Ltd., Sector 62 Noida',
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    company: user?.company?.companyName || user?.company || '',
+    category: user?.category || '',
+    location: user?.company?.city || '',
+    gstin: user?.company?.gstin || '',
+    pan: '',
   });
 
   const [isSaved, setIsSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3500);
+    setSaveError(null);
+    setIsSaved(false);
+    setSaving(true);
+    try {
+      await updateProfile({ name: sellerInfo.name.trim(), phone: sellerInfo.phone.trim() });
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 3500);
+    } catch (err) {
+      setSaveError(err?.message || 'Your details could not be saved.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -183,7 +193,10 @@ export default function SellerProfileView() {
                 />
               </div>
 
-              <button type="submit" className={styles.saveBtn}>
+              {saveError && (
+  <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 8px' }}>{saveError}</p>
+)}
+                <button type="submit" className={styles.saveBtn} disabled={saving} aria-busy={saving}>
                 <Save size={16} /> Update Seller Credentials
               </button>
             </form>
