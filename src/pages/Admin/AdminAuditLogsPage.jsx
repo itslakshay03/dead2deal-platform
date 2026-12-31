@@ -83,6 +83,7 @@ export default function AdminAuditLogsPage() {
               <option value="LISTING_PUBLISHED">LISTING_PUBLISHED</option>
               <option value="LISTING_UNPUBLISHED">LISTING_UNPUBLISHED</option>
               <option value="ORDER_STATUS_CHANGED">ORDER_STATUS_CHANGED</option>
+              <option value="DISPUTE_RESOLVED">DISPUTE_RESOLVED</option>
             </select>
 
             <select

@@ -1,6 +1,7 @@
 import { orderRepository } from '../repositories/orderRepository.js';
 import { disputeRepository } from '../repositories/disputeRepository.js';
 import { db } from '../config/db.js';
+import auditLogRepository from '../repositories/auditLogRepository.js';
 
 const OUTCOMES = ['REFUND_BUYER', 'RELEASE_TO_SELLER', 'NO_ACTION'];
 
@@ -128,6 +129,21 @@ export async function resolveDispute(req, res, next) {
         WHERE "orderId" = ${existing.orderId} AND "status" IN ('PAID', 'HELD')
       `;
     }
+
+    // An admin intervention is audited. Closing a dispute moves money (refund or release),
+    // so it belongs in the same trail as a suspension or an inventory moderation.
+    await auditLogRepository.create({
+      adminUserId: req.user.id,
+      action: 'DISPUTE_RESOLVED',
+      entityType: 'ORDER',
+      entityId: existing.orderId,
+      metadata: {
+        disputeId: existing.id,
+        outcome,
+        previousStatus: existing.status,
+        resolution: String(resolution).trim().slice(0, 500),
+      },
+    });
 
     res.status(200).json({ success: true, message: 'Dispute resolved.', dispute });
   } catch (err) {
