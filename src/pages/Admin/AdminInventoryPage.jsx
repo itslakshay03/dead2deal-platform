@@ -27,6 +27,7 @@ export default function AdminInventoryPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [busyId, setBusyId] = useState(null);
+  const [hsn, setHsn] = useState(null);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
@@ -37,6 +38,7 @@ export default function AdminInventoryPage() {
         setItems(res.items || []);
         setTotalPages(res.totalPages || 1);
         setTotal(res.total || 0);
+        setHsn(res.hsn || null);
       }
     } catch (err) {
       setError(err.message || 'Could not load inventory from the server.');
@@ -133,6 +135,13 @@ export default function AdminInventoryPage() {
         )}
         {notice && (
           <div style={{ padding: '12px 16px', background: '#ecfdf5', color: '#047857', fontSize: 13 }}>{notice}</div>
+        )}
+
+        {hsn && hsn.withoutHsn > 0 && (
+          <p style={{ margin: '0 0 10px', fontSize: 12.5, lineHeight: 1.5, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 12px' }}>
+            {hsn.withoutHsn} of {hsn.total} listings have no HSN code - invoices for these listings will not show HSN/SAC.
+            {' '}The seller sets it on the listing; nothing here can fill it in.
+          </p>
         )}
 
         {SAMPLE_DATA_NOTICE.enabled && (

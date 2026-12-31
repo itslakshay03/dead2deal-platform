@@ -127,14 +127,14 @@ function ProductStep({ data, onChange, errors }) {
 
       <div className={styles.fieldGrid3}>
         <div className={styles.fieldGroup}>
-          <label className={styles.label} htmlFor="prd-hsn">HSN / SAC code</label>
+          <label className={styles.label} htmlFor="prd-hsn">HSN / SAC code (recommended)</label>
           <input id="prd-hsn" className={styles.input}
             placeholder="e.g. 8479" value={data.hsnCode}
             maxLength={20}
             onChange={e => set('hsnCode', e.target.value)} />
           <p style={{ margin: '2px 0 10px', fontSize: '0.75rem', color: '#475569' }}>
-            The GST classification for this product. Optional, but an invoice line needs it for the
-            buyer to claim input credit.
+            Optional, but recommended: the invoice prints this code, so without it the invoice line
+            reads "HSN/SAC: not provided" and the buyer cannot claim input credit on it.
           </p>
 
           <label className={styles.label} htmlFor="prd-brand">Brand</label>

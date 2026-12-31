@@ -560,6 +560,14 @@ export const adminController = {
         limit,
       });
 
+      // How many listings carry an HSN code at all. The invoice can only print what the seller
+      // gave us, so the desk says the size of the gap instead of leaving it to be discovered on
+      // a buyer's invoice.
+      const [listings, withoutHsn] = await Promise.all([
+        db.inventoryItem.count(),
+        db.inventoryItem.count({ where: { OR: [{ hsnCode: null }, { hsnCode: '' }] } }),
+      ]);
+
       return res.status(200).json({
         success: true,
         items,
@@ -567,6 +575,7 @@ export const adminController = {
         limit,
         total,
         totalPages: Math.ceil(total / limit) || 1,
+        hsn: { total: listings, withoutHsn },
       });
     } catch (err) {
       next(err);
