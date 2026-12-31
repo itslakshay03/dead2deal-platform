@@ -297,10 +297,19 @@ export async function releasePayment({ paymentId, actorId, actorRole }) {
     throw new PaymentStateError('This order has an open dispute, so funds cannot be released until an admin resolves it.');
   }
 
+  // The order's own frozen rates win. A deal struck when the commission was 5% pays out at 5%
+  // even if the platform has since changed it; the settings are the fallback only for orders
+  // created before the breakdown existed, which carry null.
   const payout = computePayout({
     grossAmount: payment.amount,
-    commissionPercent: platformConfig.commissionPercent,
-    gstRatePercent: platformConfig.gstRatePercent,
+    commissionPercent:
+      payment.order.commissionPercent !== null && payment.order.commissionPercent !== undefined
+        ? payment.order.commissionPercent.toString()
+        : platformConfig.commissionPercent,
+    gstRatePercent:
+      payment.order.gstRatePercent !== null && payment.order.gstRatePercent !== undefined
+        ? payment.order.gstRatePercent.toString()
+        : platformConfig.gstRatePercent,
   });
 
   const result = await db.$transaction(async (tx) => {
