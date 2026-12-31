@@ -57,6 +57,7 @@ export default function ProductCard({ product }) {
           alt={product.title}
           className={styles.image}
           loading="lazy"
+          decoding="async"
           onError={e => {
             // A listing with no usable photo shows no photo; a stock image would be a claim
             // about goods nobody has seen.

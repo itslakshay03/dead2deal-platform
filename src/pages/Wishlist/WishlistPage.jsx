@@ -68,7 +68,7 @@ export default function WishlistPage() {
                   <div key={product.id} className={styles.card}>
                     <div className={styles.imageWrap}>
                       {product.images?.[0] ? (
-                        <img src={product.images[0]} alt={product.title} className={styles.image} />
+                        <img src={product.images[0]} alt={product.title} className={styles.image} loading="lazy" decoding="async" />
                       ) : (
                         <div className={styles.image} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9', color: '#94a3b8', fontSize: 12, fontWeight: 600, letterSpacing: 0.6 }}>
                           NO PHOTO

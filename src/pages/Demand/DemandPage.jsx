@@ -58,6 +58,10 @@ function ResultCard({ item, matchScore, reasons, onRFQ }) {
         src={item.images?.[0] || 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=600&q=80'}
         alt={item.title}
         className={styles.resultImg}
+        width={600}
+        height={160}
+        loading="lazy"
+        decoding="async"
         onError={e => { e.target.src = 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=600&q=80'; }}
       />
       <div className={styles.resultBody}>

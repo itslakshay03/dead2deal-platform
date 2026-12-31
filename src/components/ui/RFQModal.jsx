@@ -138,6 +138,10 @@ export default function RFQModal({ isOpen, onClose, product }) {
                 src={product.images[0]}
                 alt={product.title}
                 className={styles.summaryImg}
+                width={52}
+                height={52}
+                loading="lazy"
+                decoding="async"
                 onError={e => { e.target.src = 'https://images.unsplash.com/photo-1553413077-190dd305871c?w=80&q=60'; }}
               />
               <div className={styles.summaryInfo}>

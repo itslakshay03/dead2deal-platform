@@ -406,6 +406,10 @@ export default function OfferDetailPage() {
                     src={offer.productImage}
                     alt={offer.productTitle}
                     className={styles.productThumb}
+                    width={80}
+                    height={80}
+                    loading="lazy"
+                    decoding="async"
                   />
                 ) : (
                   <div className={styles.productThumb} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f3f4f6', color: '#9ca3af' }}>

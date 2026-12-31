@@ -139,6 +139,10 @@ export default function CartPage() {
                           src={product.images[0]}
                           alt={product.title}
                           className={styles.itemImage}
+                          width={96}
+                          height={96}
+                          loading="lazy"
+                          decoding="async"
                         />
                         <div className={styles.itemInfo}>
                           <Link to={`/marketplace/${product.id}`} className={styles.itemTitle}>

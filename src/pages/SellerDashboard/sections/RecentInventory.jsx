@@ -66,6 +66,10 @@ export default function RecentInventory() {
                         src={item.image}
                         alt={item.product}
                         className={styles.productImg}
+                        width={36}
+                        height={36}
+                        loading="lazy"
+                        decoding="async"
                         onError={e => { e.target.style.display = 'none'; }}
                       />
                       <div>

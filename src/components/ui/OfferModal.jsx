@@ -127,6 +127,14 @@ export default function OfferModal({ isOpen, onClose, product }) {
                 src={product.images[0]}
                 alt={product.title}
                 className={styles.summaryImg}
+                width={52}
+                height={52}
+                loading="lazy"
+                decoding="async"
+                width={52}
+                height={52}
+                loading="lazy"
+                decoding="async"
                 onError={e => { e.target.style.display = 'none'; }}
               />
               <div className={styles.summaryInfo}>

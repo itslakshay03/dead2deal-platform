@@ -51,6 +51,10 @@ export default function RecoveryOpportunities() {
                   src={item.image}
                   alt={item.product}
                   className={styles.productImg}
+                  width={48}
+                  height={48}
+                  loading="lazy"
+                  decoding="async"
                   onError={e => { e.target.style.display = 'none'; }}
                 />
                 <div className={styles.productInfo}>
