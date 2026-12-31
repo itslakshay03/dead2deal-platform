@@ -14,6 +14,8 @@ const ORDER_STATUS_LABEL = {
 };
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
+import { simplePdf } from '../utils/pdf.js';
+import { platformConfig } from '../config/payments.js';
 
 export async function getOrders(req, res, next) {
   try {
@@ -403,6 +405,76 @@ export async function updateOrderStatus(req, res, next) {
       message: 'Order updated successfully.',
       order: updated,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /orders/:id/invoice - the order as a PDF the buyer can keep.
+ *
+ * When the platform's own GSTIN and legal name are not configured, this is issued as a proforma
+ * with that said on the document. It never prints a GSTIN or a legal name the client has not given.
+ */
+export async function downloadInvoice(req, res, next) {
+  try {
+    const order = await orderRepository.findById(req.params.id, { includeRelations: true });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+    const isParty = req.user.role === 'ADMIN' || order.buyerId === req.user.id || order.sellerId === req.user.id;
+    if (!isParty) {
+      return res.status(403).json({ success: false, message: 'You do not have access to this action.' });
+    }
+
+    const seller = order.seller || {};
+    const buyer = order.buyer || {};
+    const item = order.inventoryItem || {};
+    const money = (value) => (value === null || value === undefined ? null : Number(value));
+    const inr = (value) => (value === null || value === undefined
+      ? '-'
+      : `Rs. ${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+
+    const gstReady = Boolean(platformConfig.gstin && platformConfig.legalName);
+    const lines = [];
+    lines.push({ text: platformConfig.legalName || 'Dead2Deal', size: 18, bold: true, gap: 20 });
+    lines.push({ text: gstReady ? 'Tax invoice' : 'Proforma invoice (not a tax invoice)', size: 13, bold: true, gap: 22 });
+    if (!gstReady) {
+      lines.push({ text: 'The platform GSTIN and registered legal name are not configured, so this', gap: 16 });
+      lines.push({ text: 'document is a proforma and not a tax invoice.', gap: 14 });
+    }
+    if (platformConfig.gstin) lines.push({ text: `Platform GSTIN: ${platformConfig.gstin}`, gap: 16 });
+
+    lines.push({ text: `Order: ${order.id}`, gap: 22 });
+    lines.push({ text: `Placed: ${new Date(order.createdAt).toISOString().slice(0, 10)}`, gap: 15 });
+    lines.push({ text: `Status: ${order.status}`, gap: 15 });
+    lines.push({ text: '', gap: 8 });
+    lines.push({ text: 'Buyer', bold: true, gap: 16 });
+    lines.push({ text: `${buyer.name || 'Buyer'}${buyer.email ? ` (${buyer.email})` : ''}`, gap: 14 });
+    if (order.shippingAddress) lines.push({ text: `Deliver to: ${order.shippingAddress}`, gap: 14 });
+    lines.push({ text: '', gap: 8 });
+    lines.push({ text: 'Seller', bold: true, gap: 16 });
+    lines.push({ text: `${seller.company?.companyName || seller.name || 'Seller'}${seller.company?.city ? `, ${seller.company.city}` : ''}`, gap: 14 });
+    lines.push({ text: '', gap: 10 });
+    lines.push({ text: 'Line', bold: true, gap: 16 });
+    const title = String(item.title || item.productName || 'Listing');
+    lines.push({ text: title.length > 70 ? `${title.slice(0, 67)}...` : title, gap: 14 });
+    lines.push({ text: `${order.quantity} x ${inr(money(order.unitPrice) ?? money(order.totalAmount) / Math.max(Number(order.quantity), 1))}`, gap: 14 });
+    if (money(order.subtotal) !== null) lines.push({ text: `Subtotal: ${inr(money(order.subtotal))}`, gap: 14 });
+    if (money(order.commissionAmount) !== null) {
+      lines.push({ text: `Platform commission (${money(order.commissionPercent)}%): ${inr(money(order.commissionAmount))}`, gap: 14 });
+    }
+    if (money(order.gstAmount) !== null) {
+      lines.push({ text: `GST on commission (${money(order.gstRatePercent)}%): ${inr(money(order.gstAmount))}`, gap: 14 });
+    }
+    lines.push({ text: '', gap: 6 });
+    lines.push({ text: `Order total: ${inr(money(order.totalAmount))}`, size: 13, bold: true, gap: 20 });
+    lines.push({ text: `Issued: ${new Date().toISOString().slice(0, 10)}`, gap: 16 });
+
+    const pdf = simplePdf(lines);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${order.id.slice(0, 8)}.pdf"`);
+    res.status(200).end(pdf);
   } catch (err) {
     next(err);
   }

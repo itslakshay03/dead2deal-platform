@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
-import { getOrderById, cancelOrder } from '../../services/orderService';
+import { getOrderById, cancelOrder, downloadInvoice } from '../../services/orderService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
@@ -50,6 +50,7 @@ export default function OrderDetailPage() {
 
   const [disputes, setDisputes] = useState([]);
   const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false });
+  const [invoiceState, setInvoiceState] = useState({ busy: false, error: '' });
   const [disputeForm, setDisputeForm] = useState({ open: false, reason: '', description: '', sending: false, message: '' });
   const [reviewState, setReviewState] = useState({ loading: true, canReview: false, myReview: null });
   const [form, setForm] = useState({ rating: 0, comment: '', sending: false, message: '' });
@@ -117,6 +118,16 @@ export default function OrderDetailPage() {
     && !order.trackingNumber
     && !['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''));
 
+  const handleInvoice = async () => {
+    setInvoiceState({ busy: true, error: '' });
+    try {
+      await downloadInvoice(order.id);
+      setInvoiceState({ busy: false, error: '' });
+    } catch (err) {
+      setInvoiceState({ busy: false, error: err?.message || 'The invoice could not be downloaded.' });
+    }
+  };
+
   const handleCancel = async () => {
     if (!window.confirm('Cancel this order? The stock goes back on the listing and this cannot be undone.')) return;
     setCancelState({ busy: true, error: '', done: false });
@@ -155,6 +166,20 @@ export default function OrderDetailPage() {
             {STATUS_LABEL[order.status] || order.status}
           </span>
         </div>
+        <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={handleInvoice}
+            disabled={invoiceState.busy}
+            style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#0f172a', fontWeight: 700, cursor: invoiceState.busy ? 'default' : 'pointer' }}
+          >
+            {invoiceState.busy ? 'Preparing…' : 'Download invoice (PDF)'}
+          </button>
+          {invoiceState.error && (
+            <span role="alert" style={{ fontSize: 13, color: '#b91c1c' }}>{invoiceState.error}</span>
+          )}
+        </div>
+
         {(order.carrier || order.trackingNumber) && (
           <div style={{ marginTop: 12, fontSize: 13, color: '#374151', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Truck size={15} />

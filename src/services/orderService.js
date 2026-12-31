@@ -1,4 +1,4 @@
-import { apiClient } from './apiClient.js';
+import { apiClient, apiConfig } from './apiClient.js';
 
 export async function getOrders(params = {}) {
   const query = new URLSearchParams();
@@ -38,4 +38,36 @@ export default {
 export async function cancelOrder(id, reason) {
   const res = await apiClient.post(`/orders/${id}/cancel`, { reason });
   return res.order;
+}
+
+/**
+ * Downloads the order's invoice PDF.
+ *
+ * The file comes from the API with the session's token, so it is fetched rather than linked: a
+ * plain link would arrive without the Authorization header and be refused.
+ */
+export async function downloadInvoice(id) {
+  const token = localStorage.getItem('dead2deal_access_token');
+  const response = await fetch(`${apiConfig.baseUrl}/orders/${id}/invoice`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    let message = 'The invoice could not be downloaded.';
+    try {
+      const body = await response.json();
+      if (body?.message) message = body.message;
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `invoice-${String(id).slice(0, 8)}.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
