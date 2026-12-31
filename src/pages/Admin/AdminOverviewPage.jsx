@@ -60,7 +60,7 @@ export default function AdminOverviewPage() {
         <div className={styles.pageHeaderLeft}>
           <h1 className={styles.pageTitle}>Platform overview</h1>
           <p className={styles.pageSubtitle}>
-            Live counts from the platform database. Nothing on this page is estimated.
+            What is happening on the platform right now.
           </p>
         </div>
         <button
@@ -127,7 +127,7 @@ export default function AdminOverviewPage() {
               Audit log <ArrowUpRight size={13} />
             </Link>
             <span style={{ color: '#6b7280', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Clock size={13} /> Figures refresh when you reload
+              <Clock size={13} /> Refresh to see the latest
             </span>
           </div>
         </>

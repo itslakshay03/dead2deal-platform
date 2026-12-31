@@ -55,7 +55,7 @@ export default function SellerDashboardPage() {
           <div>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Dashboard</h1>
             <p style={{ color: '#6b7280', margin: '4px 0 0', fontSize: 14 }}>
-              Your own listings, enquiries and orders, counted from the database.
+              Your listings, enquiries and orders.
             </p>
           </div>
           <Link

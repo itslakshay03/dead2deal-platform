@@ -590,7 +590,7 @@ export default function OfferDetailPage() {
                       ? <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Seller business KYC-verified</div>
                       : <div className={styles.trustItem}><span className={styles.trustDot}>·</span> Seller business not verified yet</div>)}
                 {offer.productCondition && (
-                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Condition declared: {offer.productCondition}</div>
+                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Category: {offer.productCondition || 'Not given'}</div>
                 )}
                 <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Every offer, counter and acceptance is recorded on the platform</div>
               </div>

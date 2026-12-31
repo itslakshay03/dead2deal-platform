@@ -95,7 +95,7 @@ export default function AdminOrdersPage() {
         <div className={styles.pageHeaderLeft}>
           <h1 className={styles.pageTitle}>Orders &amp; Escrow</h1>
           <p className={styles.pageSubtitle}>
-            Live orders from the platform database. Nothing on this page is estimated.
+            Every order placed on Dead2Deal, newest first.
           </p>
         </div>
         <div className={styles.headerActions}>

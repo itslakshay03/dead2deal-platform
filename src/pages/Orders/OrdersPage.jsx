@@ -162,8 +162,8 @@ export default function OrdersPage() {
         </h1>
         <p style={{ color: '#6b7280', margin: '4px 0 20px', fontSize: 14 }}>
           {isSeller
-            ? 'Orders buyers placed on your listings. Totals are the ones the server priced.'
-            : 'Orders you placed. Totals were calculated by the platform, not by your browser.'}
+            ? 'Orders buyers placed on your listings.'
+            : 'The orders you have placed.'}
         </p>
 
         {error && (

@@ -185,7 +185,10 @@ export default function ProductDetailPage() {
   const inCart = isInCart(product.id);
   const inWishlist = isInWishlist(product.id);
   const evidence = product.evidenceFiles || {};
-  const mediaCount = (evidence.photos || product.images?.length || 0) + (evidence.videos || 0);
+  const galleryImages = (Array.isArray(product.images) ? product.images : [])
+    .map((img) => (typeof img === 'string' ? img : img?.url || img?.secureUrl || img?.secure_url))
+    .filter(Boolean);
+  const mediaCount = (evidence.photos || galleryImages.length || 0) + (evidence.videos || 0);
   const selectedTotal = product.pricePerUnit * selectedQty;
   const lotValue = product.pricePerUnit * product.quantity;
   const soldOut = Number(product.quantity) <= 0;
@@ -309,7 +312,23 @@ export default function ProductDetailPage() {
                 <label>Quantity (Units)</label>
                 <div className={styles.stepper}>
                   <button type="button" onClick={() => setSelectedQty((qty) => Math.max(product.moq || 1, qty - 1))} disabled={selectedQty <= (product.moq || 1)} aria-label="Decrease quantity"><Minus size={15} /></button>
-                  <output>{formatINR(selectedQty)}</output>
+                  {/* A number input, not only +/-: 22,000 units is 22,000 clicks. The display
+                      also printed "2,000.00" for a whole number of units. */}
+                  <input
+                    type="number"
+                    value={selectedQty}
+                    min={product.moq || 1}
+                    max={product.quantity}
+                    step={product.moq || 1}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (!Number.isFinite(v)) return;
+                      const moq = product.moq || 1;
+                      setSelectedQty(Math.min(product.quantity, Math.max(moq, Math.floor(v))));
+                    }}
+                    aria-label="Quantity in units"
+                    style={{ width: 84, textAlign: 'center', padding: '6px 8px', borderRadius: 8, border: '1px solid #e2e8f0', fontWeight: 700 }}
+                  />
                   <button type="button" onClick={() => setSelectedQty((qty) => Math.min(product.quantity, qty + 1))} disabled={selectedQty >= product.quantity} aria-label="Increase quantity"><Plus size={15} /></button>
                 </div>
               </div>
@@ -392,6 +411,21 @@ export default function ProductDetailPage() {
             {activeTab === 'media' && (
               <div>
                 <h2>Photos &amp; Videos</h2>
+                {/* The tab counted a photo and then showed an empty panel: the count fell back to
+                    the listing's images while the panel only read the seller-evidence count. */}
+                {galleryImages.length > 0 && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12, marginBottom: 14 }}>
+                    {galleryImages.map((src, index) => (
+                      <img
+                        key={src + index}
+                        src={src}
+                        alt={`${product.title} — photo ${index + 1} of ${galleryImages.length}`}
+                        loading="lazy"
+                        style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 10, border: '1px solid #e2e8f0' }}
+                      />
+                    ))}
+                  </div>
+                )}
                 <div className={styles.mediaSummary}>
                   {evidence.photos > 0 && <span><Package size={18} /> {evidence.photos} seller-provided photo{evidence.photos === 1 ? '' : 's'}</span>}
                   {evidence.videos > 0 && <span><FileText size={18} /> {evidence.videos} seller-provided video{evidence.videos === 1 ? '' : 's'}</span>}

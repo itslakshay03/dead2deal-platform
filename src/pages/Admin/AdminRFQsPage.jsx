@@ -61,7 +61,7 @@ export default function AdminRFQsPage() {
         <div className={styles.pageHeaderLeft}>
           <h1 className={styles.pageTitle}>Requests for Quotation</h1>
           <p className={styles.pageSubtitle}>
-            Buyer demand as submitted on the platform. Nothing on this page is estimated.
+            What buyers have asked for, as they submitted it.
           </p>
         </div>
         <div className={styles.headerActions}>

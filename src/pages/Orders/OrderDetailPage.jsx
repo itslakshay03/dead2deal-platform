@@ -245,20 +245,24 @@ export default function OrderDetailPage() {
               <Row label="Place of supply" value={order.placeOfSupply} />
             )}
             <Row label="Order total" value={inr(order.totalAmount)} />
-            <Row label={`Platform commission${order.commissionPercent != null ? ` (${order.commissionPercent}%)` : ''}`} value={`- ${inr(order.commissionAmount)}`} />
-            {order.gstAmount != null && (
-              <Row label={`GST on commission${order.gstRatePercent != null ? ` (${order.gstRatePercent}%)` : ''}`} value={`- ${inr(order.gstAmount)}`} />
+            {/* The seller's side of the money - commission, the GST on it and the payout - is the
+                seller's business. The buyer's page printed all of it. */}
+            {isSeller && (
+              <>
+                <Row label={`Platform commission${order.commissionPercent != null ? ` (${order.commissionPercent}%)` : ''}`} value={`- ${inr(order.commissionAmount)}`} />
+                {order.gstAmount != null && (
+                  <Row label={`GST on commission${order.gstRatePercent != null ? ` (${order.gstRatePercent}%)` : ''}`} value={`- ${inr(order.gstAmount)}`} />
+                )}
+                <div style={{ borderTop: '1px solid #e5e7eb', margin: '6px 0' }} />
+                <Row label="You receive" value={inr(sellerPayout(order) ?? 0)} strong />
+              </>
             )}
-            <div style={{ borderTop: '1px solid #e5e7eb', margin: '6px 0' }} />
-            <Row
-              label={isSeller ? 'You receive' : 'Seller receives'}
-              value={inr(sellerPayout(order) ?? 0)}
-              strong
-            />
           </div>
-          <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#6b7280' }}>
-            The payout is the taxable value of the goods less the commission and the GST on it. Goods GST is collected for the government and is not the seller's money.
-          </p>
+          {isSeller && (
+            <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#6b7280' }}>
+              The payout is the taxable value of the goods less the commission and the GST on it. Goods GST is collected for the government and is not the seller's money.
+            </p>
+          )}
         </div>
       )}
 

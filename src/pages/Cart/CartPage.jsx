@@ -192,7 +192,21 @@ export default function CartPage() {
                           >
                             <Minus size={14} />
                           </button>
-                          <span className={styles.qtyDisplay}>{quantity}</span>
+                          {/* Typing beats clicking: a 22,000 unit order is not 22,000 presses. */}
+                          <input
+                            type="number"
+                            value={quantity}
+                            min={moq}
+                            max={product.quantity}
+                            step={moq}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              if (!Number.isFinite(v)) return;
+                              updateCartQuantity(product.id, Math.min(product.quantity, Math.max(moq, Math.floor(v))));
+                            }}
+                            aria-label={`Quantity for ${product.title || 'this item'}`}
+                            style={{ width: 84, textAlign: 'center', padding: '6px 8px', borderRadius: 8, border: '1px solid #e2e8f0', fontWeight: 700 }}
+                          />
                           <button
                             type="button"
                             className={styles.qtyBtn}

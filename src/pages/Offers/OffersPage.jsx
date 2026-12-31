@@ -133,9 +133,11 @@ function OffersTable({ offers, isSeller }) {
                       )}
                     </span>
                     <span className={styles.entityLoc}>
+                      {/* The buyer's row shows the seller, so it has to show the seller's
+                          location - it used to print the buyer's city under the seller's name. */}
                       {isSeller
                         ? (offer.buyerLocation || 'Location not provided')
-                        : (offer.buyerLocation || 'Location not provided')}
+                        : (offer.seller?.location || offer.sellerLocation || 'Location not provided')}
                     </span>
                   </div>
                 </td>
@@ -313,7 +315,9 @@ export default function OffersPage() {
     .filter(o => [OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING].includes(o.status))
     .reduce((acc, o) => acc + ((o.offerPrice || o.targetPrice || 0) * (o.quantity || 0)), 0);
 
-  const buyerActive   = allOffers.filter(o => [OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING].includes(o.status)).length;
+  // A request that has just been sent is SUBMITTED: counting only PENDING/NEGOTIATING showed
+  // "Active Requests 0" next to a list that had one waiting.
+  const buyerActive   = allOffers.filter(o => [OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW, OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING].includes(o.status)).length;
   const buyerCounters = allOffers.filter(o => o.status === OFFER_STATUS.NEGOTIATING).length;
 
   /* ── Content ── */
