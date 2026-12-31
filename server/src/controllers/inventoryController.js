@@ -1,3 +1,4 @@
+import { db } from '../config/db.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { computeInventoryIntelligence, computeBuyerMatches } from '../services/inventoryIntelligence.js';
 import { inventorySchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
@@ -178,6 +179,16 @@ export async function deleteInventoryItem(req, res, next) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden. You cannot delete an inventory item belonging to another seller.',
+      });
+    }
+
+    // A listing that already has orders cannot be deleted: the orders point at it, and a 500 on a
+    // foreign key told the seller nothing. Taking it off the market is a status change.
+    const orders = await db.order.count({ where: { inventoryItemId: id } });
+    if (orders > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `This listing has ${orders} order${orders === 1 ? '' : 's'}, so it cannot be deleted. Set it to Draft to take it off the marketplace; the order history stays intact.`,
       });
     }
 
