@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, ShieldCheck, UserX, UserCheck, Trash2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { adminService } from '../../services/adminService';
+import styles from './admin.module.css';
 
 /**
  * Accounts, from the platform database.

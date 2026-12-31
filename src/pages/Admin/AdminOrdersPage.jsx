@@ -180,8 +180,10 @@ export default function AdminOrdersPage() {
               ) : (
                 visibleOrders.map((order) => (
                   <tr key={order.id}>
+                    {/* The invoice number a buyer can quote; the raw database id stays out of the
+                        desk's first column. */}
                     <td style={{ fontFamily: 'monospace', fontSize: 12, color: '#0f172a' }}>
-                      {order.id}
+                      {order.invoiceNumber || 'Not numbered'}
                     </td>
                     <td>
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>{order.buyer?.name || 'Unnamed buyer'}</div>
@@ -264,8 +266,10 @@ export default function AdminOrdersPage() {
                   )}
                 </dd>
                 <dt style={{ color: '#64748b' }}>Status</dt><dd style={{ margin: 0 }}>{detail.status} · escrow {detail.escrowStatus || 'not set'}</dd>
-                <dt style={{ color: '#64748b' }}>Buyer</dt><dd style={{ margin: 0 }}>{detail.buyer?.name} ({detail.buyer?.email})</dd>
-                <dt style={{ color: '#64748b' }}>Seller</dt><dd style={{ margin: 0 }}>{detail.seller?.name} ({detail.seller?.email})</dd>
+                <dt style={{ color: '#64748b' }}>Buyer</dt>
+                <dd style={{ margin: 0 }}>{detail.buyer?.name}{detail.buyer?.email ? ` (${detail.buyer.email})` : ''}</dd>
+                <dt style={{ color: '#64748b' }}>Seller</dt>
+                <dd style={{ margin: 0 }}>{detail.seller?.name}{detail.seller?.email ? ` (${detail.seller.email})` : ''}</dd>
                 <dt style={{ color: '#64748b' }}>Item</dt>
                 <dd style={{ margin: 0 }}>
                   {detail.inventoryItem?.title || detail.inventoryItem?.productName || 'Listing not recorded'}
