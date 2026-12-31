@@ -13,6 +13,7 @@ const ORDER_STATUS_LABEL = {
   CANCELLED: 'Cancelled',
 };
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
+import { priceBreakdownFor } from '../utils/orderPricing.js';
 
 export async function getOrders(req, res, next) {
   try {
@@ -197,6 +198,7 @@ export async function createOrder(req, res, next) {
           inventoryItemId: item.id,
           quantity: validatedData.quantity,
           totalAmount,
+          ...priceBreakdownFor({ unitPrice: item.unitPrice, quantity: validatedData.quantity }),
           status: 'PROCESSING',
           shippingAddress: validatedData.shippingAddress || '',
           offerId: validatedData.offerId || null,

@@ -307,6 +307,16 @@ model Order {
   inventoryItem     InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
   quantity          Int
   totalAmount       Decimal       @db.Decimal(14, 2)
+  // The price breakdown as it was when the order was placed. A later change to the platform's
+  // commission or GST setting must not move the money on an order that already exists, so the
+  // numbers are copied here at creation and the payout reads them. Null means the platform had
+  // no value configured at the time, and the payout path refuses rather than guessing one.
+  unitPrice         Decimal?      @db.Decimal(14, 2)
+  subtotal          Decimal?      @db.Decimal(14, 2)
+  commissionPercent Decimal?      @db.Decimal(5, 2)
+  commissionAmount  Decimal?      @db.Decimal(14, 2)
+  gstRatePercent    Decimal?      @db.Decimal(5, 2)
+  gstAmount         Decimal?      @db.Decimal(14, 2)
   status            OrderStatus   @default(PROCESSING)
   escrowStatus      EscrowStatus  @default(ESCROW_PENDING)
   fulfillmentStatus String?

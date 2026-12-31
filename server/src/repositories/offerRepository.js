@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { priceBreakdownFor } from '../utils/orderPricing.js';
 
 export const offerRepository = {
   async findMany({ rfqId, senderId, status, skip = 0, limit = 20 } = {}) {
@@ -218,6 +219,7 @@ export const offerRepository = {
             inventoryItemId,
             quantity: offer.quantity,
             totalAmount: Math.round(Number(offer.amount) * Number(offer.quantity) * 100) / 100,
+            ...priceBreakdownFor({ unitPrice: offer.amount, quantity: offer.quantity }),
             status: 'PROCESSING',
             shippingAddress,
             offerId: offer.id,
