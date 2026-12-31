@@ -21,7 +21,7 @@ const STATUS_STYLES = {
 
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
 const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: 0.4, paddingBottom: 8 };
-const td = { padding: '12px 0', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top' };
+const td = { padding: '12px 8px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', overflowWrap: 'anywhere' };
 
 export default function OrdersPage() {
   const { isSeller } = useAuth();
@@ -188,7 +188,10 @@ export default function OrdersPage() {
 
         {orders.length > 0 && (
           <div style={card}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            {/* Fixed layout with a minimum width: the status and payment cells used to run into the
+                quantity and total columns on a narrow window, which read as "QTYTOTAL". */}
+            <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
               <thead>
                 <tr>
                   <th style={th}>Order</th>
@@ -305,6 +308,7 @@ export default function OrdersPage() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
       </div>
