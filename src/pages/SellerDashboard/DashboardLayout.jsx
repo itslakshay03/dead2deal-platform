@@ -12,13 +12,14 @@ function useSignedInSeller() {
   const { user } = useAuth();
   if (!user) return null;
 
-  const name = companyLabel !== 'Company not provided' ? companyLabel : (user.name || 'Your business');
-  // Shown under the account name; a dash told the reader nothing.
+  // Shown under the account name; a dash told the reader nothing. Defined before it is used:
+  // reading it first left the portal on an error page instead of the account's orders.
   const companyLabel =
     (typeof user.company === 'string' && user.company.trim()) ||
     user.companyDetails?.companyName ||
     user.companyDetails?.name ||
     'Company not provided';
+  const name = companyLabel !== 'Company not provided' ? companyLabel : (user.name || 'Your business');
   const initials = name
     .split(' ')
     .filter(Boolean)
