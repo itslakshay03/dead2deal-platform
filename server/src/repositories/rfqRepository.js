@@ -204,7 +204,7 @@ export const rfqRepository = {
         data: { orderId: order.id, status: 'PROCESSING', note: 'Created by accepting the buyer\'s RFQ.' },
       }).catch(() => null);
 
-      await tx.rfq.update({ where: { id: rfq.id }, data: { status: 'ACCEPTED' } });
+      const updatedRfq = await tx.rfq.update({ where: { id: rfq.id }, data: { status: 'ACCEPTED' } });
 
       const label = item?.title || item?.productName || 'the listing';
       await tx.notification.create({
@@ -225,7 +225,7 @@ export const rfqRepository = {
         },
       }).catch(() => null);
 
-      return { rfq, offer, order, alreadyProcessed: false };
+      return { rfq: updatedRfq, offer, order, alreadyProcessed: false };
     });
   },
 
