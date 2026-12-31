@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { priceBreakdownFor } from '../utils/orderPricing.js';
 
 export const rfqRepository = {
   async findMany({ buyerId, sellerId, status, inventoryItemId, skip = 0, limit = 20 } = {}) {
@@ -76,6 +77,155 @@ export const rfqRepository = {
     return await db.rfq.update({
       where: { id },
       data,
+    });
+  },
+
+  /**
+   * Accept an RFQ as it was submitted and turn it into an order.
+   *
+   * Until now an RFQ could only be answered with an offer, and the buyer had to accept that
+   * offer before anything became an order. A seller who is happy with the buyer's terms had no
+   * way to say yes, so the deal stalled at "Submitted" on both sides. Accepting writes the
+   * agreement down as an accepted offer and creates the order in the same transaction, so the
+   * two can never disagree and a repeat call returns the same order instead of a second one.
+   */
+  async acceptRFQWithOrderTransaction({ rfqId, userId, role, shippingAddress = '' }) {
+    return await db.$transaction(async (tx) => {
+      const rfq = await tx.rfq.findUnique({
+        where: { id: rfqId },
+        include: { inventoryItem: { select: { id: true, title: true, productName: true, unitPrice: true, quantity: true } } },
+      });
+
+      if (!rfq) {
+        const err = new Error('RFQ not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const isSeller = rfq.sellerId === userId;
+      const isBuyer = rfq.buyerId === userId;
+      const isAdmin = role === 'ADMIN';
+
+      if (!isSeller && !isBuyer && !isAdmin) {
+        const err = new Error('Forbidden. You are not a party to this RFQ.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      // A buyer cannot accept their own request: there has to be a seller answer to accept.
+      if (isBuyer && !isAdmin) {
+        const sellerOffer = await tx.offer.findFirst({
+          where: { rfqId: rfq.id, senderId: rfq.sellerId, status: { in: ['SUBMITTED', 'COUNTER_OFFER'] } },
+          orderBy: { createdAt: 'desc' },
+        });
+        const err = new Error(
+          sellerOffer
+            ? 'The seller has answered this RFQ. Accept their offer to create the order.'
+            : 'The seller has not answered this RFQ yet. Only the seller can accept the request as it stands.'
+        );
+        err.statusCode = 409;
+        err.offerId = sellerOffer ? sellerOffer.id : null;
+        throw err;
+      }
+
+      const accepted = await tx.offer.findFirst({
+        where: { rfqId: rfq.id, status: 'ACCEPTED' },
+        orderBy: { createdAt: 'desc' },
+        include: { orders: true },
+      });
+
+      if (accepted && accepted.orders.length) {
+        return { rfq, offer: accepted, order: accepted.orders[0], alreadyProcessed: true };
+      }
+
+      if (rfq.status === 'ACCEPTED' && !accepted) {
+        const err = new Error('This RFQ is already marked accepted.');
+        err.statusCode = 409;
+        throw err;
+      }
+
+      const unitPrice = Number(rfq.requestedPrice);
+      const quantity = Number(rfq.quantity);
+      const item = rfq.inventoryItem;
+
+      // Stock is reserved with a conditional decrement, so accepting more units than exist fails
+      // here instead of overselling the listing.
+      const reserved = await tx.inventoryItem.updateMany({
+        where: { id: rfq.inventoryItemId, quantity: { gte: quantity } },
+        data: { quantity: { decrement: quantity } },
+      });
+
+      if (reserved.count !== 1) {
+        const fresh = await tx.inventoryItem.findUnique({
+          where: { id: rfq.inventoryItemId },
+          select: { quantity: true },
+        });
+        const available = fresh ? fresh.quantity : 0;
+        const err = new Error(
+          `Cannot accept this RFQ: only ${available} unit${available === 1 ? '' : 's'} left in stock, the request is for ${quantity}.`
+        );
+        err.statusCode = 409;
+        throw err;
+      }
+
+      await tx.inventoryItem.updateMany({
+        where: { id: rfq.inventoryItemId, quantity: 0 },
+        data: { status: 'SOLD' },
+      });
+
+      const offer = await tx.offer.create({
+        data: {
+          rfqId: rfq.id,
+          senderId: rfq.sellerId,
+          amount: unitPrice,
+          quantity,
+          message: 'Accepted the RFQ at the price and quantity the buyer asked for.',
+          status: 'ACCEPTED',
+          actor: 'SELLER',
+          history: [{ at: new Date().toISOString(), actor: 'SELLER', action: 'ACCEPTED_RFQ', unitPrice, quantity }],
+        },
+      });
+
+      const order = await tx.order.create({
+        data: {
+          buyerId: rfq.buyerId,
+          sellerId: rfq.sellerId,
+          inventoryItemId: rfq.inventoryItemId,
+          quantity,
+          totalAmount: Math.round(unitPrice * quantity * 100) / 100,
+          ...priceBreakdownFor({ unitPrice, quantity }),
+          status: 'PROCESSING',
+          shippingAddress,
+          offerId: offer.id,
+        },
+      });
+
+      await tx.orderStatusEvent.create({
+        data: { orderId: order.id, status: 'PROCESSING', note: 'Created by accepting the buyer\'s RFQ.' },
+      }).catch(() => null);
+
+      await tx.rfq.update({ where: { id: rfq.id }, data: { status: 'ACCEPTED' } });
+
+      const label = item?.title || item?.productName || 'the listing';
+      await tx.notification.create({
+        data: {
+          userId: rfq.buyerId,
+          type: 'DEAL_ACCEPTED',
+          title: 'Your RFQ was accepted',
+          message: `The seller accepted your RFQ for ${quantity} units of "${label}". Order #${order.id.slice(0, 8)} is created.`,
+        },
+      }).catch(() => null);
+
+      await tx.notification.create({
+        data: {
+          userId: rfq.sellerId,
+          type: 'DEAL_ACCEPTED',
+          title: 'Deal confirmed',
+          message: `You accepted the RFQ for ${quantity} units of "${label}". Order #${order.id.slice(0, 8)} is ready for processing.`,
+        },
+      }).catch(() => null);
+
+      return { rfq, offer, order, alreadyProcessed: false };
     });
   },
 

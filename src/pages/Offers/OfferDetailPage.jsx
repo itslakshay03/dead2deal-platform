@@ -14,7 +14,7 @@ import {
 import {
   getOfferById, acceptOffer, rejectOffer, counterOffer, sendOffer,
 } from '../../services/offerService';
-import { getRFQById } from '../../services/rfqService';
+import { getRFQById, acceptRFQ, rejectRFQ } from '../../services/rfqService';
 import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
 import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './OfferDetail.module.css';
@@ -269,16 +269,22 @@ export default function OfferDetailPage() {
 
   /* ── Actions ── */
   const handleAccept = () => {
-    if (isRFQ) return; // An RFQ is answered with an offer, not an accept.
     // The order needs somewhere to be delivered: accepting without an address used to create an
     // order with an empty one, which nobody can fulfil.
     if (deliveryAddress.trim().length < 10) return;
+    // An RFQ is accepted by the seller, at the price and quantity the buyer asked for. Accepting
+    // it creates the order on the server, so the deal no longer stops at "Submitted".
+    if (isRFQ) {
+      if (!isSeller) return;
+      runAction(() => acceptRFQ(offer.id, deliveryAddress.trim()), { onSuccess: () => setConfirmAction(null) });
+      return;
+    }
     runAction(() => acceptOffer(offer.id, deliveryAddress.trim()), { onSuccess: () => setConfirmAction(null) });
   };
 
   const handleReject = () => {
     if (isRFQ) {
-      runAction(() => rejectOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
+      runAction(() => rejectRFQ(offer.id), { onSuccess: () => setConfirmAction(null) });
       return;
     }
     runAction(() => rejectOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
@@ -591,13 +597,15 @@ export default function OfferDetailPage() {
                 </div>
               ))}
 
-              {/* Awaiting response indicator */}
-              <div className={styles.awaitingBanner}>
-                <MessageSquare size={16} />
-                {offer.status === OFFER_STATUS.PENDING
-                  ? (isSeller ? 'Awaiting your response to the buyer\'s request.' : 'Awaiting seller response.')
-                  : (isSeller ? 'Awaiting buyer\'s decision on your counter offer.' : 'Awaiting your response to the seller\'s counter.')}
-              </div>
+              {/* What is actually being waited on - an RFQ that was never answered has no counter offer. */}
+              {[OFFER_STATUS.ACCEPTED, OFFER_STATUS.REJECTED, OFFER_STATUS.EXPIRED].includes(offer.status) ? null : (
+                <div className={styles.awaitingBanner}>
+                  <MessageSquare size={16} />
+                  {offer.type === 'RFQ' && [OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW, OFFER_STATUS.PENDING].includes(offer.status)
+                    ? (isSeller ? 'This buyer is waiting for your answer.' : 'Waiting for the seller to answer this request.')
+                    : (isSeller ? 'Waiting for the buyer to respond to your offer.' : 'Waiting for your response to the seller\'s offer.')}
+                </div>
+              )}
             </div>
           </div>
 
@@ -626,6 +634,13 @@ export default function OfferDetailPage() {
                   <div className={styles.actionBtns}>
                     <button
                       className={styles.btnAccept}
+                      onClick={() => setConfirmAction('accept')}
+                      id="seller-accept-rfq-btn"
+                    >
+                      <CheckCircle size={15} /> Accept as asked
+                    </button>
+                    <button
+                      className={styles.btnCounter}
                       onClick={() => setShowSendOffer(true)}
                       id="seller-send-offer-btn"
                     >
@@ -744,6 +759,45 @@ export default function OfferDetailPage() {
                   </div>
                 )}
 
+                {/* Accept RFQ confirm - same address requirement as accepting an offer */}
+                {confirmAction === 'accept' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
+                    <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
+                      Confirm: accept this request at {fmtPrice(effectivePrice)} / unit for {offer.quantity} units? This creates the order.
+                    </p>
+                    <label htmlFor="accept-address-rfq" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
+                      Delivery address for this order
+                    </label>
+                    <textarea
+                      id="accept-address-rfq"
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      rows={2}
+                      placeholder="Where should the goods be delivered?"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: '0.88rem', fontFamily: 'inherit' }}
+                    />
+                    {deliveryAddress.length > 0 && deliveryAddress.trim().length < 10 && (
+                      <span style={{ fontSize: '0.78rem', color: '#b91c1c' }}>
+                        Add a full address (at least 10 characters) so the buyer and courier have somewhere to go.
+                      </span>
+                    )}
+                    <div className={styles.actionBtns}>
+                      <button
+                        className={styles.btnAccept}
+                        onClick={handleAccept}
+                        id="confirm-accept-rfq-btn"
+                        disabled={busy || deliveryAddress.trim().length < 10}
+                        style={deliveryAddress.trim().length < 10 ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                      >
+                        <CheckCircle size={14} /> Yes, Accept and Create Order
+                      </button>
+                      <button className={styles.btnCounter} onClick={() => setConfirmAction(null)}>
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Reject RFQ confirm */}
                 {confirmAction === 'reject' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
@@ -768,13 +822,15 @@ export default function OfferDetailPage() {
             <>{!showCounter && confirmAction === null && (
 
               <div className={styles.actionBtns}>
-                <button
-                  className={styles.btnAccept}
-                  onClick={() => setConfirmAction('accept')}
-                  id="action-accept-btn"
-                >
-                  <CheckCircle size={15} /> Accept
-                </button>
+                {!(isRFQ && !isSeller) && (
+                  <button
+                    className={styles.btnAccept}
+                    onClick={() => setConfirmAction('accept')}
+                    id="action-accept-btn"
+                  >
+                    <CheckCircle size={15} /> Accept
+                  </button>
+                )}
                 <button
                   className={styles.btnReject}
                   onClick={() => setConfirmAction('reject')}

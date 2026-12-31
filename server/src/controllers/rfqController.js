@@ -133,6 +133,45 @@ export async function getRFQById(req, res, next) {
   }
 }
 
+/**
+ * Accept an RFQ as submitted and create the order.
+ *
+ * The seller (or an admin) accepts the buyer's terms; the buyer cannot accept their own request
+ * and is pointed at the seller's offer instead. The order, the stock movement and the status
+ * change happen in one transaction, and a repeat call returns the same order.
+ */
+export async function acceptRFQ(req, res, next) {
+  try {
+    const shippingAddress = String(req.body?.shippingAddress || '').trim();
+    if (shippingAddress.length < 10) {
+      return res.status(422).json({
+        success: false,
+        message: 'A delivery address is required to accept this request: add the full address the goods should be delivered to.',
+      });
+    }
+
+    const result = await rfqRepository.acceptRFQWithOrderTransaction({
+      rfqId: req.params.id,
+      userId: req.user.id,
+      role: req.user.role,
+      shippingAddress,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: result.alreadyProcessed ? 'This request was already accepted; here is its order.' : 'Request accepted and order created.',
+      rfq: result.rfq,
+      offer: result.offer,
+      order: result.order,
+    });
+  } catch (err) {
+    if (err.statusCode) {
+      return res.status(err.statusCode).json({ success: false, message: err.message, offerId: err.offerId || null });
+    }
+    next(err);
+  }
+}
+
 export async function updateRFQStatus(req, res, next) {
   try {
     const { id } = req.params;

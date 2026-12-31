@@ -22,6 +22,17 @@ export async function getRFQById(id) {
   return res.rfq;
 }
 
+export async function acceptRFQ(id, shippingAddress) {
+  // Accepting an RFQ creates the order on the server; the response carries both records.
+  const res = await apiClient.post(`/rfqs/${id}/accept`, { shippingAddress });
+  return { offer: res.offer, order: res.order, rfq: res.rfq };
+}
+
+export async function rejectRFQ(id, reason) {
+  const res = await apiClient.patch(`/rfqs/${id}/status`, { status: 'REJECTED', reason });
+  return res.rfq;
+}
+
 export async function updateRFQStatus(id, status) {
   const res = await apiClient.patch(`/rfqs/${id}/status`, { status });
   return res.rfq;
@@ -31,5 +42,7 @@ export default {
   createRFQ,
   getRFQs,
   getRFQById,
+  acceptRFQ,
+  rejectRFQ,
   updateRFQStatus,
 };
