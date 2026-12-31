@@ -1,0 +1,28 @@
+name: deploy web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.js"
+      - ".github/workflows/render-deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy of the static site
+        run: |
+          code=$(curl -sS -o /tmp/hook.txt -w '%{http_code}' -X POST "${{ secrets.STATIC_DEPLOY_HOOK_URL }}")
+          cat /tmp/hook.txt
+          echo "hook HTTP $code"
+          case "$code" in 200|201|202) echo "deploy accepted ($code)";; *) echo "unexpected status $code"; exit 1;; esac
