@@ -126,7 +126,7 @@ function ProductStep({ data, onChange, errors }) {
         <div className={styles.fieldGroup}>
           <label className={styles.label} htmlFor="prd-brand">Brand</label>
           <input id="prd-brand" className={styles.input}
-            placeholder="e.g. Bosch Rexroth" value={data.brand}
+            placeholder="e.g. the manufacturer" value={data.brand}
             onChange={e => set('brand', e.target.value)} />
         </div>
         <div className={styles.fieldGroup}>

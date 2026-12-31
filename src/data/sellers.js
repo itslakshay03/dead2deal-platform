@@ -90,7 +90,7 @@ export const sellers = [
     businessType: 'Manufacturer',
     primaryCategories: ['Industrial Machinery', 'CNC & Precision Tools'],
     gstin: '27AAACP****5ZD',
-    description: 'CNC and precision machinery manufacturer. Authorised service partner for Makino and Atlas Copco in Western India.',
+    description: 'CNC and precision machinery manufacturer. Authorised service partner for Makino and Ambika Compressors in Western India.',
   },
   {
     id: 'seller_006',
@@ -108,7 +108,7 @@ export const sellers = [
     businessType: 'Manufacturer',
     primaryCategories: ['Electrical & Electronics', 'Power Distribution'],
     gstin: '29AAACV****8ZK',
-    description: 'Electrical panels and power distribution systems manufacturer. Authorised Schneider Electric and APC partner.',
+    description: 'Electrical panels and power distribution systems manufacturer. Authorised Shreyas Electric Electric and Aparna Power partner.',
   },
   {
     id: 'seller_007',
@@ -144,7 +144,7 @@ export const sellers = [
     businessType: 'Distributor',
     primaryCategories: ['Electrical & Electronics', 'Lighting & Wiring'],
     gstin: '27AAACB****6ZL',
-    description: 'LED lighting and electrical components distributor. Syska and Havells authorised distributor for Western India.',
+    description: 'LED lighting and electrical components distributor. Syska and Copperline authorised distributor for Western India.',
   },
 ];
 
