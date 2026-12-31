@@ -20,4 +20,4 @@ jobs:
           code=$(curl -sS -o /tmp/hook.txt -w '%{http_code}' -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}")
           cat /tmp/hook.txt
           echo "hook HTTP $code"
-          test "$code" = "200"
+          case "$code" in 200|201|202) echo "deploy accepted ($code)";; *) echo "unexpected status $code"; exit 1;; esac
