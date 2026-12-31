@@ -13,10 +13,10 @@ import { categories } from '../../data/categories';
 import { products } from '../../data/products';
 import { sellers } from '../../data/sellers';
 import styles from './LandingPage.module.css';
+import { formatINR } from '../../utils/currency.js';
 
 // ── Helpers ──────────────────────────────────────────────────
-const formatINR = (amount) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amount);
+
 
 const conditionColorMap = {
   'New / Unused': { bg: '#ecfdf5', color: '#059669' },

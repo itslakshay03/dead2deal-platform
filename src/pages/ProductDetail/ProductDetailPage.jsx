@@ -18,8 +18,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useCommerce } from '../../context/CommerceContext';
 import styles from './ProductDetailPage.module.css';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { formatINR } from '../../utils/currency.js';
 
-const formatINR = (value) => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
+
 
 const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', {
   day: 'numeric', month: 'short', year: 'numeric',

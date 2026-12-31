@@ -9,9 +9,9 @@ import Footer from '../../components/layout/Footer';
 import ConditionBadge from '../../components/ui/ConditionBadge';
 import { useCommerce } from '../../context/CommerceContext';
 import styles from './WishlistPage.module.css';
+import { formatINR } from '../../utils/currency.js';
 
-const formatINR = (n) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+
 
 export default function WishlistPage() {
   const { wishlist, wishlistCount, removeFromWishlist, moveToCart, isInCart } = useCommerce();

@@ -6,9 +6,9 @@ import { createOfferFromModal, addOffer } from '../../data/offers';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuth } from '../../context/AuthContext';
 import { NOTIF_TYPE } from '../../data/notifications';
+import { formatINR } from '../../utils/currency.js';
 
-const formatINR = (n) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+
 
 export default function RFQModal({ isOpen, onClose, product }) {
   const { user } = useAuth();

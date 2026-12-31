@@ -4,9 +4,9 @@ import { X, Tag, CheckCircle } from 'lucide-react';
 import styles from './Modal.module.css';
 import { createRFQ } from '../../services/rfqService';
 import { useAuth } from '../../context/AuthContext';
+import { formatINR } from '../../utils/currency.js';
 
-const formatINR = (n) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+
 
 export default function OfferModal({ isOpen, onClose, product }) {
   const { user } = useAuth();

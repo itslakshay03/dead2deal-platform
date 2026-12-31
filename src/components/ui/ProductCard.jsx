@@ -6,9 +6,9 @@ import { sellers } from '../../data/sellers';
 import { useCommerce } from '../../context/CommerceContext';
 import { useAuth } from '../../context/AuthContext';
 import styles from './ProductCard.module.css';
+import { formatINR } from '../../utils/currency.js';
 
-const formatINR = (amount) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(amount);
+
 
 export default function ProductCard({ product }) {
   const { toggleWishlist, isInWishlist, toggleCart, isInCart } = useCommerce();

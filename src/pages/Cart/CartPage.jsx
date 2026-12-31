@@ -12,9 +12,9 @@ import { useCommerce } from '../../context/CommerceContext';
 import { useAuth } from '../../context/AuthContext';
 import { createRFQ } from '../../services/rfqService';
 import styles from './CartPage.module.css';
+import { formatINR } from '../../utils/currency.js';
 
-const formatINR = (n) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+
 
 export default function CartPage() {
   const {

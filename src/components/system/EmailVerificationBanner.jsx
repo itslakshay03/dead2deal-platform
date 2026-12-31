@@ -88,14 +88,14 @@ export default function EmailVerificationBanner() {
           type="button"
           onClick={resend}
           disabled={sending}
-          style={{ border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8', fontWeight: 600, fontSize: 13, padding: '6px 12px', borderRadius: 8, whiteSpace: 'nowrap', cursor: sending ? 'progress' : 'pointer' }}
+          style={{ border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8', fontWeight: 600, fontSize: 13, padding: '6px 12px', minHeight: 44, borderRadius: 8, whiteSpace: 'nowrap', cursor: sending ? 'progress' : 'pointer' }}
         >
           {sending ? 'Sending…' : 'Send the link again'}
         </button>
         <button
           type="button"
           onClick={dismiss}
-          style={{ border: 'none', background: 'transparent', color: '#1e40af', fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}
+          style={{ border: 'none', background: 'transparent', color: '#1e40af', fontSize: 13, minHeight: 44, padding: '0 8px', cursor: 'pointer', textDecoration: 'underline' }}
         >
           Not now
         </button>
