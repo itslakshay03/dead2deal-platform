@@ -149,13 +149,17 @@ export default function CreateRFQPage() {
   }
 
   if (productError || !product) {
+    // With the navbar, so a bad link leaves the visitor somewhere they can move on from.
     return (
-      <div style={{ padding: '4rem', textAlign: 'center' }}>
-        <h2>{productError || 'Listing not found'}</h2>
-        <p style={{ color: '#6b7280', fontSize: 14 }}>
-          An RFQ has to be raised against a live listing.
-        </p>
-        <Link to="/marketplace" style={{ color: '#059669' }}>← Back to the marketplace</Link>
+      <div className={styles.page}>
+        <PublicNavbar variant="marketplace" />
+        <div style={{ padding: '4rem 1.5rem', textAlign: 'center', maxWidth: 560, margin: '0 auto' }}>
+          <h2>{productError || 'Listing not found'}</h2>
+          <p style={{ color: '#4b5563', fontSize: 14 }}>
+            An RFQ has to be raised against a live listing. It may have been sold or withdrawn.
+          </p>
+          <Link to="/marketplace" style={{ color: '#059669', fontWeight: 700 }}>← Back to the marketplace</Link>
+        </div>
       </div>
     );
   }
