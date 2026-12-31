@@ -272,6 +272,14 @@ class ApiClient {
   }
 
   async refreshToken() {
+    // One refresh at a time. A page that loads ten requests with an expired token used to fire ten
+    // refreshes, which the API throttles and the console shows as a wall of 401s.
+    if (this.refreshPromise) return this.refreshPromise;
+    this.refreshPromise = this.performRefresh().finally(() => { this.refreshPromise = null; });
+    return this.refreshPromise;
+  }
+
+  async performRefresh() {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
       const error = new Error('No refresh token available');
