@@ -41,8 +41,15 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
   const NAV_ITEMS = role === 'buyer' ? BUYER_NAV_ITEMS : SELLER_NAV_ITEMS;
   const displayName = seller?.name || user?.name || (role === 'buyer' ? 'Buyer' : 'Seller');
   // Under the account name the portal shows the company. A bare dash read as missing data.
-  const displayCompany =
-    seller?.company || user?.company?.companyName || user?.company || 'Company not provided';
+  // user.company can be an object or a string depending on the endpoint, and seller.company is
+  // already a name. Reading only one shape showed "Company not provided" for accounts that had one.
+  const companyName =
+    (typeof user?.company === 'string' && user.company) ||
+    user?.company?.companyName ||
+    seller?.company ||
+    seller?.companyName ||
+    null;
+  const displayCompany = companyName || 'Company not provided';
   const displayLocation = seller?.location || user?.company?.city || null;
   const initials = String(displayName)
     .split(/\s+/)

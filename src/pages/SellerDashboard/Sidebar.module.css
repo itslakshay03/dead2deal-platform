@@ -16,7 +16,10 @@
   bottom: var(--banner-height, 0px);
   z-index: 50;
   transition: width var(--transition-normal);
-  overflow: hidden;
+  /* The nav scrolls inside the panel: with the email bar up, the last row (Sign Out / Collapse)
+     was clipped instead of reachable. */
+  overflow-y: auto;
+  overflow-x: hidden;
   border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 

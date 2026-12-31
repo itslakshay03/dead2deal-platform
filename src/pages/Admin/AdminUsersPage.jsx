@@ -18,6 +18,7 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [confirmId, setConfirmId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,12 +38,20 @@ export default function AdminUsersPage() {
   useEffect(() => { load(); }, [load]);
 
   const removeUser = async (user) => {
-    const ok = window.confirm(`Delete ${user.email}? This cannot be undone. Accounts with orders, offers or disputes can only be suspended.`);
-    if (!ok) return;
+    // Two-step in the page itself: a window.confirm is suppressed in embedded browsers and in
+    // automated checks, so the button looked dead.
+    if (confirmId !== user.id) {
+      setConfirmId(user.id);
+      setNotice('');
+      setError('');
+      return;
+    }
+    setConfirmId('');
     setBusyId(user.id);
     setError('');
     try {
       await adminService.deleteUser(user.id);
+      setNotice(`${user.email} was deleted.`);
       await load();
     } catch (err) {
       setError(err?.message || 'The account could not be deleted.');
@@ -150,13 +159,24 @@ export default function AdminUsersPage() {
                 onClick={() => removeUser(user)}
                 disabled={busyId === user.id}
                 style={{
-                  border: '1px solid #e5e7eb', background: '#fff', color: '#b91c1c',
+                  border: '1px solid ' + (confirmId === user.id ? '#b91c1c' : '#e5e7eb'),
+                  background: confirmId === user.id ? '#b91c1c' : '#fff',
+                  color: confirmId === user.id ? '#fff' : '#b91c1c',
                   borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
               >
-                <Trash2 size={13} /> Delete
+                <Trash2 size={13} /> {confirmId === user.id ? 'Confirm delete' : 'Delete'}
               </button>
+              {confirmId === user.id && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmId('')}
+                  style={{ border: 'none', background: 'transparent', color: '#475569', fontSize: 13, cursor: 'pointer' }}
+                >
+                  Cancel
+                </button>
+              )}
             </div>
           ))}
         </div>

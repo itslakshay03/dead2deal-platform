@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, House, Menu } from 'lucide-react';
+import { Plus, House, Menu, ShoppingBag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import NotificationBell from '../../components/notifications/NotificationBell';
 import { useAuth } from '../../context/AuthContext';
@@ -46,6 +46,15 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
         >
           <House size={14} />
           Home
+        </button>
+
+        {/* Back to the catalogue: a signed-in buyer had no way to browse from the portal. */}
+        <button
+          className={styles.outlineBtn}
+          onClick={() => navigate('/marketplace')}
+        >
+          <ShoppingBag size={14} />
+          Marketplace
         </button>
 
         {/* Add Inventory - sellers only; a buyer has no inventory to add */}
