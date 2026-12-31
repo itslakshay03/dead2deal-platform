@@ -276,7 +276,7 @@ export default function OrdersPage() {
                         {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
                           <button onClick={() => simulate(payFor(order))} disabled={busyId === order.id}
                             style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
-                            Simulate payment
+                            Demo payment (test mode) — no money is charged
                           </button>
                         )}
                         {!isSeller && payFor(order)?.status === 'HELD' && ['DELIVERED', 'COMPLETED'].includes(order.status) && (

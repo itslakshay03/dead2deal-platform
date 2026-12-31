@@ -83,7 +83,9 @@ export default function CartPage() {
           </nav>
 
           <h1 className={styles.pageTitle}>
-            Industrial Procurement Cart ({cartCount} {cartCount === 1 ? 'unit' : 'units'})
+            {checkoutStep === 'success'
+              ? 'Requests sent'
+              : `Industrial Procurement Cart (${cartCount} ${cartCount === 1 ? 'unit' : 'units'})`}
           </h1>
 
           {checkoutStep === 'success' ? (
@@ -99,8 +101,8 @@ export default function CartPage() {
                 Your consolidated procurement request has been transmitted directly to the sellers on the platform. No upfront payment has been deducted. Sellers will review stock availability, confirm logistics, and provide formal commercial proforma invoices in your Deals / Orders dashboard.
               </p>
               <div className={styles.successActions}>
-                <Link to="/orders" className={styles.primaryBtn}>
-                  Track in Orders &amp; RFQs <ArrowRight size={16} />
+                <Link to="/offers" className={styles.primaryBtn}>
+                  Track these requests in Offers <ArrowRight size={16} />
                 </Link>
                 <Link to="/marketplace" className={styles.secondaryBtn}>
                   Continue Browsing Surplus
