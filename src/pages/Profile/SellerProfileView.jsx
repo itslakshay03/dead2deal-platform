@@ -34,6 +34,16 @@ export default function SellerProfileView() {
     pan: '',
   });
 
+  // Everything the profile claims has to come from the account. The page used to print a
+  // "Verified Seller" badge, a 98.4% fulfilment score, 42 liquidated lots and ticked GSTIN,
+  // penny-drop and warehouse inspections on a brand-new account with nothing verified - a false
+  // compliance claim shown to buyers and to the client.
+  const company = user?.companyDetails || (typeof user?.company === 'object' ? user.company : null);
+  const gstin = String(sellerInfo.gstin || company?.gstin || '').trim();
+  const gstinVerified = Boolean(gstin) && String(company?.gstinStatus || '').toUpperCase() === 'VERIFIED';
+  const kycVerified = Boolean(company?.isVerified);
+  const verificationLabel = kycVerified ? 'KYC verified' : 'Not verified yet';
+
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
@@ -66,9 +76,19 @@ export default function SellerProfileView() {
             <div>
               <div className={styles.nameRow}>
                 <h1 className={styles.profileName}>{sellerInfo.company}</h1>
-                <span className={styles.verifiedBadge}>
-                  <ShieldCheck size={14} /> Verified Seller
-                </span>
+                {kycVerified ? (
+                  <span className={styles.verifiedBadge}>
+                    <ShieldCheck size={14} /> Verified Seller
+                  </span>
+                ) : (
+                  <span
+                    className={styles.verifiedBadge}
+                    style={{ background: '#f1f5f9', color: '#475569' }}
+                    title="The platform has not verified this seller's documents yet."
+                  >
+                    <ShieldCheck size={14} /> Not verified yet
+                  </span>
+                )}
               </div>
               <p className={styles.profileCompany}>Representative: {sellerInfo.name}</p>
               <div className={styles.quickContacts}>
@@ -79,18 +99,20 @@ export default function SellerProfileView() {
             </div>
           </div>
 
+          {/* Only what the account actually holds: a GSTIN if the seller gave one, the
+              platform's verification state, and the join date. */}
           <div className={styles.statsStrip}>
             <div className={styles.statBox}>
-              <span>Fulfillment Score</span>
-              <strong>98.4%</strong>
+              <span>GSTIN</span>
+              <strong style={{ fontSize: '0.9rem' }}>{gstin || 'Not provided'}</strong>
             </div>
             <div className={styles.statBox}>
-              <span>Average Response</span>
-              <strong>1.8 Hours</strong>
+              <span>Verification</span>
+              <strong style={{ fontSize: '0.9rem' }}>{verificationLabel}</strong>
             </div>
             <div className={styles.statBox}>
-              <span>Total Lots Liquidated</span>
-              <strong>42</strong>
+              <span>Member since</span>
+              <strong style={{ fontSize: '0.9rem' }}>{user?.memberSince || 'Not recorded'}</strong>
             </div>
           </div>
         </div>
@@ -208,26 +230,43 @@ export default function SellerProfileView() {
           <div className={styles.sideCol}>
             <div className={styles.card}>
               <h3 className={styles.cardTitle}>Seller Credibility Checklist</h3>
+              {/* Each line states the account's real state. Nothing here is ticked by default:
+                  a new seller with no GSTIN reads "Not provided yet", and the platform does not
+                  run penny-drop or warehouse inspections, so it does not claim them. */}
               <ul className={styles.credList}>
                 <li>
-                  <CheckCircle2 size={16} className={styles.credCheck} />
+                  {gstinVerified
+                    ? <CheckCircle2 size={16} className={styles.credCheck} />
+                    : <ShieldCheck size={16} style={{ color: '#94a3b8', flexShrink: 0 }} />}
                   <div>
-                    <strong>GSTIN Verification</strong>
-                    <p>Verified via government portal (Active taxpayer).</p>
+                    <strong>GSTIN</strong>
+                    <p>
+                      {gstinVerified
+                        ? `${gstin} — checked by the platform.`
+                        : gstin
+                          ? `${gstin} — submitted, waiting for the platform to check it.`
+                          : 'Not provided yet. Add it under Corporate & Tax Registration.'}
+                    </p>
                   </div>
                 </li>
                 <li>
-                  <CheckCircle2 size={16} className={styles.credCheck} />
+                  {kycVerified
+                    ? <CheckCircle2 size={16} className={styles.credCheck} />
+                    : <ShieldCheck size={16} style={{ color: '#94a3b8', flexShrink: 0 }} />}
                   <div>
-                    <strong>Bank Account Validated</strong>
-                    <p>Penny-drop verification confirmed for RTGS settlements.</p>
+                    <strong>Account verification</strong>
+                    <p>
+                      {kycVerified
+                        ? 'Documents reviewed and approved by the platform.'
+                        : 'Not reviewed yet. The platform approves accounts by hand.'}
+                    </p>
                   </div>
                 </li>
                 <li>
-                  <CheckCircle2 size={16} className={styles.credCheck} />
+                  <ShieldCheck size={16} style={{ color: '#94a3b8', flexShrink: 0 }} />
                   <div>
-                    <strong>Warehouse Inspection</strong>
-                    <p>Physical premises verified in Noida, UP.</p>
+                    <strong>Bank account</strong>
+                    <p>Not checked by the platform. Payouts are not automated yet.</p>
                   </div>
                 </li>
               </ul>
