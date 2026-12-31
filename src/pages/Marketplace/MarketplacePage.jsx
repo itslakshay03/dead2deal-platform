@@ -48,7 +48,7 @@ function EmptyState({ onClear }) {
   return (
     <div className={styles.emptyState} role="status" aria-live="polite">
       <div className={styles.emptyIcon}>📦</div>
-      <h3 className={styles.emptyTitle}>No listings match your filters</h3>
+      <h2 className={styles.emptyTitle}>No listings match your filters</h2>
       <p className={styles.emptyDesc}>
         Try broadening your search keywords or clearing some filters to discover more industrial inventory.
       </p>

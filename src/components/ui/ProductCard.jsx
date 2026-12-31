@@ -131,11 +131,11 @@ export default function ProductCard({ product }) {
         </div>
 
         {/* Title */}
-        <h3 className={styles.title}>
+        <h2 className={styles.title}>
           <Link to={`/marketplace/${product.id}`} className={styles.titleLink}>
             {product.title}
           </Link>
-        </h3>
+        </h2>
 
         {/* Seller Info */}
         <p className={styles.seller}>
