@@ -17,17 +17,42 @@ const escapeText = (text) =>
  * lines: [{ text, size?, bold?, gap? }] drawn top to bottom.
  * Returns a Buffer holding a complete single-page PDF.
  */
+const PAGE_WIDTH = 595;
+const MARGIN = 56;
+
+/**
+ * Break a line into pieces that fit the page. A payout line with its breakdown ran off the right
+ * edge and the number was cut in half; nothing here wraps text, so it has to be done by hand.
+ */
+function wrapText(text, size) {
+  const maxChars = Math.max(20, Math.floor((PAGE_WIDTH - 2 * MARGIN) / (size * 0.5)));
+  const words = String(text ?? '').split(/\s+/);
+  const out = [];
+  let current = '';
+  for (const word of words) {
+    if (!current) { current = word; continue; }
+    if ((current + ' ' + word).length <= maxChars) current += ' ' + word;
+    else { out.push(current); current = word; }
+  }
+  if (current) out.push(current);
+  return out.length ? out : [''];
+}
+
 export function simplePdf(lines) {
   const pageHeight = 842;
-  const left = 56;
+  const left = MARGIN;
   let y = pageHeight - 64;
   const parts = [];
 
   for (const line of lines) {
     const size = line.size || 11;
     const font = line.bold ? '/F2' : '/F1';
+    const pieces = wrapText(line.text, size);
     y -= line.gap ?? size + 6;
-    parts.push(`BT ${font} ${size} Tf ${left} ${y} Td (${escapeText(line.text)}) Tj ET`);
+    pieces.forEach((piece, index) => {
+      if (index > 0) y -= size + 3;
+      parts.push(`BT ${font} ${size} Tf ${left} ${y} Td (${escapeText(piece)}) Tj ET`);
+    });
   }
 
   const content = parts.join('\n');
