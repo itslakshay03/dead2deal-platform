@@ -236,7 +236,7 @@ export default function OrdersPage() {
                             const payout = sellerPayout(order);
                             return payout !== null
                               ? inr(payout)
-                              : <span style={{ color: '#9ca3af', fontSize: 12 }}>Commission not set</span>;
+                              : <span style={{ color: '#9ca3af', fontSize: 12 }}>Commission rate not configured — contact the platform</span>;
                           })()}
                         </td>
                       )}

@@ -117,6 +117,15 @@ export async function createOrder(req, res, next) {
     const validatedData = orderSchema.parse(req.body);
     const buyerId = req.user.id;
 
+    // An order with no commission frozen on it can never be paid out correctly, so it is not
+    // created at all: the seller would otherwise see a deal whose payout reads "not configured".
+    if (!platformConfig.commissionPercent) {
+      return res.status(500).json({
+        success: false,
+        message: 'Commission configuration missing. The platform commission rate is not set, so this order cannot be priced. Ask the platform operator to set PLATFORM_COMMISSION_PERCENT and try again.',
+      });
+    }
+
     const { order, itemTitle, alreadyExisted } = await db.$transaction(async (tx) => {
       const item = await tx.inventoryItem.findUnique({
         where: { id: validatedData.inventoryItemId },
@@ -192,22 +201,27 @@ export async function createOrder(req, res, next) {
         data: { status: 'SOLD' },
       });
 
+      const breakdown = priceBreakdownFor({
+        unitPrice,
+        quantity: validatedData.quantity,
+        ...(await taxContextFor(tx, {
+          buyerId: req.user.id,
+          sellerId: item.sellerId,
+          category: item.category,
+          hsnCode: item.hsnCode,
+        })),
+      });
+      if (breakdown.commissionAmount === null) {
+        throw new OrderRequestError(500, 'Commission configuration missing. The platform commission rate is not set, so this order cannot be priced.');
+      }
+
       const created = await orderRepository.create(
         {
           buyerId,
           sellerId: item.sellerId,
           inventoryItemId: item.id,
           quantity: validatedData.quantity,
-          ...priceBreakdownFor({
-            unitPrice,
-            quantity: validatedData.quantity,
-            ...(await taxContextFor(tx, {
-              buyerId: req.user.id,
-              sellerId: item.sellerId,
-              category: item.category,
-              hsnCode: item.hsnCode,
-            })),
-          }),
+          ...breakdown,
           status: 'PROCESSING',
           shippingAddress: validatedData.shippingAddress || '',
           offerId: validatedData.offerId || null,

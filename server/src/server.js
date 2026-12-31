@@ -1,5 +1,6 @@
 import app from './app.js';
 import { env } from './config/env.js';
+import { platformConfig } from './config/payments.js';
 import { checkDatabaseConnection, disconnectDatabase } from './config/db.js';
 
 async function startServer() {
@@ -13,6 +14,12 @@ async function startServer() {
   }
 
   console.log(`🔌 Database status: ${dbStatus.provider} (ready)`);
+
+  // Loud, once, at boot: without a commission rate every new order is refused, and the person
+  // reading the logs should learn it here rather than from a seller who cannot be paid.
+  if (!platformConfig.commissionPercent) {
+    console.warn('⚠️  PLATFORM_COMMISSION_PERCENT is not set. Orders cannot be priced: order creation will be refused until it is configured.');
+  }
 
   const server = app.listen(env.PORT, () => {
     console.log(`🚀 Dead2Deal Backend API running on port ${env.PORT} [${env.NODE_ENV}]`);
