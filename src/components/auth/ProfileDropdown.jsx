@@ -40,7 +40,7 @@ export default function ProfileDropdown() {
       >
         <div
           className={styles.avatar}
-          style={{ background: user.avatarColor || '#059669' }}
+          style={{ background: user.avatarColor || '#047857' }}
           aria-hidden="true"
         >
           {user.initials}
@@ -53,6 +53,10 @@ export default function ProfileDropdown() {
           size={14}
           className={`${styles.caret} ${open ? styles.caretOpen : ''}`}
         />
+        {/* On a phone the name and role are hidden and the initials are aria-hidden, which left
+            the button with no accessible name at all. This keeps one at every width without
+            overriding the visible text, which is what WCAG 2.5.3 asks for. */}
+        <span className="sr-only">open profile menu</span>
       </button>
 
       {open && (
