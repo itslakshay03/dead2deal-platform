@@ -32,6 +32,19 @@ export const platformConfig = {
   legalName: process.env.PLATFORM_LEGAL_NAME || null,
   // Statutory rate on the platform's own service fee, not a commercial choice.
   gstRatePercent: process.env.PLATFORM_GST_RATE_PERCENT || '18',
+  // GST on the goods themselves is the client's rate, usually per HSN/category. Unset means the
+  // invoice cannot compute it and stays a proforma rather than printing a guessed rate. Accepts
+  // either one rate or a JSON map of category -> rate.
+  goodsGstRatePercent: (() => {
+    const raw = process.env.PLATFORM_GOODS_GST_RATE_PERCENT;
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : Number(raw);
+    } catch {
+      return Number(raw) || null;
+    }
+  })(),
 };
 
 export class PaymentConfigError extends Error {

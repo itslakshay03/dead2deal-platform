@@ -203,6 +203,8 @@ model InventoryItem {
   locationCity      String?
   locationState     String?
   brand             String?
+  // HSN/SAC code for the goods. The invoice needs it and only the seller knows it.
+  hsnCode           String?
   model             String?
   images            Json?
   intelligence      Json?
@@ -323,6 +325,19 @@ model Order {
   trackingNumber    String?
   carrier           String?
   shippingAddress   String?
+  // Tax on the goods themselves, frozen at order time like the commission. A B2B buyer needs the
+  // split and the place of supply to claim input credit, so the invoice cannot be built without
+  // them. Null means the platform has no rate configured for that category: the document then
+  // stays a proforma and says so, instead of printing a rate nobody gave us.
+  hsnCode              String?
+  placeOfSupply        String?
+  goodsGstRatePercent  Decimal? @db.Decimal(5, 2)
+  goodsGstAmount       Decimal? @db.Decimal(14, 2)
+  cgstAmount           Decimal? @db.Decimal(14, 2)
+  sgstAmount           Decimal? @db.Decimal(14, 2)
+  igstAmount           Decimal? @db.Decimal(14, 2)
+  freightAmount        Decimal? @db.Decimal(14, 2)
+  invoiceNumber        String?  @unique
   offerId           String?       @unique
   offer             Offer?        @relation(fields: [offerId], references: [id], onDelete: SetNull)
   payment           Payment?

@@ -14,6 +14,7 @@ const ORDER_STATUS_LABEL = {
 };
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
+import { taxContextFor } from '../services/taxContext.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
 
@@ -200,7 +201,16 @@ export async function createOrder(req, res, next) {
           inventoryItemId: item.id,
           quantity: validatedData.quantity,
           totalAmount,
-          ...priceBreakdownFor({ unitPrice, quantity: validatedData.quantity }),
+          ...priceBreakdownFor({
+            unitPrice,
+            quantity: validatedData.quantity,
+            ...(await taxContextFor(tx, {
+              buyerId: req.user.id,
+              sellerId: item.sellerId,
+              category: item.category,
+              hsnCode: item.hsnCode,
+            })),
+          }),
           status: 'PROCESSING',
           shippingAddress: validatedData.shippingAddress || '',
           offerId: validatedData.offerId || null,
@@ -452,13 +462,20 @@ export async function downloadInvoice(req, res, next) {
     lines.push({ text: 'Buyer', bold: true, gap: 16 });
     lines.push({ text: `${buyer.name || 'Buyer'}${buyer.email ? ` (${buyer.email})` : ''}`, gap: 14 });
     if (order.shippingAddress) lines.push({ text: `Deliver to: ${order.shippingAddress}`, gap: 14 });
+    lines.push({ text: `Invoice no: ${order.invoiceNumber || `D2D/${String(order.id).slice(-8).toUpperCase()}`}`, gap: 14 });
+    if (order.placeOfSupply) lines.push({ text: `Place of supply: ${order.placeOfSupply}`, gap: 14 });
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Seller', bold: true, gap: 16 });
     lines.push({ text: `${seller.company?.companyName || seller.name || 'Seller'}${seller.company?.city ? `, ${seller.company.city}` : ''}`, gap: 14 });
+    lines.push({ text: `GSTIN: ${seller.company?.gstin || 'not provided by the seller'}`, gap: 14 });
+    lines.push({ text: '', gap: 8 });
+    lines.push({ text: 'Buyer GSTIN', bold: true, gap: 16 });
+    lines.push({ text: buyer.company?.gstin || 'not provided by the buyer', gap: 14 });
     lines.push({ text: '', gap: 10 });
     lines.push({ text: 'Line', bold: true, gap: 16 });
     const title = String(item.title || item.productName || 'Listing');
     lines.push({ text: title.length > 70 ? `${title.slice(0, 67)}...` : title, gap: 14 });
+    lines.push({ text: `HSN/SAC: ${order.hsnCode || item.hsnCode || 'not provided'}`, gap: 14 });
     lines.push({ text: `${order.quantity} x ${inr(money(order.unitPrice) ?? money(order.totalAmount) / Math.max(Number(order.quantity), 1))}`, gap: 14 });
     if (money(order.subtotal) !== null) lines.push({ text: `Subtotal: ${inr(money(order.subtotal))}`, gap: 14 });
     if (money(order.commissionAmount) !== null) {
@@ -467,6 +484,19 @@ export async function downloadInvoice(req, res, next) {
     if (money(order.gstAmount) !== null) {
       lines.push({ text: `GST on commission (${money(order.gstRatePercent)}%): ${inr(money(order.gstAmount))}`, gap: 14 });
     }
+    // Tax on the goods themselves, with the split a B2B buyer needs to claim input credit.
+    if (money(order.goodsGstAmount) !== null) {
+      lines.push({ text: `GST on goods (${money(order.goodsGstRatePercent)}%): ${inr(money(order.goodsGstAmount))}`, gap: 14 });
+      if (money(order.cgstAmount) !== null) {
+        lines.push({ text: `  CGST: ${inr(money(order.cgstAmount))}   SGST: ${inr(money(order.sgstAmount))}`, gap: 14 });
+      } else if (money(order.igstAmount) !== null) {
+        lines.push({ text: `  IGST: ${inr(money(order.igstAmount))}`, gap: 14 });
+      }
+    } else {
+      lines.push({ text: 'GST on goods: not configured for this category, so this document cannot', gap: 14 });
+      lines.push({ text: 'be used to claim input credit. It stays a proforma.', gap: 14 });
+    }
+    lines.push({ text: `Freight: ${money(order.freightAmount) === null ? 'quoted separately after review' : inr(money(order.freightAmount))}`, gap: 14 });
     lines.push({ text: '', gap: 6 });
     lines.push({ text: `Order total: ${inr(money(order.totalAmount))}`, size: 13, bold: true, gap: 16 });
 
