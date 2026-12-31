@@ -4,7 +4,8 @@ import { getPlatformStats } from '../../services/statsService';
 import {
   ArrowRight, ShieldCheck, Lock, BarChart3, Truck,
   TrendingUp, Building2, Package, ChevronRight,
-  MapPin, Star
+  MapPin, Star, Cog, Zap, Wrench, FlaskConical, Car,
+  Armchair, Pill, Shirt, UtensilsCrossed, HardHat, Monitor, Boxes
 } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
@@ -25,10 +26,28 @@ const conditionColorMap = {
   'Refurbished':  { bg: '#ede9fe', color: '#7c3aed' },
 };
 
-// ── Category Icons (SVG emoji wrappers for visual richness) ──
-const CategoryIcon = ({ emoji, size = 40 }) => (
-  <span style={{ fontSize: size, lineHeight: 1 }} role="img">{emoji}</span>
-);
+// ── Category Icons ──
+// Emoji rendered as empty boxes on systems without an emoji font: ten of the thirteen tiles came
+// out blank. These are drawn icons, so every tile looks the same everywhere.
+const CATEGORY_ICONS = {
+  'industrial-machinery': Cog,
+  'electrical-electronics': Zap,
+  'metals-raw-materials': Wrench,
+  'chemicals-polymers': FlaskConical,
+  'packaging-materials': Package,
+  'automotive-components': Car,
+  'furniture-office': Armchair,
+  pharmaceuticals: Pill,
+  'textiles-apparel': Shirt,
+  'food-beverages': UtensilsCrossed,
+  'construction-infrastructure': HardHat,
+  'it-equipment': Monitor,
+};
+
+const CategoryIcon = ({ categoryId, size = 36 }) => {
+  const Icon = CATEGORY_ICONS[categoryId] || Boxes;
+  return <Icon size={size} strokeWidth={1.6} aria-hidden="true" />;
+};
 
 // ── Featured Product Card (mini, for landing) ────────────────
 function FeaturedCard({ product, seller }) {
@@ -331,7 +350,7 @@ export default function LandingPage() {
                 id={`category-${cat.id}`}
               >
                 <div className={styles.categoryIconWrap}>
-                  <CategoryIcon emoji={cat.icon} size={36} />
+                  <CategoryIcon categoryId={cat.id} size={36} />
                 </div>
                 <span className={styles.categoryName}>{cat.name}</span>
                 <span className={styles.categoryCount}>

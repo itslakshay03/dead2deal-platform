@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MailWarning } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../services/apiClient';
@@ -37,13 +37,27 @@ export default function EmailVerificationBanner() {
   // state belongs in the client-inputs list, not in the product's face.
   const visible = Boolean(isAuthenticated && state && !state.verified && state.mailConfigured && !dismissed);
 
-  // The bar is fixed to the bottom of the viewport, so the page gets matching space: without it the
-  // bar covered the last links of the seller sidebar, Sign Out included.
+  // The bar is fixed to the bottom of the viewport, so the page gets exactly the space it takes.
+  // A fixed 104px was not enough: on a narrow phone the bar wraps to 166-186px and covered the
+  // hero, and on desktop it sat over the marketplace's Apply Filters button. The height is
+  // measured and re-measured when the text reflows.
+  const barRef = useRef(null);
   useEffect(() => {
     if (!visible) return undefined;
     const previous = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = '104px';
-    return () => { document.body.style.paddingBottom = previous; };
+    const apply = () => {
+      const height = barRef.current?.offsetHeight || 0;
+      document.body.style.paddingBottom = height ? `${height + 8}px` : previous;
+    };
+    apply();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
+    if (observer && barRef.current) observer.observe(barRef.current);
+    window.addEventListener('resize', apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', apply);
+      document.body.style.paddingBottom = previous;
+    };
   }, [visible]);
 
   if (!visible) return null;
@@ -68,6 +82,7 @@ export default function EmailVerificationBanner() {
 
   return (
     <div
+      ref={barRef}
       role="status"
       style={{
         position: 'fixed',
