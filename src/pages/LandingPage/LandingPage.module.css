@@ -272,7 +272,7 @@
   gap: var(--space-1);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  color: var(--color-emerald-600);
+  color: #047857;
   text-decoration: none;
   white-space: nowrap;
   transition: gap var(--transition-fast), color var(--transition-fast);
@@ -344,7 +344,7 @@
 
 .categoryCount {
   font-size: 0.65rem;
-  color: var(--color-gray-400);
+  color: #6b7280;
   font-weight: var(--font-weight-medium);
 }
 

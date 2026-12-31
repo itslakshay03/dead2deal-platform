@@ -40,6 +40,9 @@ function FeaturedCard({ product, seller }) {
           src={product.images[0]}
           alt={product.title}
           loading="lazy"
+          width={600}
+          height={400}
+          decoding="async"
           onError={e => { e.target.src = 'https://images.unsplash.com/photo-1565793979248-c8bb49fdca4b?w=400&q=60'; }}
         />
         {seller?.verified && (
@@ -215,6 +218,7 @@ export default function LandingPage() {
       {/* ════════════════════════════════════════════
           HERO SECTION
       ════════════════════════════════════════════ */}
+      <main>
       <section className={styles.hero} aria-label="Hero">
         <div className={styles.heroOverlay} />
         <div className={styles.heroContent}>
@@ -325,7 +329,6 @@ export default function LandingPage() {
                 className={`${styles.categoryCard} anim-fadeInUp`}
                 style={{ animationDelay: `${index * 60}ms` }}
                 id={`category-${cat.id}`}
-                aria-label={`Browse ${cat.name}${liveCount !== null ? ` — ${liveCount} listings` : ''}`}
               >
                 <div className={styles.categoryIconWrap}>
                   <CategoryIcon emoji={cat.icon} size={36} />
@@ -507,6 +510,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      </main>
 
       <Footer />
     </div>

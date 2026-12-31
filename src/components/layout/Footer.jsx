@@ -44,7 +44,7 @@ export default function Footer() {
 
             {/* Links columns */}
             <div className={styles.linksCol}>
-              <h4 className={styles.colTitle}>Platform</h4>
+              <h2 className={styles.colTitle}>Platform</h2>
               <ul className={styles.linkList}>
                 {!isSeller && <li><Link to="/marketplace" className={styles.footerLink}>Browse Inventory</Link></li>}
                 {!isBuyer && <li><Link to="/dashboard" className={styles.footerLink}>Sell Inventory</Link></li>}
@@ -55,7 +55,7 @@ export default function Footer() {
             </div>
 
             <div className={styles.linksCol}>
-              <h4 className={styles.colTitle}>Company</h4>
+              <h2 className={styles.colTitle}>Company</h2>
               <ul className={styles.linkList}>
                 <li><Link to="/about" className={styles.footerLink}>About Us</Link></li>
                 <li><Link to="/how-it-works" className={styles.footerLink}>How It Works</Link></li>
@@ -66,7 +66,7 @@ export default function Footer() {
             </div>
 
             <div className={styles.linksCol}>
-              <h4 className={styles.colTitle}>Legal</h4>
+              <h2 className={styles.colTitle}>Legal</h2>
               <ul className={styles.linkList}>
                 <li><Link to="/privacy" className={styles.footerLink}>Privacy Policy</Link></li>
                 <li><Link to="/terms" className={styles.footerLink}>Terms of Service</Link></li>
