@@ -580,14 +580,21 @@
     table-layout: fixed;
   }
 
+  /* Headers wrap rather than clip: "Change status" was being cut to "STATUS CHANG". */
+  .table th {
+    white-space: normal;
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+
   .table th:nth-child(1),
   .table td:nth-child(1) {
-    width: 45%;
+    width: 40%;
   }
 
   .table th:nth-child(4),
   .table td:nth-child(4) {
-    width: 23%;
+    width: 18%;
     white-space: nowrap;
   }
 
@@ -598,6 +605,10 @@
 
   .table th:nth-child(7),
   .table td:nth-child(7) {
-    width: 16%;
+    width: 26%;
+  }
+
+  .table td:nth-child(7) select {
+    width: 100%;
   }
 }
