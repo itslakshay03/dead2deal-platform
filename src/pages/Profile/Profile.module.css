@@ -31,7 +31,7 @@
 }
 
 .breadcrumbs a:hover {
-  color: #059669;
+  color: #047857;
 }
 
 .breadcrumbCurrent {
@@ -87,7 +87,7 @@
   align-items: center;
   gap: 0.35rem;
   background: #ecfdf5;
-  color: #059669;
+  color: #047857;
   border: 1px solid #a7f3d0;
   padding: 0.2rem 0.65rem;
   border-radius: 9999px;
@@ -273,7 +273,7 @@
 }
 
 .kycIcon {
-  color: #059669;
+  color: #047857;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -338,7 +338,7 @@
 
 .statBox strong {
   font-size: 1.15rem;
-  color: #059669;
+  color: #047857;
 }
 
 .credList {
@@ -357,7 +357,7 @@
 }
 
 .credCheck {
-  color: #059669;
+  color: #047857;
   flex-shrink: 0;
   margin-top: 3px;
 }

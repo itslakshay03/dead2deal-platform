@@ -201,9 +201,6 @@ export default function ResourcesPage() {
                 key={res.id}
                 className={styles.card}
                 onClick={() => setActiveModal(res)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === 'Enter' && setActiveModal(res)}
               >
                 <div className={styles.cardHeader}>
                   <span className={styles.categoryBadge}>{res.category}</span>

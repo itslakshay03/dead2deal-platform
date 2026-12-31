@@ -29,7 +29,7 @@
 }
 
 .backLink:hover {
-  color: #059669;
+  color: #047857;
 }
 
 .pageGrid {
@@ -218,7 +218,7 @@
 
 .totalSub {
   font-size: 0.8125rem;
-  color: #059669;
+  color: #047857;
 }
 
 /* ── Submit Area ── */
@@ -279,7 +279,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #059669;
+  color: #047857;
   margin: 0 0 0.5rem 0;
 }
 
@@ -322,7 +322,7 @@
   margin-top: 1rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #059669;
+  color: #047857;
   text-decoration: none;
   transition: color 0.15s ease;
 }
@@ -386,7 +386,7 @@
   height: 80px;
   border-radius: 50%;
   background: #ecfdf5;
-  color: #059669;
+  color: #047857;
   margin-bottom: 1.5rem;
 }
 
@@ -435,7 +435,7 @@
 
 .successMetaGreen {
   font-weight: 700;
-  color: #059669;
+  color: #047857;
   font-size: 1.0625rem;
 }
 

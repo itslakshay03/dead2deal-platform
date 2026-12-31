@@ -36,7 +36,7 @@
 }
 
 .breadcrumbs a:hover {
-  color: #059669;
+  color: #047857;
 }
 
 .breadcrumbCurrent {
@@ -117,7 +117,7 @@
 }
 
 .itemTitle:hover {
-  color: #059669;
+  color: #047857;
 }
 
 .itemCategory {
@@ -165,7 +165,7 @@
 }
 
 .actionActive {
-  color: #059669;
+  color: #047857;
 }
 
 /* Quantity */
@@ -238,7 +238,7 @@
 
 .continueLink {
   font-size: 0.875rem;
-  color: #059669;
+  color: #047857;
   font-weight: 600;
   text-decoration: none;
 }
@@ -312,7 +312,7 @@
 .grandTotal {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #059669;
+  color: #047857;
 }
 
 .taxNotice {
@@ -354,7 +354,7 @@
 }
 
 .escrowIcon {
-  color: #059669;
+  color: #047857;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -388,7 +388,7 @@
 
 .emptyIconWrap,
 .successIconWrap {
-  color: #059669;
+  color: #047857;
   margin-bottom: 1.25rem;
 }
 
