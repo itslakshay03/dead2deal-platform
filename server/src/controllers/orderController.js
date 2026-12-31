@@ -236,6 +236,104 @@ export async function createOrder(req, res, next) {
   }
 }
 
+/**
+ * POST /orders/:id/cancel - the buyer calls the order off before anything has moved.
+ *
+ * Allowed while the goods have not been dispatched and no money has been captured. The stock goes
+ * back on the listing in the same transaction, the order records who cancelled it, and any
+ * payment intent still pending is closed so a late capture cannot land on a cancelled order.
+ * Once money is held or the seller has dispatched, cancelling is a dispute, not a cancellation.
+ */
+export async function cancelOrder(req, res, next) {
+  try {
+    const order = await orderRepository.findById(req.params.id, { includeRelations: false });
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found.' });
+    }
+    const isBuyer = order.buyerId === req.user.id;
+    const isAdmin = req.user.role === 'ADMIN';
+    if (!isBuyer && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Only the buyer can cancel this order.' });
+    }
+    if (order.status === 'CANCELLED') {
+      return res.status(200).json({ success: true, alreadyCancelled: true, order });
+    }
+    if (['COMPLETED', 'DELIVERED'].includes(order.status) || order.fulfillmentStatus === 'DELIVERED') {
+      return res.status(409).json({
+        success: false,
+        message: 'This order has already been delivered, so it cannot be cancelled. Raise a dispute from the order instead.',
+      });
+    }
+    const dispatched = Boolean(order.trackingNumber)
+      || ['DISPATCHED', 'SHIPPED', 'IN_TRANSIT'].includes(String(order.fulfillmentStatus || ''));
+    if (dispatched) {
+      return res.status(409).json({
+        success: false,
+        message: 'The seller has already dispatched this order, so it cannot be cancelled. Raise a dispute from the order instead.',
+      });
+    }
+
+    const payment = await db.payment.findFirst({ where: { orderId: order.id } });
+    if (payment && ['PAID', 'HELD', 'RELEASED'].includes(payment.status)) {
+      return res.status(409).json({
+        success: false,
+        message: 'Money for this order has already been captured, so it cannot be cancelled. Raise a dispute from the order and the team will review it.',
+      });
+    }
+
+    const cancelled = await db.$transaction(async (tx) => {
+      await tx.inventoryItem.update({
+        where: { id: order.inventoryItemId },
+        data: { quantity: { increment: Number(order.quantity) } },
+      });
+      // A listing marked SOLD is live again once its stock is back.
+      await tx.inventoryItem.updateMany({
+        where: { id: order.inventoryItemId, status: 'SOLD' },
+        data: { status: 'ACTIVE' },
+      });
+
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: { status: 'CANCELLED' },
+      });
+      await orderRepository.addStatusEvent(order.id, {
+        status: 'CANCELLED',
+        actorRole: req.user.role,
+        note: req.body?.reason ? String(req.body.reason).slice(0, 500) : null,
+      }, tx);
+
+      if (payment && payment.status === 'PENDING') {
+        await tx.payment.update({ where: { id: payment.id }, data: { status: 'FAILED' } });
+        await tx.paymentEvent.create({
+          data: {
+            paymentId: payment.id,
+            type: 'PAYMENT_FAILED',
+            fromStatus: 'PENDING',
+            toStatus: 'FAILED',
+            source: 'API',
+            detail: { reason: 'order_cancelled' },
+          },
+        });
+      }
+
+      return updated;
+    });
+
+    await notificationRepository
+      .create({
+        userId: order.sellerId,
+        type: 'ORDER_STATUS',
+        title: `Order #${order.id.slice(0, 8)} was cancelled`,
+        message: 'The buyer cancelled this order before dispatch. The stock is back on the listing.',
+      })
+      .catch(() => null);
+
+    res.status(200).json({ success: true, order: cancelled });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateOrderStatus(req, res, next) {
   try {
     const { id } = req.params;

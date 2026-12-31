@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
-import { getOrderById } from '../../services/orderService';
+import { getOrderById, cancelOrder } from '../../services/orderService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
@@ -49,6 +49,7 @@ export default function OrderDetailPage() {
   }, [id]);
 
   const [disputes, setDisputes] = useState([]);
+  const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false });
   const [disputeForm, setDisputeForm] = useState({ open: false, reason: '', description: '', sending: false, message: '' });
   const [reviewState, setReviewState] = useState({ loading: true, canReview: false, myReview: null });
   const [form, setForm] = useState({ rating: 0, comment: '', sending: false, message: '' });
@@ -110,6 +111,23 @@ export default function OrderDetailPage() {
     );
   }
 
+  // Cancellable while nothing has moved: not dispatched, not delivered, no money captured.
+  const canCancel = Boolean(order)
+    && !['CANCELLED', 'COMPLETED', 'DELIVERED'].includes(order.status)
+    && !order.trackingNumber
+    && !['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''));
+
+  const handleCancel = async () => {
+    if (!window.confirm('Cancel this order? The stock goes back on the listing and this cannot be undone.')) return;
+    setCancelState({ busy: true, error: '', done: false });
+    try {
+      await cancelOrder(order.id);
+      window.location.reload();
+    } catch (err) {
+      setCancelState({ busy: false, error: err?.message || 'The order could not be cancelled.', done: false });
+    }
+  };
+
   const events = Array.isArray(order.statusEvents) ? order.statusEvents : [];
   const item = order.inventoryItem || {};
   const badge = STATUS_STYLE[order.status] || STATUS_STYLE.PROCESSING;
@@ -145,6 +163,27 @@ export default function OrderDetailPage() {
           </div>
         )}
       </div>
+
+      {canCancel && (
+        <div style={{ ...card, marginBottom: 16 }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Cancel this order</h3>
+          <p style={{ margin: '0 0 10px', fontSize: 13.5, color: '#475569' }}>
+            Nothing has been dispatched and no money has been captured, so this order can still be
+            called off. The quantity goes back on the seller's listing.
+          </p>
+          {cancelState.error && (
+            <p role="alert" style={{ margin: '0 0 10px', fontSize: 13.5, color: '#b91c1c' }}>{cancelState.error}</p>
+          )}
+          <button
+            type="button"
+            onClick={handleCancel}
+            disabled={cancelState.busy}
+            style={{ padding: '9px 16px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontWeight: 700, cursor: cancelState.busy ? 'default' : 'pointer' }}
+          >
+            {cancelState.busy ? 'Cancelling…' : 'Cancel order'}
+          </button>
+        </div>
+      )}
 
       <div style={card}>
         <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>What happened</h3>
@@ -189,7 +228,7 @@ export default function OrderDetailPage() {
       </div>
 
       <div style={{ ...card, marginTop: 16 }}>
-        <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>Disputes</h3>
+        <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>Returns, refunds and disputes</h3>
         {disputes.length === 0 ? (
           <p style={{ margin: '0 0 10px', fontSize: 14, color: '#64748b' }}>
             No dispute has been raised on this order.

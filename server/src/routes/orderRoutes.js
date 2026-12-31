@@ -4,6 +4,7 @@ import {
   getOrderById,
   createOrder,
   updateOrderStatus,
+  cancelOrder,
 } from '../controllers/orderController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
 import { idempotency } from '../middleware/idempotency.js';
@@ -16,5 +17,6 @@ router.get('/', getOrders);
 router.get('/:id', getOrderById);
 router.post('/', idempotency('POST /orders'), createOrder);
 router.patch('/:id/status', updateOrderStatus);
+router.post('/:id/cancel', idempotency('POST /orders/:id/cancel'), cancelOrder);
 
 export default router;

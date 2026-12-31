@@ -33,3 +33,9 @@ export default {
   createOrder,
   updateOrderStatus,
 };
+
+/** The buyer calling the order off before dispatch. Stock returns to the listing. */
+export async function cancelOrder(id, reason) {
+  const res = await apiClient.post(`/orders/${id}/cancel`, { reason });
+  return res.order;
+}
