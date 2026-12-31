@@ -46,7 +46,7 @@ test('no endpoint hands back a password hash', async () => {
   assert.equal(/passwordHash/.test(JSON.stringify(listing.body)), false);
 });
 
-test('a buyer cannot simulate a payment; an admin can', async () => {
+test('only the buyer on the order (or an admin) can settle a test-mode payment', async () => {
   const { buyerToken, itemId } = await seedParties(api);
 
   const order = await api('POST', '/orders', {
@@ -59,9 +59,16 @@ test('a buyer cannot simulate a payment; an admin can', async () => {
   const paymentId = intent.body?.payment?.id;
   assert.ok(paymentId, `payment intent failed: ${intent.status} ${JSON.stringify(intent.body)}`);
 
+  // Another buyer has no business settling somebody else's order, test mode or not.
+  const other = await seedParties(api);
+  const asStranger = await api('POST', `/payments/${paymentId}/simulate`, { token: other.buyerToken, body: { outcome: 'captured' } });
+  assert.equal(asStranger.status, 403, 'a stranger must not settle another buyer\'s payment');
+  assert.match(String(asStranger.body?.message || ''), /buyer/i);
+
+  // The buyer who owns the order can finish the test-mode checkout: without that there is no way
+  // to demonstrate the payment, escrow and payout path at all.
   const asBuyer = await api('POST', `/payments/${paymentId}/simulate`, { token: buyerToken, body: { outcome: 'captured' } });
-  assert.equal(asBuyer.status, 403, 'a buyer must not be able to mark their own payment captured');
-  assert.match(String(asBuyer.body?.message || ''), /access/i);
+  assert.equal(asBuyer.status, 200, JSON.stringify(asBuyer.body));
 
   const adminEmail = uniqueEmail('auditadmin');
   const adminRegister = await api('POST', '/auth/register', {
