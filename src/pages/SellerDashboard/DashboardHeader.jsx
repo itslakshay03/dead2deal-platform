@@ -7,9 +7,12 @@ import styles from './DashboardHeader.module.css';
 
 function getGreeting() {
   const h = new Date().getHours();
+  // 2am is not a morning greeting: the small hours get their own line.
+  if (h < 5) return 'Hello';
   if (h < 12) return 'Good morning';
   if (h < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (h < 22) return 'Good evening';
+  return 'Good night';
 }
 
 export default function DashboardHeader({ seller, onMenuToggle }) {

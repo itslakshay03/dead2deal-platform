@@ -88,7 +88,7 @@ export default function OrdersPage() {
       await load();
       setNotice(
         payMode === 'test'
-          ? 'Payment started in test mode. No real money moves: use "Simulate payment" to send the gateway confirmation.'
+          ? 'Payment started in test mode. No real money moves: press "Demo payment (test mode)" on the order to send the gateway confirmation.'
           : 'Payment started. Complete it in the gateway window that just opened.'
       );
     } catch (err) {

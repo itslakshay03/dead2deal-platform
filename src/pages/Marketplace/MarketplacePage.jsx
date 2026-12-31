@@ -12,6 +12,7 @@ import SortDropdown from '../../components/ui/SortDropdown';
 import { fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './MarketplacePage.module.css';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { useAuth } from '../../context/AuthContext';
 
 /* ── Default filter state ──────────────────────────────────── */
 const DEFAULT_FILTERS = {
@@ -80,6 +81,7 @@ function filtersFromParams(params) {
 
 /* ── Main Marketplace Page ─────────────────────────────────── */
 export default function MarketplacePage() {
+  const { user } = useAuth();
   usePageMeta({
     title: 'Marketplace — surplus and dead stock lots | Dead2Deal',
     description: 'Browse live surplus lots from verified and unverified sellers across India: machinery, metals, chemicals, packaging, electricals and more.',
@@ -366,7 +368,9 @@ export default function MarketplacePage() {
             </div>
           </div>
 
-          {SAMPLE_DATA_NOTICE.enabled && (
+          {/* Shown to the operator only: a buyer should not read that the catalogue is sample
+              data. The flag itself stays so the demo can be switched off in one place. */}
+          {SAMPLE_DATA_NOTICE.enabled && String(user?.rawRole || user?.role || '').toLowerCase() === 'admin' && (
             <p
               style={{
                 margin: '0 0 10px',
