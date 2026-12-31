@@ -65,6 +65,6 @@ account, not ours, so it survives the handover.
 | 23 | Automated KYC vendor | Today a person reviews documents |
 | 24 | GST invoice format | Needs the legal name, GSTIN and invoice numbering the client's accountant uses |
 | 25 | Back-in-stock email alerts | A sold-out listing now says so and points at the RFQ, which reaches the seller. Automatic "email me when it is back" needs a transactional mail provider (row 20) and a stock watcher; nothing was faked in the meantime |
-| 28 | Razorpay merchant account (PAN and business details) | Test keys are free and already wired; live keys need the merchant account, which needs the client's PAN and business details |
+| 28 | Razorpay merchant account (PAN and business details) | Test keys are free, need no card and are already wired; live keys need the merchant account, which needs the client's PAN and business details |
 | 27 | What "verified" means on a badge | Today the badge says KYC-verified (platform approval) and the GSTIN check is shown separately. Whether a listing badge should require a verified GSTIN, not just KYC, is a trust decision for the client |
 | 26 | Order status notifications | The buyer sees the timeline in the app. Emails or SMS at each status change need the same mail provider or an SMS provider (row 22) |
