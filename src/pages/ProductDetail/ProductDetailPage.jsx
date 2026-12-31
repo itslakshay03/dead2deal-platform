@@ -12,8 +12,7 @@ import ImageGallery from '../../components/ui/ImageGallery';
 import RFQModal from '../../components/ui/RFQModal';
 import OfferModal from '../../components/ui/OfferModal';
 import { getProductById as fetchProductById } from '../../services/productService';
-import { toCardProduct } from '../../services/marketplaceService';
-import { getSellerById } from '../../data/sellers';
+import { toCardProduct, fetchSellerReviews } from '../../services/marketplaceService';
 import { useAuth } from '../../context/AuthContext';
 import { useCommerce } from '../../context/CommerceContext';
 import styles from './ProductDetailPage.module.css';
@@ -116,7 +115,35 @@ export default function ProductDetailPage() {
     return () => { cancelled = true; };
   }, [id]);
 
-  const seller = useMemo(() => product ? getSellerById(product.sellerId) : null, [product]);
+  // The seller on the listing comes from the API with the listing. The page used to look the
+  // seller up in a local demo file, so a real listing could show an invented company, an invented
+  // rating and an invented response rate.
+  const seller = useMemo(() => {
+    if (!product) return null;
+    const record = product.seller;
+    if (!record) return null;
+    const company = record.company || {};
+    return {
+      id: record.id || product.sellerId,
+      companyName: company.companyName || record.name || 'Seller',
+      verified: Boolean(company.isVerified),
+      city: company.city || null,
+      state: company.state || null,
+      name: record.name || null,
+      initials: String(company.companyName || record.name || 'S').slice(0, 2).toUpperCase(),
+    };
+  }, [product]);
+
+  const [sellerReviews, setSellerReviews] = useState({ loading: false, summary: { count: 0, average: null }, reviews: [] });
+  useEffect(() => {
+    if (!product?.sellerId) return undefined;
+    let cancelled = false;
+    setSellerReviews((current) => ({ ...current, loading: true }));
+    fetchSellerReviews(product.sellerId)
+      .then((data) => { if (!cancelled) setSellerReviews({ loading: false, ...data }); })
+      .catch(() => { if (!cancelled) setSellerReviews({ loading: false, summary: { count: 0, average: null }, reviews: [] }); });
+    return () => { cancelled = true; };
+  }, [product?.sellerId]);
   const { isBuyer } = useAuth();
   const { addToCart, toggleCart, isInCart, toggleWishlist, isInWishlist } = useCommerce();
 
@@ -296,14 +323,14 @@ export default function ProductDetailPage() {
               <section className={styles.sideCard}>
                 <h2>Seller Information</h2>
                 <div className={styles.sellerHeader}>
-                  <span className={styles.sellerAvatar} style={{ background: seller.logoColor }}>{seller.logoInitials}</span>
+                  <span className={styles.sellerAvatar}>{seller.initials}</span>
                   <div>
                     <strong>{seller.companyName}</strong>
                     {seller.verified && <span className={styles.sellerVerified}><BadgeCheck size={13} /> Verified Business</span>}
-                    <Rating value={seller.rating} />
+                    {sellerReviews.summary?.average ? <Rating value={sellerReviews.summary.average} /> : null}
                   </div>
                 </div>
-                <p className={styles.sellerLocation}><MapPin size={14} /> {seller.location?.display || product.location?.display}</p>
+                <p className={styles.sellerLocation}><MapPin size={14} /> {[seller.city, seller.state].filter(Boolean).join(', ') || product.location?.display || 'Location not given'}</p>
                 <div className={styles.sellerActions}>
                   <Link to={`/sellers/${product.sellerId}`}><UserRound size={15} /> View Profile</Link>
                 </div>
@@ -352,12 +379,14 @@ export default function ProductDetailPage() {
             {activeTab === 'seller' && seller && (
               <div>
                 <h2>{seller.companyName}</h2>
-                <p className={styles.tabDescription}>{seller.description}</p>
+                <p className={styles.tabDescription}>
+                  The platform holds only what the seller has given it: a name, a location and
+                  whether the company's details have been checked. Anything else is not shown here.
+                </p>
                 <dl className={styles.sellerFacts}>
-                  <div><dt>Business Type</dt><dd>{seller.businessType}</dd></div>
-                  <div><dt>Location</dt><dd>{seller.location?.display}</dd></div>
-                  <div><dt>Active Listings</dt><dd>{seller.totalListings}</dd></div>
-                  <div><dt>Response Rate</dt><dd>{seller.responseRate}</dd></div>
+                  <div><dt>Location</dt><dd>{[seller.city, seller.state].filter(Boolean).join(', ') || 'Not given'}</dd></div>
+                  <div><dt>Verification</dt><dd>{seller.verified ? 'Company details checked by the platform' : 'Not verified yet'}</dd></div>
+                  <div><dt>Reviews</dt><dd>{sellerReviews.summary?.count ? `${sellerReviews.summary.count} on completed orders` : 'None yet'}</dd></div>
                 </dl>
               </div>
             )}
@@ -370,7 +399,31 @@ export default function ProductDetailPage() {
             {activeTab === 'reviews' && (
               <div>
                 <h2>Reviews</h2>
-                {seller?.rating ? <p className={styles.tabDescription}>Seller rating: <strong>{seller.rating.toFixed(1)} out of 5</strong>. Individual review details are not available for this listing.</p> : <p className={styles.tabDescription}>No seller rating is available.</p>}
+                {sellerReviews.loading && <p className={styles.tabDescription}>Loading reviews…</p>}
+                {!sellerReviews.loading && sellerReviews.summary?.count === 0 && (
+                  <p className={styles.tabDescription}>
+                    No reviews yet. A review can only be left by a buyer on a completed order, so
+                    this seller has none on the platform so far.
+                  </p>
+                )}
+                {!sellerReviews.loading && sellerReviews.summary?.count > 0 && (
+                  <>
+                    <p className={styles.tabDescription}>
+                      <strong>{Number(sellerReviews.summary.average).toFixed(1)} out of 5</strong> from{' '}
+                      {sellerReviews.summary.count} completed {sellerReviews.summary.count === 1 ? 'order' : 'orders'}.
+                    </p>
+                    <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0', display: 'grid', gap: 10 }}>
+                      {sellerReviews.reviews.slice(0, 5).map((review) => (
+                        <li key={review.id} style={{ borderTop: '1px solid #f1f5f9', paddingTop: 10 }}>
+                          <div style={{ fontSize: 13, color: '#374151', fontWeight: 600 }}>
+                            {review.rating} / 5 · {new Date(review.createdAt).toLocaleDateString('en-IN')}
+                          </div>
+                          {review.comment && <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#475569' }}>{review.comment}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
               </div>
             )}
           </div>
