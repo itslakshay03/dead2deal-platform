@@ -588,6 +588,10 @@ export async function downloadInvoice(req, res, next) {
     }
     lines.push({ text: '', gap: 6 });
     lines.push({ text: `Issued: ${new Date().toISOString().slice(0, 10)}`, gap: 16 });
+    // Numbers are never reused or reissued. Test orders were removed after numbering (0019 and
+    // 0020 no longer exist), so the sequence has gaps; saying so on the document saves an
+    // accountant from thinking an invoice went missing.
+    lines.push({ text: 'Invoice numbering has gaps where test orders were removed; new invoices continue from D2D/2026-27/0021.', size: 9, gap: 14 });
 
     const pdf = simplePdf(lines);
     res.setHeader('Content-Type', 'application/pdf');
