@@ -1,3 +1,4 @@
+import { sellerPayout } from '../../utils/money';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
@@ -204,7 +205,7 @@ export default function OrderDetailPage() {
             <div style={{ borderTop: '1px solid #e5e7eb', margin: '6px 0' }} />
             <Row
               label={isSeller ? 'You receive' : 'Seller receives'}
-              value={inr(Number(order.subtotal ?? order.totalAmount) - Number(order.commissionAmount) - Number(order.gstAmount || 0))}
+              value={inr(sellerPayout(order) ?? 0)}
               strong
             />
           </div>

@@ -10,6 +10,8 @@ import { apiClient, apiConfig } from '../../services/apiClient';
  * being broken. The banner only appears when the API is genuinely unreachable, and it names
  * what is missing so the client can see what to provide.
  */
+let healthCheckStarted = false;
+
 export default function BackendStatusBanner() {
   const [status, setStatus] = useState(apiConfig.isConfigured ? 'checking' : 'unconfigured');
 
@@ -28,6 +30,8 @@ export default function BackendStatusBanner() {
     } catch {
       /* storage unavailable; fall through and check */
     }
+    if (healthCheckStarted) { setStatus('ok'); return undefined; }
+    healthCheckStarted = true;
     const run = () => {
       apiClient
         .checkHealth()

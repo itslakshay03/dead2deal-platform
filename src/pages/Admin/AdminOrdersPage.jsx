@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { downloadInvoice } from '../../services/orderService';
+import { sellerPayout } from '../../utils/money';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
@@ -281,9 +282,10 @@ export default function AdminOrdersPage() {
                 <dt style={{ color: '#64748b' }}>Order total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
                 <dt style={{ color: '#64748b' }}>Payout due</dt>
                 <dd style={{ margin: 0 }}>
-                  {detail.commissionAmount != null
-                    ? money(Number(detail.subtotal ?? detail.totalAmount) - Number(detail.commissionAmount) - Number(detail.gstAmount || 0))
-                    : 'Cannot compute without a commission'}
+                  {(() => {
+                    const payout = sellerPayout(detail);
+                    return payout !== null ? money(payout) : 'Cannot compute without a commission';
+                  })()}
                 </dd>
                 <dt style={{ color: '#64748b' }}>Payment</dt>
                 <dd style={{ margin: 0 }}>{detail.payment ? `${detail.payment.status} · ${money(detail.payment.amount)}` : 'No payment yet'}</dd>

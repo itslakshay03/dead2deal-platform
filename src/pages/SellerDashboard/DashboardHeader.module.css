@@ -73,6 +73,8 @@
   position: relative;
   width: 36px;
   height: 36px;
+  min-width: 32px;
+  min-height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;

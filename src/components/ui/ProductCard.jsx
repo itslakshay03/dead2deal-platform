@@ -174,7 +174,7 @@ export default function ProductCard({ product }) {
             </div>
           </div>
           {product.moq && (
-            <span className={styles.moq}>MOQ: {product.moq} units</span>
+            <span className={styles.moq}>MOQ: {product.moq} {Number(product.moq) === 1 ? 'unit' : 'units'}</span>
           )}
         </div>
       </div>

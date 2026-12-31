@@ -60,7 +60,7 @@ export default function OfferModal({ isOpen, onClose, product }) {
   const validate = () => {
     const e = {};
     if (!form.quantity || form.quantity < (product.moq || 1))
-      e.quantity = `Minimum order quantity is ${product.moq || 1} units`;
+      e.quantity = `Minimum order quantity is ${product.moq || 1} ${Number(product.moq || 1) === 1 ? 'unit' : 'units'}`;
     if (!form.offerPrice || Number(form.offerPrice) <= 0)
       e.offerPrice = 'Enter your offer price per unit';
     if (!form.companyName.trim()) e.companyName = 'Company name is required';
@@ -160,7 +160,7 @@ export default function OfferModal({ isOpen, onClose, product }) {
                     value={form.quantity}
                     min={product.moq || 1}
                     onChange={e => handleChange('quantity', e.target.value)}
-                    placeholder={`Min ${product.moq} units`}
+                    placeholder={`Min ${product.moq} ${Number(product.moq) === 1 ? 'unit' : 'units'}`}
                   />
                   {errors.quantity && <span className={styles.errorMsg}>{errors.quantity}</span>}
                 </div>
@@ -276,7 +276,7 @@ export default function OfferModal({ isOpen, onClose, product }) {
             <h3 className={styles.successTitle}>Offer Submitted!</h3>
             <p className={styles.successDesc}>
               Your offer of <strong>₹{formatINR(Number(form.offerPrice))} / unit</strong> for{' '}
-              <strong>{form.quantity} units</strong> has been sent to the seller on the platform.
+              <strong>{form.quantity} {Number(form.quantity) === 1 ? 'unit' : 'units'}</strong> has been sent to the seller on the platform.
               The seller will see it in their requests and can respond with an offer.
             </p>
             <div className={styles.successRef}>

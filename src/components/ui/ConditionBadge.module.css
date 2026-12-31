@@ -47,7 +47,8 @@
 .declaredLabel {
   font-size: 0.6rem;
   font-weight: var(--font-weight-medium);
-  opacity: 0.70;
+  /* Solid, not faded: 70% opacity blended the green into its tint and read at 2.9:1. */
+  color: #0f766e;
   padding-left: 4px;
   border-left: 1px solid currentColor;
   letter-spacing: 0.02em;

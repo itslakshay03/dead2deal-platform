@@ -1,3 +1,4 @@
+import { sellerPayout } from '../../utils/money';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, ArrowRight } from 'lucide-react';
@@ -222,9 +223,12 @@ export default function OrdersPage() {
                       <td style={{ ...td, fontWeight: 700 }}>{inr(order.totalAmount)}</td>
                       {isSeller && (
                         <td style={td}>
-                          {order.commissionAmount != null
-                            ? inr(Number(order.totalAmount) - Number(order.commissionAmount) - Number(order.gstAmount || 0))
-                            : <span style={{ color: '#9ca3af', fontSize: 12 }}>Commission not set</span>}
+                          {(() => {
+                            const payout = sellerPayout(order);
+                            return payout !== null
+                              ? inr(payout)
+                              : <span style={{ color: '#9ca3af', fontSize: 12 }}>Commission not set</span>;
+                          })()}
                         </td>
                       )}
                       <td style={td}>

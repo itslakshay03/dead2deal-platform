@@ -54,7 +54,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
   const validate = () => {
     const e = {};
     if (!form.quantity || form.quantity < (product.moq || 1))
-      e.quantity = `Minimum order quantity is ${product.moq || 1} units`;
+      e.quantity = `Minimum order quantity is ${product.moq || 1} ${Number(product.moq || 1) === 1 ? 'unit' : 'units'}`;
     if (!form.companyName.trim()) e.companyName = 'Company name is required';
     return e;
   };
@@ -130,7 +130,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
               <div className={styles.summaryInfo}>
                 <span className={styles.summaryTitle}>{product.title}</span>
                 <span className={styles.summaryPrice}>
-                  ₹{formatINR(product.pricePerUnit)} / unit &nbsp;·&nbsp; MOQ: {product.moq} units
+                  ₹{formatINR(product.pricePerUnit)} / unit &nbsp;·&nbsp; MOQ: {product.moq} {Number(product.moq) === 1 ? 'unit' : 'units'}
                 </span>
               </div>
             </div>
@@ -150,7 +150,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
                     value={form.quantity}
                     min={product.moq || 1}
                     onChange={e => handleChange('quantity', e.target.value)}
-                    placeholder={`Min ${product.moq} units`}
+                    placeholder={`Min ${product.moq} ${Number(product.moq) === 1 ? 'unit' : 'units'}`}
                   />
                   {errors.quantity && <span className={styles.errorMsg}>{errors.quantity}</span>}
                 </div>
