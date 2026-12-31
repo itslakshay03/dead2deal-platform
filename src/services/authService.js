@@ -20,8 +20,12 @@ export function normalizeUser(backendUser) {
   const rawRole = (backendUser.role || '').toUpperCase();
   const normalizedRole = rawRole.toLowerCase(); // 'seller', 'buyer', 'admin'
 
+  // The session endpoints answer with a Company row (companyName) or a { name } summary;
+  // reading only .name left accounts that have a company showing "Company not provided".
   const companyName = backendUser.company
-    ? (typeof backendUser.company === 'object' ? backendUser.company.name : backendUser.company)
+    ? (typeof backendUser.company === 'object'
+        ? (backendUser.company.companyName || backendUser.company.name || backendUser.company.legalName || '')
+        : backendUser.company)
     : '';
 
   const initials = (backendUser.name || 'User')

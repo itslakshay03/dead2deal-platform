@@ -12,9 +12,13 @@ function useSignedInSeller() {
   const { user } = useAuth();
   if (!user) return null;
 
-  const name = user.company || user.name || 'Your business';
+  const name = companyLabel !== 'Company not provided' ? companyLabel : (user.name || 'Your business');
   // Shown under the account name; a dash told the reader nothing.
-  const companyLabel = user.company || 'Company not provided';
+  const companyLabel =
+    (typeof user.company === 'string' && user.company.trim()) ||
+    user.companyDetails?.companyName ||
+    user.companyDetails?.name ||
+    'Company not provided';
   const initials = name
     .split(' ')
     .filter(Boolean)

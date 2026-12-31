@@ -20,6 +20,17 @@ import { emailVerificationService } from '../services/emailVerificationService.j
 import { env } from '../config/env.js';
 import { recordAccountFailure, clearAccountFailures } from '../middleware/rateLimiters.js';
 
+
+/**
+ * The company as the app reads it, from either a Company row or a { id, name } summary.
+ * Both keys carry the business name so no caller has to know which endpoint answered.
+ */
+function publicCompany(company) {
+  if (!company) return null;
+  const name = company.companyName || company.name || company.legalName || null;
+  return { id: company.id, name, companyName: name };
+}
+
 /**
  * Register a new BUYER or SELLER.
  * ADMIN registration is strictly disallowed.
@@ -123,7 +134,7 @@ export async function register(req, res, next) {
         phone: newUser.phone,
         role: newUser.role,
         status: newUser.status,
-        company: company ? { id: company.id, name: company.companyName } : null,
+        company: publicCompany(company),
       },
       accessToken,
       refreshToken,
@@ -225,7 +236,7 @@ export async function login(req, res, next) {
         phone: user.phone,
         role: user.role,
         status: user.status,
-        company: user.company ? { id: user.company.id, name: user.company.companyName } : null,
+        company: publicCompany(user.company),
       },
       accessToken,
       refreshToken,
@@ -286,9 +297,12 @@ export async function updateMe(req, res, next) {
 
 export async function getMe(req, res, next) {
   try {
+    const { company, ...account } = req.user || {};
     res.status(200).json({
       success: true,
-      user: req.user,
+      // The same company shape login sends. requireAuth loads the whole company row, whose name
+      // field is companyName, so a client reading .name found nothing and showed "no company".
+      user: { ...account, company: publicCompany(company) },
     });
   } catch (err) {
     next(err);
@@ -359,7 +373,7 @@ export async function refreshToken(req, res, next) {
         email: user.email,
         name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
         role: user.role,
-        company: user.company ? { id: user.company.id, name: user.company.companyName } : null,
+        company: publicCompany(user.company),
       },
     });
   } catch (err) {
