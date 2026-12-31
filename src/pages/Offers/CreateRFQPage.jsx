@@ -1,3 +1,4 @@
+import { LIMITS } from '../../constants/limits';
 import React, { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -95,8 +96,12 @@ export default function CreateRFQPage() {
       e.quantity = `Minimum order quantity is ${moq.toLocaleString('en-IN')} units.`;
     else if (qty > avail)
       e.quantity = `Only ${avail.toLocaleString('en-IN')} units available.`;
+    if (!Number.isInteger(qty)) e.quantity = 'Quantity must be a whole number of units.';
+    if (qty > LIMITS.RFQ_MAX_QUANTITY) e.quantity = `Quantity cannot be more than ${LIMITS.RFQ_MAX_QUANTITY.toLocaleString('en-IN')} units.`;
     if (form.targetPrice && Number(form.targetPrice) <= 0)
       e.targetPrice = 'Target price must be greater than 0.';
+    if (form.targetPrice && Number(form.targetPrice) > LIMITS.RFQ_MAX_PRICE)
+      e.targetPrice = `Target price cannot be more than ${LIMITS.RFQ_MAX_PRICE.toLocaleString('en-IN')} per unit.`;
     if (!form.deliveryDate)
       e.deliveryDate = 'Required delivery timeline is required.';
     if (!form.companyName.trim())
@@ -276,7 +281,8 @@ export default function CreateRFQPage() {
                       value={form.quantity}
                       onChange={e => handleChange('quantity', e.target.value)}
                       min={product.moq || 1}
-                      max={product.availableQty || 9999}
+                      max={Math.min(product.availableQty || LIMITS.RFQ_MAX_QUANTITY, LIMITS.RFQ_MAX_QUANTITY)}
+                      step="1" inputMode="numeric" 
                       placeholder={`Min. ${(product.moq || 1).toLocaleString('en-IN')} units`}
                     />
                     {errors.quantity && <span className={styles.error}>{errors.quantity}</span>}
@@ -300,6 +306,7 @@ export default function CreateRFQPage() {
                         onChange={e => handleChange('targetPrice', e.target.value)}
                         placeholder={`Listed at ${fmtINR(product.listedPrice || 0)}`}
                         min={0}
+                        max={LIMITS.RFQ_MAX_PRICE}
                       />
                     </div>
                     {errors.targetPrice && <span className={styles.error}>{errors.targetPrice}</span>}
