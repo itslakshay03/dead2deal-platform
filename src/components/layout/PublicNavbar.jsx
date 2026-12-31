@@ -11,8 +11,10 @@ import ProfileDropdown from '../auth/ProfileDropdown';
 import NotificationBell from '../notifications/NotificationBell';
 import styles from './PublicNavbar.module.css';
 
+// No aria-label here: the visible "Dead2Deal" and tagline are the link's name, so what a screen
+// reader announces is exactly the text on screen (axe label-content-name-mismatch).
 const Dead2DealLogo = () => (
-  <Link to="/" className={styles.logo} aria-label="Dead2Deal Turn Dead Stock into Live Deals. Home page">
+  <Link to="/" className={styles.logo}>
     <div className={styles.logoIcon}>
       <Package size={20} strokeWidth={2.5} />
     </div>
