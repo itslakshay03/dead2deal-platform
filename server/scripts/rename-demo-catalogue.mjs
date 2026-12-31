@@ -59,6 +59,19 @@ for (const [from, to] of TITLES) {
   }
 }
 
+// One category, one spelling. The demo catalogue carried both "Electrical & Electronics" and
+// "Electrical Components" for the same goods, so the marketplace sidebar listed two categories
+// that split one shelf between them.
+const CATEGORIES = [['Electrical Components', 'Electrical & Electronics']];
+
+for (const [from, to] of CATEGORIES) {
+  const n = await db.inventoryItem.count({ where: { category: from } });
+  if (n) console.log(`category: "${from}" -> "${to}" (${n})`);
+  if (APPLY && n) {
+    await db.inventoryItem.updateMany({ where: { category: from }, data: { category: to } });
+  }
+}
+
 for (const [from, to] of BRANDS) {
   const n = await db.inventoryItem.count({ where: { id: { startsWith: 'seed-' }, brand: from } });
   if (n) console.log(`brand: ${from} -> ${to} (${n})`);
