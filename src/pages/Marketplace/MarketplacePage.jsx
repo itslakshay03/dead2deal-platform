@@ -284,6 +284,7 @@ export default function MarketplacePage() {
         {/* ── LEFT: Filter Panel (desktop) ── */}
         <div className={styles.filterCol}>
           <FilterPanel
+            idPrefix="desktop-filters"
             filters={filters}
             onChange={handleFilterChange}
             onApply={handleFilterApply}
@@ -470,6 +471,7 @@ export default function MarketplacePage() {
         </div>
         <div className={styles.drawerBody}>
           <FilterPanel
+            idPrefix="drawer-filters"
             filters={filters}
             onChange={handleFilterChange}
             onApply={(f) => { handleFilterApply(f); setFilterDrawerOpen(false); }}

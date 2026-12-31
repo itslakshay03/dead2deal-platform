@@ -297,6 +297,8 @@ export default function ProductDetailPage() {
             <section className={`${styles.sideCard} ${styles.procurementCard}`}>
               <span className={styles.eyebrow}>Price</span>
               <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} <small>per unit</small></div>
+              {/* The order adds goods GST at checkout; the price here is the seller's, before tax. */}
+              <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#6b7280' }}>Excludes GST, which is added on the order at the rate for this category.</p>
               <div className={styles.lotValue}>
                 <span>Total Estimated Lot Value ({formatINR(product.quantity)} units)</span>
                 <strong>₹{formatINR(lotValue)}</strong>
@@ -326,7 +328,7 @@ export default function ProductDetailPage() {
                 <>
                   <button type="button" className={styles.buyButton} onClick={handleBuyNow} id="buy-now-primary-btn">
                     <Zap size={18} fill="currentColor" />
-                    <span>Buy Now (₹{formatINR(selectedTotal)})<small>{formatINR(selectedQty)} Units</small></span>
+                    <span>Buy Now (₹{formatINR(selectedTotal)} + GST)<small>{formatINR(selectedQty)} Units</small></span>
                   </button>
                   <button type="button" className={`${styles.cartButton} ${inCart ? styles.activeButton : ''}`} onClick={() => requireBuyer(() => toggleCart(product, selectedQty))} id="add-to-cart-btn">
                     {inCart ? <Check size={18} /> : <ShoppingCart size={18} />}

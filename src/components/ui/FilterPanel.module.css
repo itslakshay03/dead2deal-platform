@@ -126,8 +126,9 @@
 }
 
 .checkbox {
-  width: 15px;
-  height: 15px;
+  /* 24px is the smallest a pointer target should be; 15px was below the WCAG 2.5.8 floor. */
+  width: 24px;
+  height: 24px;
   border: 1.5px solid var(--color-gray-300);
   border-radius: var(--radius-xs);
   cursor: pointer;

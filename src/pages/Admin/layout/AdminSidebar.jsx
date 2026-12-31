@@ -84,7 +84,9 @@ export default function AdminSidebar({ onLinkClick }) {
       <div className={styles.sidebarHeader}>
         <div className={styles.brandLogo}>D</div>
         <div className={styles.brandInfo}>
-          <h1 className={styles.brandTitle}>Dead2Deal</h1>
+          {/* A brand, not the page's heading: the page already has one h1, and two leave a screen
+              reader with no idea which one names the page. */}
+          <p className={styles.brandTitle}>Dead2Deal</p>
           <span className={styles.brandBadge}>Operations Desk</span>
         </div>
       </div>

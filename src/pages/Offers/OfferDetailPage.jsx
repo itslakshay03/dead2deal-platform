@@ -806,7 +806,7 @@ export default function OfferDetailPage() {
                 {confirmAction === 'accept' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
                     <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
-                      Confirm: accept this request at {fmtPrice(effectivePrice)} / unit for {offer.quantity} {Number(offer.quantity) === 1 ? 'unit' : 'units'}? This creates the order.
+                      Confirm: accept this request at {fmtPrice(effectivePrice)} / unit (excl. GST) for {offer.quantity} {Number(offer.quantity) === 1 ? 'unit' : 'units'}? GST is added on the order at the rate for this category, and this creates the order.
                     </p>
                     <label htmlFor="accept-address-rfq" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
                       Delivery address for this order
@@ -898,7 +898,7 @@ export default function OfferDetailPage() {
             {confirmAction === 'accept' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
-                  Confirm: Accept this {offer.type} at {fmtPrice(effectivePrice)} / unit?
+                  Confirm: Accept this {offer.type} at {fmtPrice(effectivePrice)} / unit (excl. GST)? GST is added on the order.
                 </p>
                 <label htmlFor="accept-address" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
                   Delivery address for this order

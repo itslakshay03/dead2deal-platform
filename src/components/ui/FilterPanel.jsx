@@ -42,7 +42,10 @@ function FilterSection({ title, children, defaultOpen = true }) {
   );
 }
 
-export default function FilterPanel({ categoryCounts = null, filters, onChange, onApply, onClear, resultCount }) {
+export default function FilterPanel({ categoryCounts = null, filters, onChange, onApply, onClear, resultCount, idPrefix = 'filters' }) {
+  // The panel is on screen twice on a phone (sidebar and drawer); identical ids made the second
+  // copy point at the first one's labels and inputs.
+  const pid = (name) => `${idPrefix}-${name}`;
   // Local state mirrors filters until Apply is clicked
   const [local, setLocal] = useState({ ...filters });
   const [showMoreCats, setShowMoreCats] = useState(false);
@@ -124,7 +127,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
             className={styles.clearAllBtn}
             onClick={handleClear}
             type="button"
-            id="filter-clear-all"
+            id={pid("clear-all")}
             aria-label="Clear all filters"
           >
             <X size={13} /> Clear All
@@ -136,9 +139,9 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       <FilterSection title="Category">
         <div className={styles.checkList}>
           {displayCats.map(cat => (
-            <label key={cat.id} className={styles.checkItem} htmlFor={`cat-${cat.id}`}>
+            <label key={cat.id} className={styles.checkItem} htmlFor={pid(`cat-${cat.id}`)}>
               <input
-                id={`cat-${cat.id}`}
+                id={pid(`cat-${cat.id}`)}
                 type="checkbox"
                 className={styles.checkbox}
                 checked={local.categories.includes(cat.name)}
@@ -170,7 +173,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
           className={styles.select}
           value={local.location}
           onChange={e => handleField('location', e.target.value)}
-          id="filter-location"
+          id={pid("location")}
           aria-label="Filter by location"
         >
           {LOCATION_OPTIONS.map((loc) => (
@@ -191,7 +194,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
               value={local.minPrice}
               onChange={e => handleField('minPrice', e.target.value)}
               min="0"
-              id="filter-min-price"
+              id={pid("min-price")}
               aria-label="Minimum price"
             />
           </div>
@@ -205,7 +208,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
               value={local.maxPrice}
               onChange={e => handleField('maxPrice', e.target.value)}
               min="0"
-              id="filter-max-price"
+              id={pid("max-price")}
               aria-label="Maximum price"
             />
           </div>
@@ -222,7 +225,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
             value={local.minQty}
             onChange={e => handleField('minQty', e.target.value)}
             min="0"
-            id="filter-min-qty"
+            id={pid("min-qty")}
             aria-label="Minimum quantity"
           />
           <span className={styles.rangeSep}>—</span>
@@ -233,7 +236,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
             value={local.maxQty}
             onChange={e => handleField('maxQty', e.target.value)}
             min="0"
-            id="filter-max-qty"
+            id={pid("max-qty")}
             aria-label="Maximum quantity"
           />
         </div>
@@ -244,9 +247,9 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
         <p className={styles.conditionNote}>Seller-declared conditions only</p>
         <div className={styles.checkList}>
           {CONDITION_OPTIONS.map((cond) => (
-            <label key={cond.value} className={styles.checkItem} htmlFor={`cond-${cond.value}`}>
+            <label key={cond.value} className={styles.checkItem} htmlFor={pid(`cond-${cond.value}`)}>
               <input
-                id={`cond-${cond.value}`}
+                id={pid(`cond-${cond.value}`)}
                 type="checkbox"
                 className={styles.checkbox}
                 checked={local.conditions.includes(cond.value)}

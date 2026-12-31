@@ -211,7 +211,7 @@ export default function CartPage() {
                       {/* Price Col */}
                       <div className={styles.priceCol}>
                         <div className={styles.linePrice}>₹{formatINR(lineTotal)}</div>
-                        <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} / unit</div>
+                        <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} / unit, excl. GST</div>
                       </div>
                     </div>
                   );
@@ -238,7 +238,7 @@ export default function CartPage() {
 
                   <div className={styles.summaryRow}>
                     <span>Estimated Subtotal ({cartCount} units)</span>
-                    <span>₹{formatINR(cartSubtotal)}</span>
+                    <span>₹{formatINR(cartSubtotal)} <small style={{ color: '#6b7280', fontSize: 11 }}>excl. GST</small></span>
                   </div>
 
                   <div className={styles.summaryRow}>

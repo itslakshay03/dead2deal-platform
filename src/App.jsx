@@ -1,5 +1,6 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { CommerceProvider } from './context/CommerceContext';
@@ -87,6 +88,45 @@ function RouteTitle() {
   return null;
 }
 
+
+/**
+ * Page title and description per route.
+ *
+ * Every route used to inherit the single title in index.html, so a browser tab, a bookmark and a
+ * search result all said the same thing. This sets both from the current path.
+ */
+const ROUTE_META = [
+  { match: /^\/$/, title: 'Dead2Deal | B2B Surplus & Dead Inventory Marketplace', description: 'Buy and sell surplus, slow-moving and dead B2B inventory across India, with GST invoicing and escrow-backed orders.' },
+  { match: /^\/marketplace/, title: 'Marketplace | Dead2Deal', description: 'Browse live industrial surplus listings by category, condition, location and price.' },
+  { match: /^\/how-it-works/, title: 'How it works | Dead2Deal', description: 'How Dead2Deal turns dead stock into deals: list, negotiate, order and settle.' },
+  { match: /^\/about/, title: 'About | Dead2Deal', description: 'Who runs Dead2Deal and how the platform handles money, GST and disputes.' },
+  { match: /^\/contact/, title: 'Contact | Dead2Deal', description: 'Reach the Dead2Deal team about listings, orders or verification.' },
+  { match: /^\/faq/, title: 'FAQ | Dead2Deal', description: 'Answers on pricing, GST, freight, payouts, returns and disputes.' },
+  { match: /^\/resources/, title: 'Resources | Dead2Deal', description: 'Guides for sellers clearing surplus and buyers sourcing it.' },
+  { match: /^\/signup/, title: 'Create an account | Dead2Deal', description: 'Open a buyer or seller account on Dead2Deal.' },
+  { match: /^\/login/, title: 'Sign in | Dead2Deal', description: 'Sign in to manage inventory, offers and orders.' },
+  { match: /^\/orders/, title: 'Orders | Dead2Deal', description: 'Your orders, payments and delivery status.' },
+  { match: /^\/offers/, title: 'Offers & RFQs | Dead2Deal', description: 'Your requests for quotation and the offers on them.' },
+];
+
+function RouteMeta() {
+  const location = useLocation();
+  useEffect(() => {
+    const entry = ROUTE_META.find((row) => row.match.test(location.pathname));
+    const title = entry?.title || 'Dead2Deal | B2B Surplus & Dead Inventory Marketplace';
+    const description = entry?.description || 'India\u2019s B2B marketplace for recovering value from surplus, slow-moving and dead inventory.';
+    document.title = title;
+    let tag = document.querySelector('meta[name="description"]');
+    if (!tag) {
+      tag = document.createElement('meta');
+      tag.setAttribute('name', 'description');
+      document.head.appendChild(tag);
+    }
+    tag.setAttribute('content', description);
+  }, [location.pathname]);
+  return null;
+}
+
 export default function App() {
   // Under GitHub Pages the app lives at /<repo>/, so the router needs the same base the
   // assets were built with; without it every route falls through to not-found.
@@ -113,7 +153,8 @@ export default function App() {
               {/* A target for the skip link. The pages own their <main> landmarks, so this stays a
                   plain container: wrapping them in a second main produced duplicate landmarks. */}
               <div id="main-content" tabIndex={-1}>
-              <Routes>
+              <RouteMeta />
+        <Routes>
                 {/* ── Public Core Pages ── */}
                 <Route path="/"               element={<LandingPage />} />
                 <Route path="/marketplace"    element={<MarketplacePage />} />

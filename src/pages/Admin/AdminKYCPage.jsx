@@ -127,7 +127,7 @@ export default function AdminKYCPage() {
             </button>
           ))}
           <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Search size={14} style={{ color: '#9ca3af' }} />
+            <Search size={14} style={{ color: '#6b7280' }} />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -141,7 +141,7 @@ export default function AdminKYCPage() {
           {loading && <p style={{ color: '#6b7280', fontSize: 14 }}>Loading the queue…</p>}
           {!loading && filtered.length === 0 && (
             <div style={{ textAlign: 'center', padding: '34px 10px', color: '#6b7280' }}>
-              <Clock size={22} style={{ color: '#9ca3af' }} />
+              <Clock size={22} style={{ color: '#6b7280' }} />
               <p style={{ margin: '8px 0 0', fontSize: 14 }}>Nothing in this state right now.</p>
             </div>
           )}
@@ -163,7 +163,7 @@ export default function AdminKYCPage() {
                   <span style={{ background: tone.bg, color: tone.color, borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 700 }}>
                     {tone.label}
                   </span>
-                  <p style={{ margin: '4px 0 0', fontSize: 11, color: '#9ca3af' }}>
+                  <p style={{ margin: '4px 0 0', fontSize: 11, color: '#6b7280' }}>
                     {row.gstinCheckedAt ? formatDateTime(row.gstinCheckedAt) : 'not checked yet'}
                   </p>
                 </div>

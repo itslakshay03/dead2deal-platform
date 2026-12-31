@@ -89,7 +89,7 @@ export default function AdminOverviewPage() {
                   <Icon size={14} /> {label}
                 </div>
                 <p style={{ margin: '8px 0 2px', fontSize: 26, fontWeight: 800, color: '#0f172a' }}>{value}</p>
-                <p style={{ margin: 0, fontSize: 12, color: '#9ca3af' }}>{sub}</p>
+                <p style={{ margin: 0, fontSize: 12, color: '#6b7280' }}>{sub}</p>
               </div>
             ))}
           </div>
@@ -97,7 +97,7 @@ export default function AdminOverviewPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 14 }}>
             <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '16px 18px' }}>
               <h2 style={{ margin: '0 0 10px', fontSize: 15, color: '#0f172a' }}>Newest accounts</h2>
-              {(data?.recentUsers || []).length === 0 && <p style={{ color: '#9ca3af', fontSize: 13 }}>No accounts yet.</p>}
+              {(data?.recentUsers || []).length === 0 && <p style={{ color: '#6b7280', fontSize: 13 }}>No accounts yet.</p>}
               {(data?.recentUsers || []).map((u) => (
                 <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #f3f4f6', fontSize: 13 }}>
                   <span style={{ color: '#111827', fontWeight: 600 }}>{u.name || u.email}</span>
@@ -108,7 +108,7 @@ export default function AdminOverviewPage() {
 
             <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '16px 18px' }}>
               <h2 style={{ margin: '0 0 10px', fontSize: 15, color: '#0f172a' }}>Newest orders</h2>
-              {(data?.recentOrders || []).length === 0 && <p style={{ color: '#9ca3af', fontSize: 13 }}>No orders yet.</p>}
+              {(data?.recentOrders || []).length === 0 && <p style={{ color: '#6b7280', fontSize: 13 }}>No orders yet.</p>}
               {(data?.recentOrders || []).map((o) => (
                 <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #f3f4f6', fontSize: 13 }}>
                   <span style={{ fontFamily: 'monospace', color: '#6b7280' }}>#{String(o.id).slice(0, 8)}</span>
@@ -126,7 +126,7 @@ export default function AdminOverviewPage() {
             <Link to="/admin/audit-logs" style={{ color: '#059669', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               Audit log <ArrowUpRight size={13} />
             </Link>
-            <span style={{ color: '#9ca3af', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <span style={{ color: '#6b7280', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <Clock size={13} /> Figures refresh when you reload
             </span>
           </div>

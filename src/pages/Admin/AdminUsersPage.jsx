@@ -100,7 +100,7 @@ export default function AdminUsersPage() {
         )}
 
         <div style={{ display: 'flex', gap: 10, marginBottom: 14, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Search size={14} style={{ color: '#9ca3af' }} />
+          <Search size={14} style={{ color: '#6b7280' }} />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -127,7 +127,7 @@ export default function AdminUsersPage() {
 
         <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '6px 20px 16px' }}>
           {loading && <p style={{ color: '#6b7280', fontSize: 14 }}>Loading accounts…</p>}
-          {!loading && rows.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, padding: '20px 0' }}>No accounts match that.</p>}
+          {!loading && rows.length === 0 && <p style={{ color: '#6b7280', fontSize: 14, padding: '20px 0' }}>No accounts match that.</p>}
           {!loading && rows.map((user) => (
             <div key={user.id} className={styles.userRow}>
               <div>
@@ -139,7 +139,7 @@ export default function AdminUsersPage() {
               </span>
               <span style={{ fontSize: 12, color: user.status === 'ACTIVE' ? '#166534' : '#991b1b', fontWeight: 700 }}>
                 {user.status === 'ACTIVE' ? 'Active' : 'Suspended'}
-                {user.company?.companyName ? <span style={{ color: '#9ca3af', fontWeight: 400 }}> · {user.company.companyName}</span> : null}
+                {user.company?.companyName ? <span style={{ color: '#6b7280', fontWeight: 400 }}> · {user.company.companyName}</span> : null}
               </span>
               <div className={styles.userActions}>
               <button
@@ -185,7 +185,7 @@ export default function AdminUsersPage() {
           ))}
         </div>
 
-        <p style={{ marginTop: 12, fontSize: 12, color: '#9ca3af', display: 'flex', gap: 6, alignItems: 'center' }}>
+        <p style={{ marginTop: 12, fontSize: 12, color: '#6b7280', display: 'flex', gap: 6, alignItems: 'center' }}>
           <ShieldCheck size={13} /> Every status change is recorded in the audit log.
         </p>
       </div>
