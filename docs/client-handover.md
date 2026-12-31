@@ -34,12 +34,28 @@ as the build moves; it is the source for the handover PDF.
 |---|------|------------------------|-------------------|
 | 14 | Who owns the admin desk | A named person and an account for KYC, disputes, seller approval | Admin portal exists; no owner appointed |
 | 15 | KYC process and turnaround | What the client accepts as verification | Manual admin review queue; GSTIN checksum is automatic, the decision is human |
-| 16 | Backup schedule and a restore that has been tried | Belongs to the host the client pays for | `server/scripts/backup-db.mjs` exists and fails loudly; no schedule, no restore run, no off-host copy |
+| 16 | Backup schedule | Belongs to the host the client pays for | Daily dump script is ready (`server/scripts/backup-db.mjs`, fails loudly, prunes old copies) and a restore has been tested: 22 tables restored with row counts matching production. What is missing is the schedule and an off-host copy |
 | 17 | Error monitoring account | Sentry/Rollbar need the client's account | None. Request ids and JSON logs only |
 | 18 | Domain and DNS | Fixes the contact addresses and same-domain cookies | Site runs on a github.io URL today |
 | 19 | Hosting plan | Free tiers sleep and cap storage | API on Render, database on Neon |
 | 20 | Email sending identity | Mail currently goes through a project-owned Brevo account | SMTP is configured and sending |
 | 21 | Product photos for the first real lots | Only the seller has the goods | Demo listings now carry licence-safe category photos; real listings need real photos |
+
+### Backup schedule: the three options, and why it is the client's call
+
+The script and the restore are done. Where the nightly run lives is a hosting and payment
+decision, because each option needs something only the client can provide:
+
+| Option | What it needs | What it costs | What you get |
+|--------|---------------|---------------|--------------|
+| (a) Render cron job | A card on the Render account, and per-second billing enabled | Render's cron usage, billed per second | The dump runs next to the API and writes to a Render disk; nothing else to own |
+| (b) GitHub Actions + a private backup repository | Two secrets in the client's own GitHub: the database URL and a token for the backup repo | Free minutes for a private repo at this size | Dumps land in a repository the client owns, with history and off-host copies by default |
+| (c) Neon point-in-time restore only | No new account, but the retention window and paid tier decide how far back you can go | Neon's paid plan for scheduled snapshots | No files to manage, but a six-hour window on the current tier is short for a weekly-volume marketplace |
+
+Recommendation to put to the client: (b), with (c) as the second line of defence. (b) is free at
+this size, keeps the copies outside both the API host and the database host, and the secrets live
+in the client's own accounts. Whichever is chosen, the schedule must run under the client's
+account, not ours, so it survives the handover.
 
 ## Not built because it needs a decision first
 
