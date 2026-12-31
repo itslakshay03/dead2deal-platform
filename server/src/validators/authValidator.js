@@ -4,7 +4,7 @@ import { plainText, optionalPlainText } from './sanitize.js';
 export const registerSchema = z.object({
   email: z.string().email('Invalid email address').trim().toLowerCase(),
   password: z.string().min(6, 'Password must be at least 6 characters long'),
-  name: z.string().min(2, 'Name must be at least 2 characters long').trim(),
+  name: z.string().min(2, 'Name must be at least 2 characters long').max(120, 'Name cannot be longer than 120 characters').trim(),
   phone: z.string().optional(),
   role: z.enum(['BUYER', 'SELLER'], {
     error: 'Role must be either BUYER or SELLER. Public registration for ADMIN role is strictly forbidden.',

@@ -83,10 +83,12 @@ export const rfqSchema = z.object({
   targetPrice: z.coerce.number().positive().max(LIMITS.RFQ_MAX_PRICE).optional(),
   message: z
     .string()
+    .max(2000, 'A message cannot be longer than 2000 characters')
     .optional()
     .refine(noContactInfo, { message: CONTACT_MSG }),
   notes: z
     .string()
+    .max(2000, 'Notes cannot be longer than 2000 characters')
     .optional()
     .refine(noContactInfo, { message: CONTACT_MSG }),
 });

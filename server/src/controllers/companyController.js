@@ -50,6 +50,9 @@ export const companyController = {
     try {
       const { companyName, city, state, pan, businessType, billingAddress, warehouseAddress, gstin, legalName } = req.body || {};
       if (!companyName) return res.status(400).json({ success: false, message: 'A company name is required.' });
+      if (String(companyName).trim().length > 200) {
+        return res.status(400).json({ success: false, message: 'A company name cannot be longer than 200 characters.' });
+      }
 
       const existing = await getCompanyForUser(req.user.id);
       const data = {
