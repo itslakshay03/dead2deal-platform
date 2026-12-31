@@ -26,7 +26,7 @@ const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280',
 // Numbers, ids and badges must not break mid-token: "₹22,420.0 / 0" and "CANCELLE / D" were the
 // result of wrapping every cell anywhere. Only the item title is allowed to wrap.
 const td = { padding: '12px 6px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
-const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 150 };
+const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 130 };
 // The row's action is the button a seller actually presses, so it stays pinned to the right edge
 // instead of scrolling out of view: at 1280 the table is wider than the window and "Mark delivered"
 // was cut to "Mark deli…". Solid background so the columns passing underneath stay hidden.
@@ -272,6 +272,9 @@ export default function OrdersPage() {
                                 {payment.status === 'HELD' ? 'Held by platform' : payment.status.toLowerCase()}
                               </span>
                               <span style={{ fontSize: 11, color: '#9ca3af' }}>{inr(payment.amount)}</span>
+                              {!isSeller && payment.status === 'PENDING' && payMode === 'test' && (
+                                <span style={{ fontSize: 11, color: '#92400e' }}>Demo, no charge</span>
+                              )}
                             </div>
                           );
                         })()}
@@ -313,13 +316,8 @@ export default function OrdersPage() {
                         {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
                           <button onClick={() => simulate(payFor(order))} disabled={busyId === order.id}
                             style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
-                            Pay now (test mode)
+                            Confirm demo payment
                           </button>
-                        )}
-                        {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
-                          <span style={{ display: 'block', fontSize: 11.5, color: '#6b7280', marginTop: 4 }}>
-                            Test mode: no money is charged.
-                          </span>
                         )}
                         {!isSeller && payFor(order)?.status === 'HELD' && ['DELIVERED', 'COMPLETED'].includes(order.status) && (
                           <button onClick={() => release(payFor(order))} disabled={busyId === order.id}
