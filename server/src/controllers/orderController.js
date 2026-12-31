@@ -166,8 +166,6 @@ export async function createOrder(req, res, next) {
         unitPrice = Number(offer.amount);
       }
 
-      const totalAmount = toMoney(unitPrice * validatedData.quantity);
-
       // Conditional decrement: this single statement is what makes the stock check safe
       // under concurrent orders.
       const reserved = await tx.inventoryItem.updateMany({
@@ -200,7 +198,6 @@ export async function createOrder(req, res, next) {
           sellerId: item.sellerId,
           inventoryItemId: item.id,
           quantity: validatedData.quantity,
-          totalAmount,
           ...priceBreakdownFor({
             unitPrice,
             quantity: validatedData.quantity,
@@ -566,7 +563,10 @@ export async function downloadInvoice(req, res, next) {
 
     const pdf = simplePdf(lines);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="invoice-${order.id.slice(0, 8)}.pdf"`);
+    // Named after the invoice number the buyer quotes, not a slice of the order id. Slashes are
+    // not allowed in a filename.
+    const fileBase = String(order.invoiceNumber || order.id.slice(0, 8)).replace(/[^A-Za-z0-9-]+/g, '-');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice-${fileBase}.pdf"`);
     res.status(200).end(pdf);
   } catch (err) {
     next(err);

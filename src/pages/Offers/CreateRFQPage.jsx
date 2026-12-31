@@ -287,7 +287,7 @@ export default function CreateRFQPage() {
                       min={product.moq || 1}
                       max={Math.min(product.availableQty || LIMITS.RFQ_MAX_QUANTITY, LIMITS.RFQ_MAX_QUANTITY)}
                       step="1" inputMode="numeric" 
-                      placeholder={`Min. ${(product.moq || 1).toLocaleString('en-IN')} units`}
+                      placeholder={`Min. ${(product.moq || 1).toLocaleString('en-IN')} ${Number(product.moq || 1) === 1 ? 'unit' : 'units'}`}
                     />
                     {errors.quantity && <span className={styles.error}>{errors.quantity}</span>}
                     <span className={styles.hint}>
@@ -351,6 +351,7 @@ export default function CreateRFQPage() {
                     Additional Requirements or Message
                   </label>
                   <textarea
+                    maxLength={2000}
                     id="rfq-message"
                     className={`${styles.textarea} ${errors.message ? styles.inputError : ''}`}
                     value={form.message}

@@ -27,7 +27,7 @@ function buildStats(stats) {
     rows.push({
       label: 'KYC-verified businesses',
       value: stats.verifiedBusinesses.toLocaleString('en-IN'),
-      desc: 'GSTIN-verified buyers and sellers',
+      desc: 'Businesses whose KYC review is complete',
     });
   }
   if (stats.activeListings > 0) {
@@ -56,7 +56,7 @@ const VALUES = [
   {
     icon: HeartHandshake,
     title: 'Verified Counterparties Only',
-    desc: 'Seller and buyer businesses submit their GSTIN and company details before trading, and the platform records what has been checked rather than assuming it.',
+    desc: 'Every account goes through KYC review before it can trade, and a business that gives its GSTIN has the number recorded with its verification status shown next to it. The platform does not call a number verified until that check is done.',
   },
   {
     icon: Cpu,

@@ -73,6 +73,11 @@ class ApiClient {
    * Central HTTP Request method with automatic token injection and 401 refresh handling.
    */
   async request(endpoint, options = {}, retryOn401 = true) {
+    // While a token refresh is in flight, hold new requests until it finishes: sending them now
+    // only produces a batch of 401s for tokens we already know are being replaced.
+    if (this.refreshPromise && !endpoint.includes('/auth/')) {
+      await this.refreshPromise.catch(() => null);
+    }
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
     const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers = {
@@ -127,6 +132,9 @@ class ApiClient {
       const refreshToken = this.getRefreshToken();
       if (refreshToken) {
         try {
+          // Requests that hit a 401 while a refresh is already running wait for that same refresh
+          // instead of each starting its own. Five parallel calls used to mean five 401s and five
+          // refresh attempts, which the API throttles.
           const refreshRes = await this.refreshToken();
           if (refreshRes && refreshRes.accessToken) {
             // Retry the original request with the new access token

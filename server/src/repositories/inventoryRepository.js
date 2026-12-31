@@ -164,6 +164,9 @@ export const inventoryRepository = {
         locationState: data.locationState || null,
         brand: data.brand || null,
         model: data.model || null,
+        // The GST classification the invoice line needs; the create whitelist dropped it, so the
+        // form's value never reached the database.
+        hsnCode: data.hsnCode || null,
         images: data.images || null,
         intelligence: data.intelligence || null,
       },

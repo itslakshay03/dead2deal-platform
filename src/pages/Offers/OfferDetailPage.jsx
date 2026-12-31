@@ -104,7 +104,7 @@ function AcceptedState({ offer, onGoBack }) {
         <div>
           <p className={styles.paymentNoticeTitle}>Transaction Ready</p>
           <p className={styles.paymentNoticeText}>
-            Payment & Escrow will be available in the next transaction phase.
+            The order is created and payable now: pay from the order page and the money is held in escrow until you confirm delivery.
             Please coordinate delivery details with the counterparty directly.
           </p>
         </div>

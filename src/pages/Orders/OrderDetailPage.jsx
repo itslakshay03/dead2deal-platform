@@ -4,11 +4,12 @@ import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { getOrderById, cancelOrder, downloadInvoice } from '../../services/orderService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
-import { listDisputes, raiseDispute } from '../../services/disputeService';
+import { listDisputes, raiseDispute, addDisputeNote } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 import { useAuth } from '../../context/AuthContext';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+// Two decimals: an order total and its GST lines have to agree to the paisa.
+const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const STATUS_LABEL = {
   PROCESSING: 'Order placed',
@@ -65,6 +66,10 @@ export default function OrderDetailPage() {
   const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false });
   const [invoiceState, setInvoiceState] = useState({ busy: false, error: '' });
   const [disputeForm, setDisputeForm] = useState({ open: false, reason: '', description: '', sending: false, message: '' });
+  // Whoever a dispute is raised against has to be able to answer it from the order page.
+  const [disputeReplies, setDisputeReplies] = useState({});
+  const [replyBusy, setReplyBusy] = useState(null);
+  const [replyMessage, setReplyMessage] = useState('');
   const [reviewState, setReviewState] = useState({ loading: true, canReview: false, myReview: null });
   const [form, setForm] = useState({ rating: 0, comment: '', sending: false, message: '' });
 
@@ -79,6 +84,24 @@ export default function OrderDetailPage() {
     if (!id) return;
     listDisputes({ orderId: id }).then(setDisputes).catch(() => setDisputes([]));
   }, [id]);
+
+  const sendDisputeReply = async (dispute) => {
+    const body = (disputeReplies[dispute.id] || '').trim();
+    if (!body) return;
+    setReplyBusy(dispute.id);
+    setReplyMessage('');
+    try {
+      const res = await addDisputeNote(dispute.id, body);
+      const notes = res?.notes || [];
+      setDisputes((list) => list.map((d) => (d.id === dispute.id ? { ...d, notes } : d)));
+      setDisputeReplies((r) => ({ ...r, [dispute.id]: '' }));
+      setReplyMessage('Reply sent. An admin sees it on the case.');
+    } catch (err) {
+      setReplyMessage(err?.message || 'The reply could not be sent.');
+    } finally {
+      setReplyBusy(null);
+    }
+  };
 
   const submitDispute = async () => {
     if (!disputeForm.reason.trim()) {
@@ -312,6 +335,37 @@ export default function OrderDetailPage() {
                     : <span style={{ color: '#92400e' }}> · no payment was captured on this order, so there are no funds to hold</span>
                 )}
                 {d.resolution && <div style={{ color: '#475569', marginTop: 4 }}>Resolution: {d.resolution}</div>}
+                {d.status !== 'RESOLVED' && (
+                  <div style={{ marginTop: 8 }}>
+                    {d.notes && d.notes.length > 0 && (
+                      <ul style={{ listStyle: 'none', margin: '0 0 8px', padding: 0, display: 'grid', gap: 4 }}>
+                        {d.notes.map((n) => (
+                          <li key={n.id} style={{ fontSize: 12.5, color: '#475569' }}>
+                            <strong>{n.authorName || 'A party'}:</strong> {n.body}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                      <textarea
+                        value={disputeReplies[d.id] || ''}
+                        onChange={(e) => setDisputeReplies((r) => ({ ...r, [d.id]: e.target.value }))}
+                        rows={2}
+                        placeholder="Add your side of this dispute"
+                        style={{ flex: 1, padding: 8, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13.5, fontFamily: 'inherit' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => sendDisputeReply(d)}
+                        disabled={replyBusy === d.id || !(disputeReplies[d.id] || '').trim()}
+                        style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: replyBusy === d.id ? '#94a3b8' : '#047857', color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}
+                      >
+                        {replyBusy === d.id ? 'Sending…' : 'Send reply'}
+                      </button>
+                    </div>
+                    {replyMessage && <div style={{ fontSize: 12.5, color: '#475569', marginTop: 4 }}>{replyMessage}</div>}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

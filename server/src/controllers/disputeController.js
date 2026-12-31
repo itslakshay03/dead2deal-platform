@@ -111,6 +111,12 @@ export async function listDisputes(req, res, next) {
       }
     }
 
+    // The parties' replies belong with the case: an admin opening the list should read both sides,
+    // and the party who answered should see their answer still there.
+    for (const d of disputes) {
+      d.notes = await disputeRepository.listNotes(d.id);
+    }
+
     res.status(200).json({ success: true, disputes, page, limit });
   } catch (err) {
     next(err);

@@ -18,10 +18,20 @@ export default function BackendStatusBanner() {
     let cancelled = false;
     // After first paint, not before it: the check used to fire on mount and the page's first
     // render waited behind a request that can take a second on a cold API.
+    // Once per tab session: the API does not change between pages, and the check cost a request
+    // on every navigation.
+    try {
+      if (sessionStorage.getItem('d2d_health_checked') === 'ok') {
+        setStatus('ok');
+        return undefined;
+      }
+    } catch {
+      /* storage unavailable; fall through and check */
+    }
     const run = () => {
       apiClient
         .checkHealth()
-        .then(() => { if (!cancelled) setStatus('ok'); })
+        .then(() => { if (!cancelled) { setStatus('ok'); try { sessionStorage.setItem('d2d_health_checked', 'ok'); } catch { /* ignore */ } } })
         .catch(() => { if (!cancelled) setStatus('down'); });
     };
     const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 2500);

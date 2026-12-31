@@ -241,6 +241,12 @@
   color: #047857;
   font-weight: 600;
   text-decoration: none;
+  /* A 21px-tall text link is below the 24px target size a thumb needs. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 6px;
+  margin-left: -6px;
 }
 
 .clearCartBtn {
@@ -250,6 +256,8 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
+  min-height: 32px;
+  padding: 4px 8px;
 }
 
 .clearCartBtn:hover {

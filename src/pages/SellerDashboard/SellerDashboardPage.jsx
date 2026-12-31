@@ -7,7 +7,7 @@ import DashboardLayout from './DashboardLayout';
 import { getSellerDashboard } from '../../services/sellerDashboardService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const compact = (n) => {
   const value = Number(n || 0);
   if (value >= 10000000) return `₹${(value / 10000000).toFixed(1)}Cr`;

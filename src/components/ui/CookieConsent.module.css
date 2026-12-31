@@ -65,3 +65,25 @@
 .decline:hover {
   filter: brightness(1.08);
 }
+
+/* On a phone the notice and the email-verification banner used to stack into 43% of the first
+   screen. Tighter type and a single row of buttons keeps the notice out of the way. */
+@media (max-width: 640px) {
+  .bar {
+    padding: 10px 12px;
+  }
+  .inner {
+    gap: 8px;
+  }
+  .text {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .actions button {
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+}

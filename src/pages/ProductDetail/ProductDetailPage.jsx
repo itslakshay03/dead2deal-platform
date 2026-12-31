@@ -209,7 +209,7 @@ export default function ProductDetailPage() {
     product.condition && `${product.condition} — seller-declared`,
     product.quantity && `${formatINR(product.quantity)} units available`,
     evidence.videos > 0 && `${evidence.videos} seller-provided video${evidence.videos === 1 ? '' : 's'}`,
-    product.moq && `MOQ starting from ${formatINR(product.moq)} units`,
+    product.moq && `MOQ starting from ${formatINR(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`,
   ].filter(Boolean).slice(0, 6);
 
   // Only facts the listing actually carries: an attribute with no value used to render an empty
@@ -217,7 +217,7 @@ export default function ProductDetailPage() {
   const attributes = [
     { icon: Box, value: product.brand || product.category, label: product.brand ? 'Brand' : 'Category' },
     { icon: Tag, value: product.model || product.subcategory, label: product.model ? 'Model' : 'Type' },
-    { icon: Package, value: `${formatINR(product.quantity)} units`, label: 'Available' },
+    { icon: Package, value: `${formatINR(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`, label: 'Available' },
     { icon: MapPin, value: product.location?.display, label: 'Location' },
   ].filter((attribute) => attribute.value);
 
@@ -228,8 +228,8 @@ export default function ProductDetailPage() {
     ['Category', product.category],
     ['Subcategory', product.subcategory],
     ['Condition (Seller-Declared)', product.condition],
-    ['Available Quantity', `${formatINR(product.quantity)} units`],
-    ['Minimum Order Quantity', `${formatINR(product.moq)} units`],
+    ['Available Quantity', `${formatINR(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`],
+    ['Minimum Order Quantity', `${formatINR(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`],
     ['Price Per Unit', `₹${formatINR(product.pricePerUnit)}`],
     ['Location', product.location?.display],
     ['Listing Date', formatDate(product.listedOn)],

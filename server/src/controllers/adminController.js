@@ -139,7 +139,7 @@ export const adminController = {
         where,
         orderBy: { gstinCheckedAt: 'desc' },
         take: 100,
-        include: { members: { select: { id: true, email: true, name: true } } },
+        include: { members: { select: { id: true, email: true, name: true, role: true } } },
       });
       res.status(200).json({ success: true, count: companies.length, companies });
     } catch (err) {

@@ -176,14 +176,14 @@ export default function SignupPage() {
                 <label className={f.label} htmlFor="su-name">Full Name <span className={f.required}>*</span></label>
                 <input id="su-name" type="text" className={`${f.input} ${errors.name ? f.inputError : ''}`}
                   placeholder="Rajesh Kumar"
-                  value={form.name} onChange={e => setField('name', e.target.value)} autoComplete="name" />
+                  value={form.name} onChange={e => setField('name', e.target.value)} maxLength={120} autoComplete="name" />
                 {errors.name && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.name}</p>}
               </div>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-company">Company Name <span className={f.required}>*</span></label>
                 <input id="su-company" type="text" className={`${f.input} ${errors.company ? f.inputError : ''}`}
                   placeholder="ABC Industries Pvt. Ltd."
-                  value={form.company} onChange={e => setField('company', e.target.value)} autoComplete="organization" />
+                  value={form.company} onChange={e => setField('company', e.target.value)} maxLength={160} autoComplete="organization" />
                 {errors.company && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.company}</p>}
               </div>
             </div>
@@ -194,14 +194,14 @@ export default function SignupPage() {
                 <label className={f.label} htmlFor="su-email">Business Email <span className={f.required}>*</span></label>
                 <input id="su-email" type="email" className={`${f.input} ${errors.email ? f.inputError : ''}`}
                   placeholder="you@company.com"
-                  value={form.email} onChange={e => setField('email', e.target.value)} autoComplete="email" />
+                  value={form.email} onChange={e => setField('email', e.target.value)} maxLength={254} autoComplete="email" />
                 {errors.email && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.email}</p>}
               </div>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-phone">Phone Number <span className={f.required}>*</span></label>
                 <input id="su-phone" type="tel" className={`${f.input} ${errors.phone ? f.inputError : ''}`}
                   placeholder="+91 98765 43210"
-                  value={form.phone} onChange={e => setField('phone', e.target.value)} autoComplete="tel" />
+                  value={form.phone} onChange={e => setField('phone', e.target.value)} maxLength={20} autoComplete="tel" />
                 {errors.phone && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.phone}</p>}
               </div>
             </div>

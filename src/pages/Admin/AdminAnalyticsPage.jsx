@@ -11,7 +11,7 @@ import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
  */
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
 
-const inr = (n) => (n === null || n === undefined ? '—' : `₹${Number(n).toLocaleString('en-IN')}`);
+const inr = (n) => (n === null || n === undefined ? '—' : `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const num = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('en-IN'));
 
 function Stat({ label, value, sub }) {

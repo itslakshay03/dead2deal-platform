@@ -193,7 +193,6 @@ export const rfqRepository = {
           sellerId: rfq.sellerId,
           inventoryItemId: rfq.inventoryItemId,
           quantity,
-          totalAmount: Math.round(unitPrice * quantity * 100) / 100,
           ...priceBreakdownFor({
             unitPrice,
             quantity,

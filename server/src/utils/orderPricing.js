@@ -35,9 +35,15 @@ export function priceBreakdownFor({ unitPrice, quantity, goodsGstRatePercent = n
   const sgstAmount = cgstAmount;
   const igstAmount = goodsGstAmount === null || sameState === null ? null : sameState ? null : goodsGstAmount;
 
+  // What the buyer is asked to pay. Goods GST and freight are part of it: printing a tax line on
+  // the invoice while charging the untaxed subtotal is the platform under-collecting its own tax.
+  const freight = freightAmount === null || freightAmount === undefined ? null : Math.round(Number(freightAmount) * 100) / 100;
+  const totalAmount = Math.round((subtotal + (goodsGstAmount || 0) + (freight || 0)) * 100) / 100;
+
   return {
     unitPrice: Math.round(Number(unitPrice) * 100) / 100,
     subtotal,
+    totalAmount,
     commissionPercent,
     commissionAmount,
     gstRatePercent,
@@ -49,7 +55,7 @@ export function priceBreakdownFor({ unitPrice, quantity, goodsGstRatePercent = n
     cgstAmount,
     sgstAmount,
     igstAmount,
-    freightAmount: freightAmount === null ? null : Math.round(Number(freightAmount) * 100) / 100,
+    freightAmount: freight,
   };
 }
 

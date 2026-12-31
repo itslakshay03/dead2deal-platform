@@ -92,7 +92,7 @@
 
 .brandSub {
   font-size: var(--font-size-base);
-  color: var(--color-gray-400);
+  color: var(--color-gray-600);
   line-height: var(--line-height-relaxed);
   margin: 0;
 }
@@ -133,7 +133,7 @@
   background: rgba(255,255,255,0.04);
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
   font-size: var(--font-size-sm);
-  color: var(--color-gray-400);
+  color: var(--color-gray-600);
   line-height: var(--line-height-relaxed);
   font-style: italic;
   margin: 0;

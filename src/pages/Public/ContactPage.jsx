@@ -226,6 +226,7 @@ export default function ContactPage() {
                           type="text"
                           id="fullName"
                           name="fullName"
+                          maxLength={120}
                           placeholder="e.g. Rajesh Kumar"
                           value={formData.fullName}
                           onChange={handleChange}
@@ -240,6 +241,7 @@ export default function ContactPage() {
                           type="text"
                           id="company"
                           name="company"
+                          maxLength={160}
                           placeholder="e.g. Apex Engineering Ltd."
                           value={formData.company}
                           onChange={handleChange}
@@ -256,6 +258,7 @@ export default function ContactPage() {
                           type="email"
                           id="email"
                           name="email"
+                          maxLength={254}
                           placeholder="rajesh@apexeng.com"
                           value={formData.email}
                           onChange={handleChange}
@@ -270,6 +273,7 @@ export default function ContactPage() {
                           type="tel"
                           id="phone"
                           name="phone"
+                          maxLength={20}
                           placeholder="Your phone number"
                           value={formData.phone}
                           onChange={handleChange}

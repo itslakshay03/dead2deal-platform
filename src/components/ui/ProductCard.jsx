@@ -150,7 +150,7 @@ export default function ProductCard({ product }) {
           </span>
           <span className={styles.metaItem}>
             <Package size={12} strokeWidth={2} />
-            <strong>{product.quantity.toLocaleString('en-IN')} units</strong> available
+            <strong>{product.quantity.toLocaleString('en-IN')} {Number(product.quantity) === 1 ? 'unit' : 'units'}</strong> available
           </span>
         </div>
 

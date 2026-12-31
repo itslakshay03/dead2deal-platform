@@ -9,7 +9,7 @@ import {
 } from '../../services/paymentService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const STATUS_STYLES = {
   PROCESSING: { bg: '#eff6ff', color: '#1d4ed8' },

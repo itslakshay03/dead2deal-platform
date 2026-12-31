@@ -57,7 +57,7 @@
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.input::placeholder { color: var(--color-gray-400); }
+.input::placeholder { color: var(--color-gray-600); }
 
 .input:focus {
   border-color: var(--color-emerald-500);
@@ -80,7 +80,7 @@
   justify-content: center;
   background: none;
   border: none;
-  color: var(--color-gray-400);
+  color: var(--color-gray-600);
   cursor: pointer;
   padding: 4px;
   transition: color var(--transition-fast);
@@ -168,7 +168,7 @@
 
 .dividerText {
   font-size: var(--font-size-xs);
-  color: var(--color-gray-400);
+  color: var(--color-gray-600);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
@@ -197,7 +197,7 @@
   position: absolute;
   right: 12px;
   font-size: 0.60rem;
-  color: var(--color-gray-400);
+  color: var(--color-gray-600);
   font-weight: var(--font-weight-semibold);
   background: var(--color-gray-100);
   padding: 2px 6px;

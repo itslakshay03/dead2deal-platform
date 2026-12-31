@@ -1,5 +1,4 @@
 import { apiClient } from './apiClient.js';
-import { products as fallbackProducts } from '../data/products.js';
 
 export async function getProducts(params = {}) {
   try {
@@ -16,27 +15,10 @@ export async function getProducts(params = {}) {
     const res = await apiClient.get(endpoint);
     return res;
   } catch (err) {
-    console.warn('Backend product fetch fallback:', err.message);
-    // Graceful fallback to static data if backend is unreachable
-    let filtered = [...fallbackProducts];
-    if (params.category && params.category !== 'All') {
-      filtered = filtered.filter((p) => p.category === params.category);
-    }
-    if (params.search) {
-      const q = params.search.toLowerCase();
-      filtered = filtered.filter((p) =>
-        p.title.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)
-      );
-    }
-    return {
-      success: true,
-      products: filtered,
-      items: filtered,
-      total: filtered.length,
-      page: 1,
-      limit: 20,
-      totalPages: 1,
-    };
+    // A demo catalogue used to stand in for the API, so a failed fetch put listings on the
+    // homepage that nobody was selling and whose links went nowhere. The pages now say the
+    // listings cannot load, which is the truth.
+    throw err;
   }
 }
 
@@ -45,10 +27,8 @@ export async function getProductById(id) {
     const res = await apiClient.get(`/products/${id}`);
     return res.product;
   } catch (err) {
-    console.warn('Backend product detail fallback:', err.message);
-    const found = fallbackProducts.find((p) => p.id === id);
-    if (!found) throw err;
-    return found;
+    // A missing product is a missing product; the demo catalogue used to answer for it.
+    throw err;
   }
 }
 
