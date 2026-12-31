@@ -14,6 +14,7 @@ const ORDER_STATUS_LABEL = {
 };
 import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
+import { toPublicProduct } from '../utils/publicProduct.js';
 import { taxContextFor } from '../services/taxContext.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
@@ -85,7 +86,7 @@ export async function getOrderById(req, res, next) {
 
     res.status(200).json({
       success: true,
-      order: { ...order, statusEvents },
+      order: { ...order, inventoryItem: toPublicProduct(order.inventoryItem), statusEvents },
     });
   } catch (err) {
     next(err);

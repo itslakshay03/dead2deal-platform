@@ -1,4 +1,6 @@
 import { rfqRepository } from '../repositories/rfqRepository.js';
+import { RFQ_STATUSES, canTransitionRFQ } from '../utils/negotiationRules.js';
+import { toPublicProduct } from '../utils/publicProduct.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { rfqSchema } from '../validators/marketplaceValidators.js';
@@ -126,7 +128,9 @@ export async function getRFQById(req, res, next) {
 
     res.status(200).json({
       success: true,
-      rfq,
+      // The listing on an RFQ is public data: the seller's floor price and internal notes stay off
+      // a screen the buyer reads.
+      rfq: { ...rfq, inventoryItem: toPublicProduct(rfq.inventoryItem) },
     });
   } catch (err) {
     next(err);
@@ -191,11 +195,34 @@ export async function updateRFQStatus(req, res, next) {
       return res.status(403).json({ success: false, message: 'Forbidden.' });
     }
 
-    const updated = await rfqRepository.updateStatus(id, status);
+    // Any string used to be written straight to the row: an invalid one reached the database and
+    // came back as a 500, and a valid-looking one skipped the states a request has to pass
+    // through (a buyer could mark their own RFQ accepted without an order existing).
+    const next = String(status || '').toUpperCase();
+    if (!RFQ_STATUSES.includes(next)) {
+      return res.status(400).json({
+        success: false,
+        message: `Unknown RFQ status. Use one of: ${RFQ_STATUSES.join(', ')}.`,
+      });
+    }
+    if (['ACCEPTED', 'REJECTED'].includes(next)) {
+      return res.status(409).json({
+        success: false,
+        message: 'An RFQ is accepted or rejected by accepting or rejecting an offer, so an order exists behind it.',
+      });
+    }
+    if (!canTransitionRFQ(req.user.role, rfq.status, next)) {
+      return res.status(409).json({
+        success: false,
+        message: `An RFQ that is ${String(rfq.status).toLowerCase()} cannot be moved to ${next.toLowerCase()}.`,
+      });
+    }
+
+    const updated = await rfqRepository.updateStatus(id, next);
 
     res.status(200).json({
       success: true,
-      message: `RFQ status updated to ${status}.`,
+      message: `RFQ status updated to ${next}.`,
       rfq: updated,
     });
   } catch (err) {

@@ -29,6 +29,15 @@ export const rfqRepository = {
     return { rfqs, total };
   },
 
+  /** Just the ids, for scoping another list (offers) to the RFQs a person is party to. */
+  async findIds({ buyerId, sellerId } = {}) {
+    const rows = await db.rfq.findMany({
+      where: { ...(buyerId ? { buyerId } : {}), ...(sellerId ? { sellerId } : {}) },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  },
+
   async findById(id, { includeRelations = true } = {}) {
     return await db.rfq.findUnique({
       where: { id },

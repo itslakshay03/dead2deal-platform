@@ -3,6 +3,21 @@ import { rfqRepository } from '../repositories/rfqRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { offerSchema, counterOfferSchema } from '../validators/marketplaceValidators.js';
 import { checkContactGuard } from '../utils/contactGuard.js';
+import { canRespondToOffer, offerStatusAllowsResponse } from '../utils/negotiationRules.js';
+import { toPublicProduct } from '../utils/publicProduct.js';
+
+
+/**
+ * An offer as a party may read it: the listing behind the RFQ reduced to its public shape, so the
+ * seller's floor price and internal notes never travel to the buyer.
+ */
+function publicOffer(offer) {
+  if (!offer) return offer;
+  const rfq = offer.rfq
+    ? { ...offer.rfq, inventoryItem: toPublicProduct(offer.rfq.inventoryItem) }
+    : offer.rfq;
+  return { ...offer, rfq };
+}
 
 function normalizeOfferMoney(offer) {
   return offer ? { ...offer, amount: Number(offer.amount) } : offer;
@@ -14,37 +29,31 @@ export async function getOffers(req, res, next) {
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
     const skip = (page - 1) * limit;
 
+    // Everything the caller may see, filtered and counted by the database. The old version
+    // fetched a page first and filtered afterwards, so `total` counted the page and a user with
+    // more than a page of offers lost their own rows from page one.
     let userRfqIds = null;
     if (req.user.role !== 'ADMIN') {
-      const { rfqs: userRfqs } = await rfqRepository.findMany({
+      userRfqIds = await rfqRepository.findIds({
         buyerId: req.user.role === 'BUYER' ? req.user.id : undefined,
         sellerId: req.user.role === 'SELLER' ? req.user.id : undefined,
-        limit: 100,
       });
-      userRfqIds = userRfqs.map((r) => r.id);
     }
 
-    const { offers: allOffers } = await offerRepository.findMany({
+    const { offers: visibleOffers, total } = await offerRepository.findMany({
       rfqId: req.query.rfqId,
+      rfqIds: userRfqIds || undefined,
+      visibleToUserId: userRfqIds ? req.user.id : undefined,
       status: req.query.status,
       skip,
       limit,
     });
 
-    // Filter to only offers the authenticated user has rights to
-    let visibleOffers = allOffers;
-    if (userRfqIds !== null) {
-      visibleOffers = allOffers.filter(
-        (o) => userRfqIds.includes(o.rfqId) || o.senderId === req.user.id
-      );
-    }
-
-    const total = visibleOffers.length;
     const totalPages = Math.ceil(total / limit) || 1;
 
     res.status(200).json({
       success: true,
-      offers: visibleOffers.map(normalizeOfferMoney),
+      offers: visibleOffers.map((offer) => normalizeOfferMoney(publicOffer(offer))),
       total,
       page,
       limit,
@@ -82,7 +91,7 @@ export async function getOfferById(req, res, next) {
 
     res.status(200).json({
       success: true,
-      offer: normalizeOfferMoney(offer),
+      offer: normalizeOfferMoney(publicOffer(offer)),
     });
   } catch (err) {
     next(err);
@@ -193,6 +202,19 @@ export async function counterOffer(req, res, next) {
       }
     }
 
+    if (req.user.role !== 'ADMIN' && !canRespondToOffer(offer, req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'You cannot counter your own offer. The other party counters it.',
+      });
+    }
+    if (!offerStatusAllowsResponse(offer.status)) {
+      return res.status(409).json({
+        success: false,
+        message: `This offer is ${String(offer.status).toLowerCase()} and can no longer be countered.`,
+      });
+    }
+
     const actor = req.user.role === 'SELLER' ? 'seller' : 'buyer';
     const newHistoryItem = {
       id: `h-${Date.now()}`,
@@ -286,6 +308,21 @@ export async function rejectOffer(req, res, next) {
 
     if (!isParty) {
       return res.status(403).json({ success: false, message: 'Forbidden.' });
+    }
+
+    if (req.user.role !== 'ADMIN' && !canRespondToOffer(offer, req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'You cannot reject your own offer. The other party accepts or rejects it.',
+      });
+    }
+    // An accepted offer already became an order; rejecting it would leave the order standing
+    // with no accepted negotiation behind it.
+    if (!offerStatusAllowsResponse(offer.status)) {
+      return res.status(409).json({
+        success: false,
+        message: `This offer is ${String(offer.status).toLowerCase()} and can no longer be rejected.`,
+      });
     }
 
     const updated = await offerRepository.updateStatus(id, 'REJECTED');

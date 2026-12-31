@@ -266,6 +266,11 @@ export default function OfferDetailPage() {
   const totalValue = effectivePrice && offer.quantity ? effectivePrice * offer.quantity : null;
   const canAct = [OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING, OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW].includes(offer.status);
   const isRFQ = offer.type === 'RFQ';
+  // Who wrote this? offerSent only lived in this session: after a reload the author saw the
+  // Accept button on their own offer again. The row carries the sender, so read that instead.
+  const isOfferAuthor = Boolean(!isRFQ && offer.senderId && user?.id && offer.senderId === user.id);
+  const isRfqAuthor = Boolean(isRFQ && offer.buyerId && user?.id && offer.buyerId === user.id);
+  const canRespond = !isOfferAuthor && !isRfqAuthor;
 
   /* ── Actions ── */
   const handleAccept = () => {
@@ -649,6 +654,14 @@ export default function OfferDetailPage() {
               </div>
             )}
 
+            {/* The author has nothing to press here: the other party answers. Saying so beats a
+                panel that silently disappears. */}
+            {!canRespond && !offerSent && (
+              <p style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#475569', fontSize: '0.86rem', lineHeight: 1.5 }}>
+                You sent this {isRFQ ? 'request' : 'offer'}. The other party accepts, rejects or counters it.
+              </p>
+            )}
+
             {/* Offer Sent success banner */}
             {offerSent && (
               <div className={styles.offerSentBanner}>
@@ -658,7 +671,7 @@ export default function OfferDetailPage() {
             )}
 
             {/* Seller: Send Offer panel (visible when seller sees a Pending RFQ) */}
-            {isSeller && offer.type === 'RFQ' && offer.status === OFFER_STATUS.PENDING && !offerSent && (
+            {isSeller && offer.type === 'RFQ' && offer.status === OFFER_STATUS.PENDING && canRespond && !offerSent && (
               <>
                 {!showSendOffer ? (
                   <div className={styles.actionBtns}>
@@ -851,7 +864,7 @@ export default function OfferDetailPage() {
             {/* confirmAction is deliberately not part of this condition: it used to unmount the whole
                 panel the moment Accept was clicked, so the address form the accept needs never appeared
                 and the click looked like it did nothing. */}
-            {(!isSeller || offer.type !== 'RFQ' || offer.status !== OFFER_STATUS.PENDING) && !offerSent && !showSendOffer && (
+            {canRespond && (!isSeller || offer.type !== 'RFQ' || offer.status !== OFFER_STATUS.PENDING) && !offerSent && !showSendOffer && (
             <>{!showCounter && confirmAction === null && (
 
               <div className={styles.actionBtns}>

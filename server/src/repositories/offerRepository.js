@@ -3,8 +3,19 @@ import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { taxContextFor, nextInvoiceNumber } from '../services/taxContext.js';
 
 export const offerRepository = {
-  async findMany({ rfqId, senderId, status, skip = 0, limit = 20 } = {}) {
+  /**
+   * Offers, filtered and paginated in the database.
+   *
+   * A party sees the offers on their own RFQs plus the ones they wrote themselves. That filter
+   * used to run in the controller after the page was fetched, so the totals counted the page and
+   * a user with more than a page of offers lost their own rows from page one.
+   */
+  async findMany({ rfqId, rfqIds, senderId, visibleToUserId, status, skip = 0, limit = 20 } = {}) {
+    const visibility = Array.isArray(rfqIds) && visibleToUserId
+      ? { OR: [{ rfqId: { in: rfqIds } }, { senderId: visibleToUserId }] }
+      : {};
     const where = {
+      ...visibility,
       ...(rfqId ? { rfqId } : {}),
       ...(senderId ? { senderId } : {}),
       ...(status ? { status } : {}),
@@ -154,6 +165,22 @@ export const offerRepository = {
       if (!isParty) {
         const err = new Error('Forbidden. You are not a party to this offer.');
         err.statusCode = 403;
+        throw err;
+      }
+
+      // The party who wrote the offer cannot also accept it: that let a buyer send a rupee offer
+      // and confirm it themselves, at their own price, with stock reserved and the listing sold.
+      if (role !== 'ADMIN' && offer.senderId === userId) {
+        const err = new Error('You cannot accept your own offer. The other party accepts or rejects it.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      // A rejected or expired offer is finished. Accepting one now would create an order out of a
+      // negotiation that both sides already closed.
+      if (!['SUBMITTED', 'COUNTER_OFFER', 'ACCEPTED'].includes(offer.status)) {
+        const err = new Error(`This offer is ${offer.status.toLowerCase()} and can no longer be accepted.`);
+        err.statusCode = 409;
         throw err;
       }
 

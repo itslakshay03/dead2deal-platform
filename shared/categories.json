@@ -1,0 +1,15 @@
+[
+  { "name": "Industrial Machinery", "icon": "⚙️", "description": "Pumps, compressors, turbines, CNC machines" },
+  { "name": "Electrical & Electronics", "icon": "⚡", "description": "Panels, transformers, switchgear, LED systems" },
+  { "name": "Metals & Raw Materials", "icon": "🔩", "description": "Steel, aluminium, copper, alloys, pipes" },
+  { "name": "Chemicals & Polymers", "icon": "🧪", "description": "Industrial chemicals, plastics, resins, polymers" },
+  { "name": "Packaging Materials", "icon": "📦", "description": "Cartons, films, drums, labels, pallets" },
+  { "name": "Automotive Components", "icon": "🚗", "description": "Spares, bearings, filters, assemblies" },
+  { "name": "Furniture & Office Equipment", "icon": "🪑", "description": "Desks, seating, storage, office machines" },
+  { "name": "Pharmaceuticals", "icon": "💊", "description": "Excipients, packaging, lab consumables" },
+  { "name": "Textiles & Apparel", "icon": "🧵", "description": "Fabric rolls, yarn, garments, trims" },
+  { "name": "Food & Beverages", "icon": "🍽️", "description": "Packaged stock, ingredients, catering equipment" },
+  { "name": "Construction & Infrastructure", "icon": "🏗️", "description": "Tiles, cement, scaffolding, site equipment" },
+  { "name": "IT Equipment", "icon": "💻", "description": "Laptops, servers, networking, peripherals" },
+  { "name": "Other", "icon": "📋", "description": "Surplus inventory that fits no other category" }
+]

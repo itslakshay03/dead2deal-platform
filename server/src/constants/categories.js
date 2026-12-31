@@ -1,25 +1,16 @@
+import { readFileSync } from 'node:fs';
+
 /**
- * The category list a listing may use.
+ * The category list a listing may use, read from the same file the site's filters use.
  *
- * The seller form and the marketplace filters have to agree on these names: a listing saved as
- * "Electrical Components" sat outside the "Electrical & Electronics" filter, so it was invisible
- * to anyone browsing that category and turned up under a heading nobody had chosen. The list
- * lives here so the server can refuse a category it does not know instead of storing it.
+ * Keeping two lists meant the server accepted categories the filters never offered: listings in
+ * "Construction & Infrastructure" and "IT Equipment" were live but unreachable by browsing.
+ * `shared/categories.json` is the single source; the server refuses anything not on it.
  */
-export const LISTING_CATEGORIES = [
-  'Industrial Machinery',
-  'Electrical & Electronics',
-  'Metals & Raw Materials',
-  'Chemicals & Polymers',
-  'Packaging Materials',
-  'Automotive Components',
-  'Furniture & Office Equipment',
-  'Pharmaceuticals',
-  'Textiles & Apparel',
-  'Food & Beverages',
-  'Construction & Infrastructure',
-  'IT Equipment',
-  'Other',
-];
+const shared = JSON.parse(
+  readFileSync(new URL('../../../shared/categories.json', import.meta.url), 'utf8')
+);
+
+export const LISTING_CATEGORIES = shared.map((category) => category.name);
 
 export default LISTING_CATEGORIES;
