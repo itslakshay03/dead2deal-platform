@@ -35,10 +35,25 @@ export default function ProtectedRoute({ children, requiredRole }) {
   }
 
   if (requiredRole && role?.toLowerCase() !== requiredRole?.toLowerCase()) {
-    // Authenticated but wrong role — send to their home
+    // Signed in, but this page is not for this account. A silent redirect to the home page reads
+    // as a broken link: say what the page is for and offer the way on.
     const userRole = role?.toLowerCase();
     const home = userRole === 'admin' ? '/admin' : (userRole === 'seller' ? '/dashboard' : '/marketplace');
-    return <Navigate to={home} replace />;
+    const page = requiredRole === 'seller' ? 'the seller workspace' : 'the buyer demand board';
+    return (
+      <div style={{ maxWidth: 520, margin: '12vh auto', padding: '0 24px', textAlign: 'center', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', margin: '0 0 10px' }}>
+          This page is for {requiredRole} accounts
+        </h1>
+        <p style={{ color: '#475569', fontSize: 14.5, lineHeight: 1.6, margin: '0 0 18px' }}>
+          You are signed in as a {userRole || 'visitor'}, and {page} belongs to a {requiredRole} account.
+          Your own workspace is one click away.
+        </p>
+        <a href={home} style={{ display: 'inline-block', background: '#0b7a4b', color: '#fff', textDecoration: 'none', padding: '10px 18px', borderRadius: 9, fontWeight: 700 }}>
+          Go to my workspace
+        </a>
+      </div>
+    );
   }
 
   return children;

@@ -16,11 +16,20 @@ export default function BackendStatusBanner() {
   useEffect(() => {
     if (!apiConfig.isConfigured) return undefined;
     let cancelled = false;
-    apiClient
-      .checkHealth()
-      .then(() => { if (!cancelled) setStatus('ok'); })
-      .catch(() => { if (!cancelled) setStatus('down'); });
-    return () => { cancelled = true; };
+    // After first paint, not before it: the check used to fire on mount and the page's first
+    // render waited behind a request that can take a second on a cold API.
+    const run = () => {
+      apiClient
+        .checkHealth()
+        .then(() => { if (!cancelled) setStatus('ok'); })
+        .catch(() => { if (!cancelled) setStatus('down'); });
+    };
+    const idle = typeof requestIdleCallback === 'function' ? requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 2500);
+    return () => {
+      cancelled = true;
+      if (typeof cancelIdleCallback === 'function') cancelIdleCallback(idle);
+      clearTimeout(idle);
+    };
   }, []);
 
   if (status === 'ok' || status === 'checking') return null;
