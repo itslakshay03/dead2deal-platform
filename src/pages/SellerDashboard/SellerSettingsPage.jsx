@@ -72,7 +72,9 @@ export default function SellerSettingsPage() {
         setVerificationMsg(
           res.result.status === 'VERIFIED'
             ? 'Verified.'
-            : 'Format valid, awaiting verification. Your business stays unverified until our team confirms it against the GST portal.'
+            // The status paragraph below already says it is awaiting verification; setting the
+            // same sentence here stacked two identical confirmations.
+            : 'GSTIN submitted.'
         );
       }
     } catch (err) {

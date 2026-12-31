@@ -535,7 +535,10 @@ export async function downloadInvoice(req, res, next) {
 
     // The human number, not a database id nobody can quote on a call.
     lines.push({ text: `Order: ${order.invoiceNumber || order.id}`, gap: 22 });
-    lines.push({ text: `Placed: ${new Date(order.createdAt).toISOString().slice(0, 10)}`, gap: 15 });
+    // Dates on a document an Indian buyer files are IST dates: UTC printed the previous day
+    // for anything placed after 05:30 local time.
+    const istDate = (value) => new Date(value).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+    lines.push({ text: `Placed: ${istDate(order.createdAt)}`, gap: 15 });
     lines.push({ text: `Status: ${order.status}`, gap: 15 });
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Buyer', bold: true, gap: 16 });
@@ -608,7 +611,7 @@ export async function downloadInvoice(req, res, next) {
       lines.push({ text: 'Goods GST is not part of the payout: it is collected for the government and shown on this invoice separately.', gap: 14 });
     }
     lines.push({ text: '', gap: 6 });
-    lines.push({ text: `Issued: ${new Date().toISOString().slice(0, 10)}`, gap: 16 });
+    lines.push({ text: `Issued: ${istDate(new Date())}`, gap: 16 });
     // Numbers are never reused or reissued. Test orders were removed after numbering (0019 and
     // 0020 no longer exist), so the sequence has gaps; saying so on the document saves an
     // accountant from thinking an invoice went missing.
