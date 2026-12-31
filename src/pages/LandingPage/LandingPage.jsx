@@ -19,7 +19,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 
 
 const conditionColorMap = {
-  'New / Unused': { bg: '#ecfdf5', color: '#059669' },
+  'New / Unused': { bg: '#ecfdf5', color: '#047857' },
   'Open Box':     { bg: '#e0f2fe', color: '#0284c7' },
   'Used':         { bg: '#fef3c7', color: '#d97706' },
   'Refurbished':  { bg: '#ede9fe', color: '#7c3aed' },
