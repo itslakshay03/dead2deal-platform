@@ -441,7 +441,9 @@ export default function ProductDetailPage() {
                   whether the company's details have been checked. Anything else is not shown here.
                 </p>
                 <dl className={styles.sellerFacts}>
-                  <div><dt>Location</dt><dd>{[seller.city, seller.state].filter(Boolean).join(', ') || 'Not given'}</dd></div>
+                  {/* The seller record often carries no city while the listing does: the panel
+                      said "Not given" next to a header that showed the inventory city. */}
+                  <div><dt>Location</dt><dd>{[seller.city, seller.state].filter(Boolean).join(', ') || product.location?.display || product.locationCity || 'Not given'}</dd></div>
                   <div><dt>Verification</dt><dd>{seller.verified ? 'Company details checked by the platform' : 'Not verified yet'}</dd></div>
                   <div><dt>Reviews</dt><dd>{sellerReviews.summary?.count ? `${sellerReviews.summary.count} on completed orders` : 'None yet'}</dd></div>
                 </dl>
