@@ -382,4 +382,19 @@
   .systemStatus {
     display: none;
   }
+
+  /* On a phone the breadcrumb prefix wrapped onto a second line and collided with the
+     Marketplace button. Keep only the current page, one line, and make that button icon-only. */
+  .headerBreadcrumbs {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12px;
+  }
+  .headerBreadcrumbs > span:not(:last-child) {
+    display: none;
+  }
+  .marketplaceLink span {
+    display: none;
+  }
 }
