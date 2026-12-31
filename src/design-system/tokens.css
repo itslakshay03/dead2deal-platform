@@ -47,7 +47,7 @@
   --condition-new-bg:      #ecfdf5;
   --condition-openbox:     #0284c7;   /* blue */
   --condition-openbox-bg:  #e0f2fe;
-  --condition-used:        #d97706;   /* amber */
+  --condition-used:        #b45309;   /* amber, dark enough to read on its own tint */
   --condition-used-bg:     #fef3c7;
   --condition-refurb:      #7c3aed;   /* violet */
   --condition-refurb-bg:   #ede9fe;
