@@ -48,7 +48,7 @@ export const companyController = {
   /** POST /company - create or update the business details on the account. */
   async upsert(req, res, next) {
     try {
-      const { companyName, city, state, pan, businessType, billingAddress, warehouseAddress } = req.body || {};
+      const { companyName, city, state, pan, businessType, billingAddress, warehouseAddress, gstin, legalName } = req.body || {};
       if (!companyName) return res.status(400).json({ success: false, message: 'A company name is required.' });
 
       const existing = await getCompanyForUser(req.user.id);
@@ -68,6 +68,22 @@ export const companyController = {
 
       if (!existing) {
         await db.user.update({ where: { id: req.user.id }, data: { companyId: company.id } });
+      }
+
+      // A GSTIN sent with the business details used to be dropped without a word, so a buyer who
+      // filled it in on this form ended up with no GSTIN on their invoices. It goes through the
+      // same verification path as the dedicated endpoint: recorded, set to PENDING, never
+      // silently verified.
+      let gstinResult = null;
+      if (gstin) {
+        const submitted = await submitGstin({
+          companyId: company.id,
+          gstin,
+          legalName,
+          actorId: req.user.id,
+        });
+        gstinResult = submitted.result;
+        return res.status(existing ? 200 : 201).json({ success: true, company: submitted.company, gstin: gstinResult });
       }
 
       res.status(existing ? 200 : 201).json({ success: true, company });

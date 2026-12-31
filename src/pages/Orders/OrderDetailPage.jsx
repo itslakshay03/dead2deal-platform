@@ -6,6 +6,7 @@ import { getOrderById, cancelOrder, downloadInvoice } from '../../services/order
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
+import { useAuth } from '../../context/AuthContext';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -36,7 +37,19 @@ const when = (value) =>
  * The timeline is the order's recorded status changes, oldest first. It shows only what the
  * platform actually recorded: if a step was never recorded, it is not drawn.
  */
+
+function Row({ label, value, strong }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+      <span style={{ color: strong ? '#0f172a' : '#374151', fontWeight: strong ? 700 : 400 }}>{label}</span>
+      <span style={{ color: '#0f172a', fontWeight: strong ? 700 : 500 }}>{value}</span>
+    </div>
+  );
+}
+
 export default function OrderDetailPage() {
+  const { user } = useAuth();
+
   const { id } = useParams();
   const [state, setState] = useState({ loading: true, order: null, error: '' });
 
@@ -140,6 +153,7 @@ export default function OrderDetailPage() {
   };
 
   const events = Array.isArray(order.statusEvents) ? order.statusEvents : [];
+  const isSeller = Boolean(order.sellerId && user?.id && order.sellerId === user.id);
   const item = order.inventoryItem || {};
   const badge = STATUS_STYLE[order.status] || STATUS_STYLE.PROCESSING;
 
@@ -149,10 +163,39 @@ export default function OrderDetailPage() {
         <ArrowLeft size={16} /> All orders
       </Link>
 
+      {/* The seller's side of the money, and the platform's cut, in one place. It was only visible
+          by working it out from the invoice PDF. */}
+      {order.commissionAmount !== null && order.commissionAmount !== undefined && (
+        <div style={{ ...card, marginBottom: 16 }}>
+          <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>{isSeller ? 'Your payout' : 'Money on this order'}</h3>
+          <div style={{ display: 'grid', gap: 6, fontSize: 13.5 }}>
+            <Row label="Order total" value={inr(order.totalAmount)} />
+            <Row label={`Platform commission${order.commissionPercent != null ? ` (${order.commissionPercent}%)` : ''}`} value={`- ${inr(order.commissionAmount)}`} />
+            {order.gstAmount != null && (
+              <Row label={`GST on commission${order.gstRatePercent != null ? ` (${order.gstRatePercent}%)` : ''}`} value={`- ${inr(order.gstAmount)}`} />
+            )}
+            {order.goodsGstAmount != null && (
+              <Row label={`GST on goods${order.goodsGstRatePercent != null ? ` (${order.goodsGstRatePercent}%)` : ''}`} value={inr(order.goodsGstAmount)} />
+            )}
+            <div style={{ borderTop: '1px solid #e5e7eb', margin: '6px 0' }} />
+            <Row
+              label={isSeller ? 'You receive' : 'Seller receives'}
+              value={inr(Number(order.totalAmount) - Number(order.commissionAmount) - Number(order.gstAmount || 0))}
+              strong
+            />
+          </div>
+          <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#6b7280' }}>
+            The commission and the GST on it are deducted from the seller. GST on goods is collected from the buyer.
+          </p>
+        </div>
+      )}
+
       <div style={{ ...card, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontSize: 12, color: '#6b7280', fontFamily: 'monospace' }}>Order #{order.id.slice(0, 8)}</div>
+            <div style={{ fontSize: 12, color: '#6b7280', fontFamily: 'monospace' }}>
+              Order {order.invoiceNumber || `#${order.id.slice(0, 8)}`}
+            </div>
             <h2 style={{ margin: '4px 0 6px', fontSize: 20 }}>{item.title || item.productName || 'Listing'}</h2>
             <div style={{ fontSize: 13, color: '#6b7280' }}>
               {order.quantity} {item.unit || 'units'} · {inr(order.totalAmount)} total
