@@ -219,7 +219,7 @@ export const offerRepository = {
             inventoryItemId,
             quantity: offer.quantity,
             totalAmount: Math.round(Number(offer.amount) * Number(offer.quantity) * 100) / 100,
-            ...priceBreakdownFor({ unitPrice: offer.amount, quantity: offer.quantity }),
+            ...priceBreakdownFor({ unitPrice: Number(offer.amount), quantity: offer.quantity }),
             status: 'PROCESSING',
             shippingAddress,
             offerId: offer.id,

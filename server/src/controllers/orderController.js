@@ -198,7 +198,7 @@ export async function createOrder(req, res, next) {
           inventoryItemId: item.id,
           quantity: validatedData.quantity,
           totalAmount,
-          ...priceBreakdownFor({ unitPrice: item.unitPrice, quantity: validatedData.quantity }),
+          ...priceBreakdownFor({ unitPrice, quantity: validatedData.quantity }),
           status: 'PROCESSING',
           shippingAddress: validatedData.shippingAddress || '',
           offerId: validatedData.offerId || null,
