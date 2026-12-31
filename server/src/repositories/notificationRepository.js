@@ -1,10 +1,17 @@
 import { db } from '../config/db.js';
 
 export const notificationRepository = {
-  async findByUserId(userId) {
-    return await db.notification.findMany({
-      where: { userId },
-    });
+  async findByUserId(userId, { skip = 0, limit = 50 } = {}) {
+    const [notifications, total] = await Promise.all([
+      db.notification.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      db.notification.count({ where: { userId } }),
+    ]);
+    return { notifications, total };
   },
 
   async create(data) {

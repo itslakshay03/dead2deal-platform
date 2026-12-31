@@ -54,12 +54,16 @@ export async function raiseDispute(req, res, next) {
 export async function listDisputes(req, res, next) {
   try {
     const isAdmin = req.user.role === 'ADMIN';
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
     const disputes = await disputeRepository.list({
       status: req.query.status || undefined,
       raisedById: isAdmin ? undefined : req.user.id,
       orderId: req.query.orderId || undefined,
+      limit,
+      offset: (page - 1) * limit,
     });
-    res.status(200).json({ success: true, disputes });
+    res.status(200).json({ success: true, disputes, page, limit });
   } catch (err) {
     next(err);
   }

@@ -17,8 +17,8 @@ router.use(requireAuth);
 router.get('/', getOffers);
 router.get('/:id', getOfferById);
 router.post('/', idempotency('POST /offers'), createOffer);
-router.post('/:id/counter', counterOffer);
-router.post('/:id/accept', acceptOffer);
+router.post('/:id/counter', idempotency('POST /offers/:id/counter'), counterOffer);
+router.post('/:id/accept', idempotency('POST /offers/:id/accept'), acceptOffer);
 router.post('/:id/reject', rejectOffer);
 
 export default router;

@@ -2,11 +2,21 @@ import { notificationRepository } from '../repositories/notificationRepository.j
 
 export async function getNotifications(req, res, next) {
   try {
-    const notifications = await notificationRepository.findByUserId(req.user.id);
+    // A feed has no natural end, so it is paginated and capped: an account with thousands of
+    // notifications must not be able to ask for all of them in one request.
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+    const { notifications, total } = await notificationRepository.findByUserId(req.user.id, {
+      skip: (page - 1) * limit,
+      limit,
+    });
     res.status(200).json({
       success: true,
       notifications,
-      total: notifications.length,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit) || 1,
     });
   } catch (err) {
     next(err);

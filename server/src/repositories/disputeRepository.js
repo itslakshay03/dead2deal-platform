@@ -33,7 +33,7 @@ export const disputeRepository = {
     return rows;
   },
 
-  async list({ orderId, raisedById, status, limit = 50 } = {}) {
+  async list({ orderId, raisedById, status, limit = 50, offset = 0 } = {}) {
     const where = [];
     const params = [];
     if (orderId) { params.push(orderId); where.push(`"orderId" = $${params.length}`); }
@@ -41,7 +41,7 @@ export const disputeRepository = {
     if (status) { params.push(status); where.push(`"status" = $${params.length}`); }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const rows = await db.$queryRawUnsafe(
-      `SELECT ${COLUMNS} FROM "Dispute" ${clause} ORDER BY "createdAt" DESC LIMIT ${Number(limit)}`,
+      `SELECT ${COLUMNS} FROM "Dispute" ${clause} ORDER BY "createdAt" DESC LIMIT ${Math.min(Math.max(Number(limit) || 50, 1), 200)} OFFSET ${Math.max(Number(offset) || 0, 0)}`,
       ...params
     );
     return rows;
