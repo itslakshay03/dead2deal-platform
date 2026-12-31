@@ -302,6 +302,55 @@ export const adminController = {
     }
   },
 
+  /**
+   * Delete an account outright, for cleaning up test accounts.
+   *
+   * Refused when the account carries trade: orders, offers or disputes are financial records and
+   * deleting the user would orphan them. Suspending is the answer there.
+   */
+  async deleteUser(req, res, next) {
+    try {
+      const { id } = req.params;
+      if (id === req.user.id) {
+        return res.status(400).json({ success: false, message: 'You cannot delete the account you are signed in with.' });
+      }
+      const user = await db.user.findUnique({ where: { id }, select: { id: true, email: true, role: true } });
+      if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+      const [orders, offers, disputes] = await Promise.all([
+        db.order.count({ where: { OR: [{ buyerId: id }, { sellerId: id }] } }),
+        db.offer.count({ where: { senderId: id } }),
+        db.dispute.count({ where: { OR: [{ raisedById: id }, { againstId: id }] } }),
+      ]);
+      if (orders + offers + disputes > 0) {
+        return res.status(409).json({
+          success: false,
+          message: `This account has ${orders} order(s), ${offers} offer(s) and ${disputes} dispute(s). Those are financial records, so the account can be suspended but not deleted.`,
+        });
+      }
+
+      await db.$transaction(async (tx) => {
+        await tx.notification.deleteMany({ where: { userId: id } }).catch(() => null);
+        await tx.rfq.deleteMany({ where: { OR: [{ buyerId: id }, { sellerId: id }] } }).catch(() => null);
+        await tx.inventoryItem.deleteMany({ where: { sellerId: id } }).catch(() => null);
+        await tx.wishlistItem?.deleteMany?.({ where: { userId: id } }).catch(() => null);
+        await tx.user.delete({ where: { id } });
+      });
+
+      await auditLogRepository.create({
+        adminUserId: req.user.id,
+        action: 'USER_DELETED',
+        entityType: 'USER',
+        entityId: id,
+        details: { email: user.email, role: user.role },
+      }).catch(() => null);
+
+      res.status(200).json({ success: true, message: 'Account deleted.' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async updateUserStatus(req, res, next) {
     try {
       const { id } = req.params;

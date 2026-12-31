@@ -40,7 +40,10 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
   const role = String(user?.role || '').toLowerCase();
   const NAV_ITEMS = role === 'buyer' ? BUYER_NAV_ITEMS : SELLER_NAV_ITEMS;
   const displayName = seller?.name || user?.name || (role === 'buyer' ? 'Buyer' : 'Seller');
-  const displayLocation = seller?.location || user?.company?.city || '—';
+  // Under the account name the portal shows the company. A bare dash read as missing data.
+  const displayCompany =
+    seller?.company || user?.company?.companyName || user?.company || 'Company not provided';
+  const displayLocation = seller?.location || user?.company?.city || null;
   const initials = String(displayName)
     .split(/\s+/)
     .filter(Boolean)
@@ -84,7 +87,8 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
           </div>
           <div className={styles.sellerInfo}>
             <p className={styles.sellerName}>{displayName}</p>
-            <p className={styles.sellerLocation}>{displayLocation}</p>
+            <p className={styles.sellerLocation}>{displayCompany}</p>
+            {displayLocation && <p className={styles.sellerLocation}>{displayLocation}</p>}
           </div>
           {seller?.verified && (
             <span className={styles.verifiedDot} title="Verified Business" />

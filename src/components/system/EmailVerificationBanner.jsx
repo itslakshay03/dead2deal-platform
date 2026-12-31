@@ -95,20 +95,22 @@ export default function EmailVerificationBanner() {
         zIndex: 210,
         display: 'flex',
         flexWrap: 'wrap',
-        gap: 12,
-        alignItems: 'flex-start',
+        gap: 10,
+        alignItems: 'center',
         background: '#eff6ff',
         borderTop: '1px solid #bfdbfe',
-        padding: '12px 20px',
+        padding: '8px 14px',
         fontFamily: 'Inter, system-ui, sans-serif',
         boxShadow: '0 -6px 18px rgba(15, 23, 42, 0.08)',
       }}
     >
       <MailWarning size={18} style={{ color: '#1d4ed8', flexShrink: 0, marginTop: 2 }} />
       <div style={{ flex: 1 }}>
-        <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#1e3a8a' }}>Confirm your email address</p>
-        <p style={{ margin: '3px 0 0', fontSize: 13, lineHeight: 1.5, color: '#1e3a8a' }}>
-          We have not confirmed {user?.email || 'your address'} yet. Confirming it lets buyers and sellers know the address reaches you.
+        <p style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: '#1e3a8a' }}>Confirm your email address</p>
+        {/* One short line: the long version wrapped to three lines on a phone and the bar took a
+            fifth of the screen, sitting over the cart totals. */}
+        <p style={{ margin: '2px 0 0', fontSize: 12.5, lineHeight: 1.4, color: '#1e3a8a' }}>
+          {user?.email || 'Your address'} is not confirmed yet.
         </p>
         {note && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#1e40af' }}>{note}</p>}
       </div>

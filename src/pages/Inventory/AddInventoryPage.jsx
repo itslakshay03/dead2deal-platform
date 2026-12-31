@@ -469,7 +469,7 @@ function ReviewStep({ data }) {
       <div style={{ padding: 'var(--space-4)', background: '#f0f9ff', borderRadius: 'var(--radius-lg)', display: 'flex', gap: 'var(--space-2)' }}>
         <Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#0284c7' }} />
         <p style={{ fontSize: 'var(--font-size-xs)', color: '#0369a1', margin: 0 }}>
-          After submission, Dead2Deal will generate a mock Inventory Intelligence analysis covering market demand, recommended pricing, buyer segments, and recovery strategy.
+          After you publish, the listing appears in the marketplace and buyers can raise an RFQ against it. Inventory Intelligence (demand, recommended pricing, buyer matching) is not part of this release.
         </p>
       </div>
     </div>

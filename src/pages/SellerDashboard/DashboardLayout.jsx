@@ -13,6 +13,8 @@ function useSignedInSeller() {
   if (!user) return null;
 
   const name = user.company || user.name || 'Your business';
+  // Shown under the account name; a dash told the reader nothing.
+  const companyLabel = user.company || 'Company not provided';
   const initials = name
     .split(' ')
     .filter(Boolean)
@@ -25,6 +27,7 @@ function useSignedInSeller() {
     id: user.id,
     name,
     contactName: user.name || '',
+    company: companyLabel,
     initials,
     verified: user.verified ?? false,
     memberSince: user.memberSince || '',

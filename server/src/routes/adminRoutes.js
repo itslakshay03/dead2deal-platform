@@ -24,6 +24,7 @@ router.post('/verifications/:id/review', adminController.reviewVerification);
 router.get('/users', adminController.getUsers);
 router.get('/users/:id', adminController.getUser);
 router.patch('/users/:id/status', adminController.updateUserStatus);
+router.delete('/users/:id', adminController.deleteUser);
 
 // ── Buyer Management ─────────────────────────────────────────────────
 router.get('/buyers', adminController.getBuyers);

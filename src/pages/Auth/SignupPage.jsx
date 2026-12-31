@@ -214,7 +214,7 @@ export default function SignupPage() {
                   <input id="su-password" type={showPwd ? 'text' : 'password'}
                     className={`${f.input} ${f.inputPadRight} ${errors.password ? f.inputError : ''}`}
                     placeholder="Min. 8 characters"
-                    value={form.password} onChange={e => setField('password', e.target.value)} autoComplete="new-password" />
+                    value={form.password} onChange={e => setField('password', e.target.value)} maxLength={128} autoComplete="new-password" />
                   <button type="button" className={f.eyeBtn} onClick={() => setShowPwd(p => !p)} aria-label="Toggle password">
                     {showPwd ? <EyeOff size={15}/> : <Eye size={15}/>}
                   </button>
@@ -227,7 +227,7 @@ export default function SignupPage() {
                   <input id="su-confirm" type={showCfm ? 'text' : 'password'}
                     className={`${f.input} ${f.inputPadRight} ${errors.confirm ? f.inputError : ''}`}
                     placeholder="Re-enter password"
-                    value={form.confirm} onChange={e => setField('confirm', e.target.value)} autoComplete="new-password" />
+                    value={form.confirm} onChange={e => setField('confirm', e.target.value)} maxLength={128} autoComplete="new-password" />
                   <button type="button" className={f.eyeBtn} onClick={() => setShowCfm(p => !p)} aria-label="Toggle confirm password">
                     {showCfm ? <EyeOff size={15}/> : <Eye size={15}/>}
                   </button>
@@ -251,7 +251,7 @@ export default function SignupPage() {
                 <label className={f.label} htmlFor="su-location">City / Location <span className={f.required}>*</span></label>
                 <input id="su-location" type="text" className={`${f.input} ${errors.location ? f.inputError : ''}`}
                   placeholder="Mumbai, MH"
-                  value={form.location} onChange={e => setField('location', e.target.value)} />
+                  value={form.location} onChange={e => setField('location', e.target.value)} maxLength={80} />
                 {errors.location && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.location}</p>}
               </div>
             </div>

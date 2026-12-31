@@ -78,6 +78,11 @@ class ApiClient {
     if (this.refreshPromise && !endpoint.includes('/auth/')) {
       await this.refreshPromise.catch(() => null);
     }
+    // A token that has already expired is refreshed before the request goes out, so a screen that
+    // fires five calls at once does not produce five 401s.
+    if (!endpoint.includes('/auth/') && this.getRefreshToken() && this.isAccessTokenExpired()) {
+      try { await this.refreshToken(); } catch { /* the request below will surface the 401 */ }
+    }
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
     const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers = {
@@ -277,6 +282,21 @@ class ApiClient {
 
   async getMe() {
     return this.get('/auth/me');
+  }
+
+  /** True when the stored access token is missing, unreadable or past its expiry. */
+  isAccessTokenExpired(skewSeconds = 20) {
+    const token = this.getAccessToken();
+    if (!token) return true;
+    const payload = String(token).split('.')[1];
+    if (!payload) return false; // not a JWT we can read; let the server decide
+    try {
+      const json = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+      if (!json?.exp) return false;
+      return Date.now() >= (Number(json.exp) - skewSeconds) * 1000;
+    } catch {
+      return false;
+    }
   }
 
   async refreshToken() {

@@ -309,6 +309,7 @@ export default function ContactPage() {
                         id="message"
                         name="message"
                         rows={4}
+                        maxLength={2000}
                         placeholder="Please describe your requirements, stock quantities, or specific questions..."
                         value={formData.message}
                         onChange={handleChange}

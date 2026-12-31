@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
               {error && <p className={f.errorMsg}><AlertCircle size={11} />{error}</p>}
             </div>
 
-            <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-400)', margin: 0 }}>
+            <p style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-gray-600)', margin: 0 }}>
               For security reasons, we don't confirm whether an email address exists in our system.
             </p>
 

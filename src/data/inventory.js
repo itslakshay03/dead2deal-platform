@@ -371,7 +371,7 @@ export function generateMockIntelligence(formData) {
     deadStockRisk: t.risk,
     recoveryOpportunity: t.opp,
     recoveryStrategy: t.strategy,
-    disclaimer: 'Prototype recommendations — not real AI predictions. For guidance only.',
+    disclaimer: 'Inventory Intelligence is not included in this release. Nothing on this screen is a prediction.',
   };
 }
 

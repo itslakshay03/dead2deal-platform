@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Search, ShieldCheck, UserX, UserCheck } from 'lucide-react';
+import { Search, ShieldCheck, UserX, UserCheck, Trash2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { adminService } from '../../services/adminService';
 
@@ -35,6 +35,21 @@ export default function AdminUsersPage() {
   }, [search, role]);
 
   useEffect(() => { load(); }, [load]);
+
+  const removeUser = async (user) => {
+    const ok = window.confirm(`Delete ${user.email}? This cannot be undone. Accounts with orders, offers or disputes can only be suspended.`);
+    if (!ok) return;
+    setBusyId(user.id);
+    setError('');
+    try {
+      await adminService.deleteUser(user.id);
+      await load();
+    } catch (err) {
+      setError(err?.message || 'The account could not be deleted.');
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const toggleStatus = async (user) => {
     const next = user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
@@ -128,6 +143,19 @@ export default function AdminUsersPage() {
                 }}
               >
                 {user.status === 'ACTIVE' ? <><UserX size={13} /> Suspend</> : <><UserCheck size={13} /> Reinstate</>}
+              </button>
+              {/* Removing a test account for good; the API refuses when it carries trade. */}
+              <button
+                type="button"
+                onClick={() => removeUser(user)}
+                disabled={busyId === user.id}
+                style={{
+                  border: '1px solid #e5e7eb', background: '#fff', color: '#b91c1c',
+                  borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                }}
+              >
+                <Trash2 size={13} /> Delete
               </button>
             </div>
           ))}

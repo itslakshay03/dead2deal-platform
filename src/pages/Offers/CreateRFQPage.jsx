@@ -154,7 +154,7 @@ export default function CreateRFQPage() {
       <div className={styles.page}>
         <PublicNavbar variant="marketplace" />
         <div style={{ padding: '4rem 1.5rem', textAlign: 'center', maxWidth: 560, margin: '0 auto' }}>
-          <h2>{productError || 'Listing not found'}</h2>
+          <h1 style={{ fontSize: '1.35rem', margin: '0 0 8px' }}>{productError || 'Listing not found'}</h1>
           <p style={{ color: '#4b5563', fontSize: 14 }}>
             An RFQ has to be raised against a live listing. It may have been sold or withdrawn.
           </p>
@@ -386,6 +386,7 @@ export default function CreateRFQPage() {
                       className={`${styles.input} ${styles.inputWithAddon} ${errors.companyName ? styles.inputError : ''}`}
                       value={form.companyName}
                       onChange={e => handleChange('companyName', e.target.value)}
+                      maxLength={160}
                       placeholder="Your registered business name"
                     />
                   </div>
@@ -405,6 +406,7 @@ export default function CreateRFQPage() {
                         className={`${styles.input} ${styles.inputWithAddon} ${errors.contactPerson ? styles.inputError : ''}`}
                         value={form.contactPerson}
                         onChange={e => handleChange('contactPerson', e.target.value)}
+                        maxLength={120}
                         placeholder="Full name"
                       />
                     </div>

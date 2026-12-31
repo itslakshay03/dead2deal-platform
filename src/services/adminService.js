@@ -26,6 +26,10 @@ export const adminService = {
     return await apiClient.get(`/admin/users/${id}`);
   },
 
+  async deleteUser(id) {
+    return await apiClient.delete(`/admin/users/${id}`);
+  },
+
   async updateUserStatus(id, status) {
     return await apiClient.patch(`/admin/users/${id}/status`, { status });
   },
