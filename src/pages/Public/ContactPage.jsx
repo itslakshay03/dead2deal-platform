@@ -9,6 +9,7 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import styles from './ContactPage.module.css';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { CONTACT, mailto } from '../../config/contact';
 
 export default function ContactPage() {
   usePageMeta({
@@ -53,13 +54,22 @@ export default function ContactPage() {
       return;
     }
     setErrors({});
-    setLoading(true);
 
-    // Simulate API dispatch
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 600);
+    // There is no contact endpoint yet, and a form that pretends to have sent something is
+    // worse than no form: this opens the visitor's mail app with the enquiry already written,
+    // addressed to the one inbox the platform actually reads.
+    const subject = `Website enquiry: ${String(formData.inquiryType).replace(/_/g, ' ')}`;
+    const body = [
+      `Name: ${formData.fullName}`,
+      `Company: ${formData.company}`,
+      `Email: ${formData.email}`,
+      `Phone: ${formData.phone}`,
+      `Category: ${formData.category}`,
+      '',
+      formData.message,
+    ].join('\n');
+    window.location.href = `${mailto(subject)}&body=${encodeURIComponent(body)}`;
+    setSubmitted(true);
   };
 
   const handleChange = (e) => {
@@ -107,9 +117,9 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h4>Email Support</h4>
-                    <p>Response within 2 hours during business days.</p>
-                    <a href="mailto:support@dead2deal.in" className={styles.cardLink}>
-                      support@dead2deal.in
+                    <p>One inbox for buyers, sellers and the operations desk.</p>
+                    <a href={mailto()} className={styles.cardLink}>
+                      {CONTACT.email}
                     </a>
                   </div>
                 </div>
@@ -120,9 +130,9 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <h4>Trade Desk &amp; Operations</h4>
-                    <p>Mon – Sat, 9:00 AM – 7:00 PM IST.</p>
-                    <a href="tel:+919810022334" className={styles.cardLink}>
-                      +91 98100 XXXXX / 011-4982XXXX
+                    <p>Put your order or RFQ number in the subject line and it reaches the desk.</p>
+                    <a href={mailto('Trade desk')} className={styles.cardLink}>
+                      {CONTACT.email}
                     </a>
                   </div>
                 </div>
@@ -132,10 +142,10 @@ export default function ContactPage() {
                     <MapPin size={20} />
                   </div>
                   <div>
-                    <h4>Corporate Headquarters</h4>
+                    <h4>Registered Office</h4>
                     <p>Dead2Deal Technologies Pvt. Ltd.</p>
                     <address className={styles.address}>
-                      Tower B, 7th Floor, DLF Cyber City, Phase III, Gurugram / New Delhi NCR, 122002, India
+                      India. The full postal address is published here once the entity registration is complete.
                     </address>
                   </div>
                 </div>
@@ -146,7 +156,7 @@ export default function ContactPage() {
                 <ShieldCheck size={24} className={styles.trustIcon} />
                 <div>
                   <h4>GST &amp; Escrow Security Hotline</h4>
-                  <p>For urgent deal settlement, payment verification, or logistics dispute assistance, contact escrow@dead2deal.in.</p>
+                  <p>For urgent deal settlement, payment verification, or logistics dispute assistance, write to {CONTACT.email} with "Escrow" in the subject line.</p>
                 </div>
               </div>
             </div>
@@ -159,14 +169,15 @@ export default function ContactPage() {
                     <div className={styles.successIcon}>
                       <CheckCircle2 size={48} />
                     </div>
-                    <h3>Message Received!</h3>
+                    <h3>Your enquiry is ready to send</h3>
                     <p>
-                      Thank you, <strong>{formData.fullName}</strong>. A Dead2Deal commercial representative will contact you at <strong>{formData.email}</strong> or <strong>{formData.phone}</strong> within 2 hours.
+                      Your mail app should have opened with the details you entered, addressed to{' '}
+                      <strong>{CONTACT.email}</strong>. Send it from there and it reaches us.
                     </p>
-                    <div className={styles.ticketDetails}>
-                      <span>Inquiry ID: <strong>D2D-INQ-{Math.floor(100000 + Math.random() * 900000)}</strong></span>
-                      <span>Department: {formData.inquiryType.replace('_', ' ').toUpperCase()}</span>
-                    </div>
+                    <p>
+                      Nothing was sent from this page by itself. If your mail app did not open, write
+                      to <a href={mailto()} className={styles.cardLink}>{CONTACT.email}</a> directly.
+                    </p>
                     <button
                       className={styles.resetBtn}
                       onClick={() => {
@@ -189,7 +200,7 @@ export default function ContactPage() {
                 ) : (
                   <form onSubmit={handleSubmit} noValidate>
                     <h3 className={styles.formTitle}>Submit Business Inquiry</h3>
-                    <p className={styles.formSub}>Fill out the details below and we’ll route your ticket to the relevant specialist.</p>
+                    <p className={styles.formSub}>Fill out the details and your mail app opens with the enquiry ready to send.</p>
 
                     <div className={styles.formGroup}>
                       <label htmlFor="inquiryType">Inquiry Type *</label>
@@ -259,7 +270,7 @@ export default function ContactPage() {
                           type="tel"
                           id="phone"
                           name="phone"
-                          placeholder="+91 98765 XXXXX"
+                          placeholder="Your phone number"
                           value={formData.phone}
                           onChange={handleChange}
                           className={`${styles.formInput} ${errors.phone ? styles.inputError : ''}`}
