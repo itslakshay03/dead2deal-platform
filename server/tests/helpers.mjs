@@ -1,10 +1,16 @@
 import app from '../src/app.js';
+import { setGoodsGstRates } from '../src/services/platformSettings.js';
+import { LISTING_CATEGORIES } from '../src/constants/categories.js';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('Refusing to run tests against a production environment.');
 }
 
 export async function startTestServer() {
+  // Goods GST is the client's per-category rate and the order path refuses without one, so the
+  // test database is configured the way the desk configures it. 18% is the rate the CI
+  // environment has always used; a test that needs another rate sets it itself.
+  await setGoodsGstRates(Object.fromEntries(LISTING_CATEGORIES.map((c) => [c, 18]))).catch(() => null);
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const { port } = server.address();
