@@ -86,7 +86,7 @@ export default function AdminOrdersPage() {
   const money = (value) =>
     value === null || value === undefined
       ? 'Not set'
-      : `₹${Number(value).toLocaleString('en-IN')}`;
+      : `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   return (
     <AdminLayout>
@@ -277,12 +277,12 @@ export default function AdminOrdersPage() {
                 </dd>
                 <dt style={{ color: '#64748b' }}>HSN/SAC</dt>
                 <dd style={{ margin: 0 }}>{detail.hsnCode || detail.inventoryItem?.hsnCode || 'Not recorded'}</dd>
-                <dt style={{ color: '#64748b' }}>Freight</dt><dd style={{ margin: 0 }}>{detail.freightAmount != null ? money(detail.freightAmount) : 'Quoted after review'}</dd>
+                <dt style={{ color: '#64748b' }}>Freight</dt><dd style={{ margin: 0 }}>{detail.freightAmount != null ? money(detail.freightAmount) : 'Quoted separately, not included in this total'}</dd>
                 <dt style={{ color: '#64748b' }}>Order total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
                 <dt style={{ color: '#64748b' }}>Payout due</dt>
                 <dd style={{ margin: 0 }}>
                   {detail.commissionAmount != null
-                    ? money(Number(detail.totalAmount) - Number(detail.commissionAmount) - Number(detail.gstAmount || 0))
+                    ? money(Number(detail.subtotal ?? detail.totalAmount) - Number(detail.commissionAmount) - Number(detail.gstAmount || 0))
                     : 'Cannot compute without a commission'}
                 </dd>
                 <dt style={{ color: '#64748b' }}>Payment</dt>

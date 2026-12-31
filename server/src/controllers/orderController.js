@@ -550,13 +550,17 @@ export async function downloadInvoice(req, res, next) {
     // The seller's side of the same money: the commission and the GST on it are deducted from the
     // seller, so the invoice says what they actually receive instead of leaving the reader to work
     // it out. A null rate means the platform has not configured one, and then nothing is claimed.
+    // The seller is paid on the taxable value of the goods. Goods GST is collected for the
+    // government and passes through, so paying the seller the tax-inclusive total would hand them
+    // the buyer's tax.
     const total = money(order.totalAmount) ?? 0;
+    const taxableValue = money(order.subtotal) ?? total;
     const commission = money(order.commissionAmount);
     const commissionGst = money(order.gstAmount);
     if (commission !== null) {
-      const net = Math.round((total - commission - (commissionGst ?? 0)) * 100) / 100;
-      lines.push({ text: `Seller payout: ${inr(total)} - ${inr(commission)} commission${commissionGst !== null ? ` - ${inr(commissionGst)} GST on commission` : ''} = ${inr(net)}`, gap: 14 });
-      lines.push({ text: 'The commission and the GST on it are deducted from the seller, not charged to the buyer on top of the total.', gap: 14 });
+      const net = Math.round((taxableValue - commission - (commissionGst ?? 0)) * 100) / 100;
+      lines.push({ text: `Seller payout: ${inr(taxableValue)} taxable value - ${inr(commission)} commission${commissionGst !== null ? ` - ${inr(commissionGst)} GST on commission` : ''} = ${inr(net)}`, gap: 14 });
+      lines.push({ text: 'Goods GST is not part of the payout: it is collected for the government and shown on this invoice separately.', gap: 14 });
     }
     lines.push({ text: '', gap: 6 });
     lines.push({ text: `Issued: ${new Date().toISOString().slice(0, 10)}`, gap: 16 });

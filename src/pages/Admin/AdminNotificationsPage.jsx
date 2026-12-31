@@ -84,8 +84,9 @@ export default function AdminNotificationsPage() {
               />
             </div>
           </div>
+          {/* While the first page is in flight the count is unknown, not zero. */}
           <span style={{ fontSize: 13, color: '#64748b' }}>
-            {total} notification{total === 1 ? '' : 's'} recorded
+            {loading ? 'Loading…' : `${total} notification${total === 1 ? '' : 's'} recorded`}
           </span>
         </div>
 

@@ -72,7 +72,7 @@ function AcceptedState({ offer, onGoBack }) {
         </div>
         <div className={styles.dealRow}>
           <span className={styles.dealLabel}>Quantity</span>
-          <span className={styles.dealValue}>{offer.quantity?.toLocaleString('en-IN')} units</span>
+          <span className={styles.dealValue}>{offer.quantity?.toLocaleString('en-IN')} {Number(offer.quantity) === 1 ? 'unit' : 'units'}</span>
         </div>
         <div className={styles.dealRow}>
           <span className={styles.dealLabel}>Agreed Price</span>
@@ -432,7 +432,7 @@ export default function OfferDetailPage() {
                   <div className={styles.productMeta}>
                     <span className={styles.productMetaRow}>
                       <Package size={12} />
-                      Available: <strong>{offer.availableQty?.toLocaleString('en-IN')} units</strong>
+                      Available: <strong>{offer.availableQty?.toLocaleString('en-IN')} {Number(offer.availableQty) === 1 ? 'unit' : 'units'}</strong>
                     </span>
                     <span className={styles.productMetaRow}>
                       Listed at: <strong>{fmtPrice(offer.listedPrice)} / unit</strong>
@@ -455,7 +455,7 @@ export default function OfferDetailPage() {
                 </div>
                 <div className={styles.dataRow}>
                   <span className={styles.dataLabel}>Quantity</span>
-                  <span className={styles.dataValue}>{offer.quantity?.toLocaleString('en-IN')} units</span>
+                  <span className={styles.dataValue}>{offer.quantity?.toLocaleString('en-IN')} {Number(offer.quantity) === 1 ? 'unit' : 'units'}</span>
                 </div>
                 <div className={styles.dataRow}>
                   <span className={styles.dataLabel}>
@@ -606,7 +606,7 @@ export default function OfferDetailPage() {
                     {event.price != null && (
                       <span>
                         <span className={styles.timelinePrice}>{fmtPrice(event.price)}</span>
-                        <span className={styles.timelineQty}>× {event.quantity} units</span>
+                        <span className={styles.timelineQty}>× {event.quantity} {Number(event.quantity) === 1 ? 'unit' : 'units'}</span>
                       </span>
                     )}
                     {event.message && (
@@ -723,7 +723,7 @@ export default function OfferDetailPage() {
                       <div style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 700, padding: '6px 0' }}>
                         Total Offer Value: {fmtINR(Number(sendOfferForm.offerPrice) * Number(sendOfferForm.quantity))}
                         <span style={{ color: '#6b7280', fontWeight: 400, marginLeft: 8 }}>
-                          ({Number(sendOfferForm.quantity).toLocaleString('en-IN')} units × ₹{Number(sendOfferForm.offerPrice).toLocaleString('en-IN')})
+                          ({Number(sendOfferForm.quantity).toLocaleString('en-IN')} {Number(sendOfferForm.quantity) === 1 ? 'unit' : 'units'} × ₹{Number(sendOfferForm.offerPrice).toLocaleString('en-IN')})
                         </span>
                       </div>
                     )}
@@ -793,7 +793,7 @@ export default function OfferDetailPage() {
                 {confirmAction === 'accept' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
                     <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
-                      Confirm: accept this request at {fmtPrice(effectivePrice)} / unit for {offer.quantity} units? This creates the order.
+                      Confirm: accept this request at {fmtPrice(effectivePrice)} / unit for {offer.quantity} {Number(offer.quantity) === 1 ? 'unit' : 'units'}? This creates the order.
                     </p>
                     <label htmlFor="accept-address-rfq" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
                       Delivery address for this order

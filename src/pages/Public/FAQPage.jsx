@@ -38,7 +38,7 @@ const FAQS = [
   {
     category: 'Pricing & RFQs',
     question: 'Are prices inclusive of GST and freight?',
-    answer: 'The listed price is the seller\u2019s unit rate for the goods only. Freight is quoted by the seller after they see the destination and the load, and GST follows the seller\u2019s tax invoice. Both appear on the order and the invoice, and neither is charged on the marketplace until the seller confirms them.',
+    answer: 'The listed price is the seller\u2019s unit rate for the goods only. GST on the goods is added to the order total at the rate the platform holds for that category, and it is shown as its own line on the invoice. Freight is quoted by the seller after they see the destination and the load, so it is not part of the order total; the invoice says so.',
   },
   {
     category: 'Logistics & Inspection',

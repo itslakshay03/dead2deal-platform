@@ -192,23 +192,24 @@ export default function OrderDetailPage() {
         <div style={{ ...card, marginBottom: 16 }}>
           <h3 style={{ margin: '0 0 10px', fontSize: 15 }}>{isSeller ? 'Your payout' : 'Money on this order'}</h3>
           <div style={{ display: 'grid', gap: 6, fontSize: 13.5 }}>
+            <Row label="Taxable value of the goods" value={inr(order.subtotal ?? order.totalAmount)} />
+            {order.goodsGstAmount != null && (
+              <Row label={`GST on goods${order.goodsGstRatePercent != null ? ` (${order.goodsGstRatePercent}%)` : ''}`} value={`+ ${inr(order.goodsGstAmount)}`} />
+            )}
             <Row label="Order total" value={inr(order.totalAmount)} />
             <Row label={`Platform commission${order.commissionPercent != null ? ` (${order.commissionPercent}%)` : ''}`} value={`- ${inr(order.commissionAmount)}`} />
             {order.gstAmount != null && (
               <Row label={`GST on commission${order.gstRatePercent != null ? ` (${order.gstRatePercent}%)` : ''}`} value={`- ${inr(order.gstAmount)}`} />
             )}
-            {order.goodsGstAmount != null && (
-              <Row label={`GST on goods${order.goodsGstRatePercent != null ? ` (${order.goodsGstRatePercent}%)` : ''}`} value={inr(order.goodsGstAmount)} />
-            )}
             <div style={{ borderTop: '1px solid #e5e7eb', margin: '6px 0' }} />
             <Row
               label={isSeller ? 'You receive' : 'Seller receives'}
-              value={inr(Number(order.totalAmount) - Number(order.commissionAmount) - Number(order.gstAmount || 0))}
+              value={inr(Number(order.subtotal ?? order.totalAmount) - Number(order.commissionAmount) - Number(order.gstAmount || 0))}
               strong
             />
           </div>
           <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#6b7280' }}>
-            The commission and the GST on it are deducted from the seller. GST on goods is collected from the buyer.
+            The payout is the taxable value of the goods less the commission and the GST on it. Goods GST is collected for the government and is not the seller's money.
           </p>
         </div>
       )}
@@ -221,7 +222,7 @@ export default function OrderDetailPage() {
             </div>
             <h2 style={{ margin: '4px 0 6px', fontSize: 20 }}>{item.title || item.productName || 'Listing'}</h2>
             <div style={{ fontSize: 13, color: '#6b7280' }}>
-              {order.quantity} {item.unit || 'units'} · {inr(order.totalAmount)} total
+              {order.quantity} {item.unit ? (Number(order.quantity) === 1 ? String(item.unit).replace(/s$/, '') : item.unit) : (Number(order.quantity) === 1 ? 'unit' : 'units')} · {inr(order.totalAmount)} total
               {order.shippingAddress ? ` · ships to ${order.shippingAddress}` : ''}
             </div>
             <div style={{ fontSize: 13, color: '#374151', marginTop: 6 }}>

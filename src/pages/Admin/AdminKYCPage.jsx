@@ -64,7 +64,8 @@ export default function AdminKYCPage() {
   const decide = async (row, decision) => {
     // A company can be a buyer or a seller; calling a verified buyer "the seller" is wrong on the
     // one screen an operator reads right after making the decision.
-    const party = String(row.role || '').toUpperCase() === 'BUYER' ? 'buyer' : 'seller';
+    const roles = [row.role, ...(row.members || []).map((m) => m.role)].filter(Boolean).map((r) => String(r).toUpperCase());
+    const party = roles.includes('BUYER') && !roles.includes('SELLER') ? 'buyer' : 'seller';
     setBusyId(row.id);
     setError('');
     setNotice('');
