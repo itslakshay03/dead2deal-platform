@@ -110,7 +110,9 @@ export default function App() {
         <NotificationsProvider>
           <CommerceProvider>
             <React.Suspense fallback={<Spinner />}>
-              <main id="main-content">
+              {/* A target for the skip link. The pages own their <main> landmarks, so this stays a
+                  plain container: wrapping them in a second main produced duplicate landmarks. */}
+              <div id="main-content" tabIndex={-1}>
               <Routes>
                 {/* ── Public Core Pages ── */}
                 <Route path="/"               element={<LandingPage />} />
@@ -457,7 +459,7 @@ export default function App() {
                 {/* ── Fallback ── */}
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
-              </main>
+              </div>
             </React.Suspense>
           </CommerceProvider>
         </NotificationsProvider>
