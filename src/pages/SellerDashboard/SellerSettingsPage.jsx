@@ -115,7 +115,7 @@ export default function SellerSettingsPage() {
           <div>
             <h1 className={styles.title}>Seller Account &amp; Operations Settings</h1>
             <p className={styles.subtitle}>
-              Configure your escrow payout banking details, automated notification alerts, security, and transaction policies.
+              Your company details, payout account on file, notification alerts, security and commercial policies.
             </p>
           </div>
         </div>
