@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, ShieldCheck, UserX, UserCheck, Trash2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { adminService } from '../../services/adminService';
+import { useAuth } from '../../context/AuthContext';
 import styles from './admin.module.css';
 
 /**
@@ -11,6 +12,7 @@ import styles from './admin.module.css';
  * change is a real write with the server's answer shown back.
  */
 export default function AdminUsersPage() {
+  const { user: signedIn } = useAuth();
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -142,10 +144,14 @@ export default function AdminUsersPage() {
                 {user.company?.companyName ? <span style={{ color: '#6b7280', fontWeight: 400 }}> · {user.company.companyName}</span> : null}
               </span>
               <div className={styles.userActions}>
+              {/* An administrator locking themselves out is unrecoverable with one admin account.
+                  The API refuses it; the button says so before it is pressed. */}
               <button
                 type="button"
                 onClick={() => toggleStatus(user)}
-                disabled={busyId === user.id}
+                disabled={busyId === user.id || (signedIn?.id === user.id && user.status === 'ACTIVE')}
+                title={signedIn?.id === user.id && user.status === 'ACTIVE' ? 'You cannot suspend your own account' : undefined}
+                aria-disabled={signedIn?.id === user.id && user.status === 'ACTIVE'}
                 style={{
                   border: '1px solid ' + (user.status === 'ACTIVE' ? '#e5e7eb' : '#059669'),
                   background: user.status === 'ACTIVE' ? '#fff' : '#059669',
@@ -160,7 +166,8 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={() => removeUser(user)}
-                disabled={busyId === user.id}
+                disabled={busyId === user.id || signedIn?.id === user.id}
+                title={signedIn?.id === user.id ? 'You cannot delete the account you are signed in with' : undefined}
                 style={{
                   border: '1px solid ' + (confirmId === user.id ? '#b91c1c' : '#e5e7eb'),
                   background: confirmId === user.id ? '#b91c1c' : '#fff',

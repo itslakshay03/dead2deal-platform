@@ -245,7 +245,9 @@ export async function createOrder(req, res, next) {
           userId: order.sellerId,
           type: 'ORDER_RECEIVED',
           title: 'New B2B Order Received!',
-          message: `Order #${order.id.slice(0, 8)} received for ${validatedData.quantity} units of ${itemTitle}.`,
+          // The buyer quotes the invoice number, so the notification carries that and not a slice
+          // of a database id nobody can search for.
+          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${validatedData.quantity} units of ${itemTitle}.`,
         })
         .catch(() => null);
     }
@@ -351,7 +353,7 @@ export async function cancelOrder(req, res, next) {
       .create({
         userId: order.sellerId,
         type: 'ORDER_STATUS',
-        title: `Order #${order.id.slice(0, 8)} was cancelled`,
+        title: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} was cancelled`,
         message: 'The buyer cancelled this order before dispatch. The stock is back on the listing.',
       })
       .catch(() => null);

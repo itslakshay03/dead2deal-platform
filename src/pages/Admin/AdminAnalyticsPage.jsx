@@ -76,7 +76,7 @@ export default function AdminAnalyticsPage() {
                   unknown: the page used to print "— drafts, — sold" for statuses that simply had
                   nothing in them. */}
               <Stat label="Active listings" value={num(data.listings?.byStatus?.ACTIVE ?? 0)} sub={`${num(data.listings?.byStatus?.DRAFT ?? 0)} drafts, ${num(data.listings?.byStatus?.SOLD ?? 0)} sold`} />
-              <Stat label="Orders" value={num(data.orders?.count)} sub={`${num(data.orders?.byStatus?.COMPLETED)} completed, ${num(data.orders?.byStatus?.IN_TRANSIT)} in transit`} />
+              <Stat label="Orders" value={num(data.orders?.count)} sub={`${num(data.orders?.byStatus?.COMPLETED ?? 0)} completed, ${num(data.orders?.byStatus?.IN_TRANSIT ?? 0)} in transit`} />
               <Stat label="Order value" value={inr(data.orders?.totalValue)} sub="Sum of every order placed" />
               <Stat label="Funds released" value={inr(data.payments?.releasedValue)} sub="Payments marked RELEASED" />
               {/* One definition of "accounts": everyone, with the split underneath. The dashboard

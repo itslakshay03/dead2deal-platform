@@ -263,7 +263,8 @@ export default function OffersPage() {
     try {
       const [offerRes, rfqRes] = await Promise.all([
         getOffers({ limit: 100 }),
-        getRFQs({ limit: 100 }).catch(() => ({ rfqs: [] })),
+        // A swallowed failure looked exactly like "0 RFQs" next to a dashboard that had one.
+        getRFQs({ limit: 100 }).catch((err) => { throw new Error(err?.message || 'Your RFQs could not be loaded.'); }),
       ]);
       const offers = (offerRes?.offers || []).map(normalizeOffer);
       const rfqs = (rfqRes?.rfqs || rfqRes?.rfq || []).map(normalizeRFQ);

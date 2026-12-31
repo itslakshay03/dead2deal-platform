@@ -1,4 +1,5 @@
 import { offerRepository } from '../repositories/offerRepository.js';
+import { formatINR } from '../utils/money.js';
 import { rfqRepository } from '../repositories/rfqRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { offerSchema, counterOfferSchema } from '../validators/marketplaceValidators.js';
@@ -154,7 +155,7 @@ export async function createOffer(req, res, next) {
       userId: recipientId,
       type: 'OFFER_RECEIVED',
       title: 'New Price Offer Received',
-      message: `An offer of ₹${validatedData.amount} per unit was submitted for your RFQ.`,
+      message: `An offer of ${formatINR(validatedData.amount)} per unit was submitted for your RFQ.`,
     }).catch(() => null);
 
     res.status(201).json({
@@ -242,7 +243,7 @@ export async function counterOffer(req, res, next) {
         userId: recipientId,
         type: 'COUNTER_OFFER_RECEIVED',
         title: 'Counter-Offer Received',
-        message: `${actor === 'seller' ? 'Seller' : 'Buyer'} proposed ₹${validatedData.price}/unit.`,
+        message: `${actor === 'seller' ? 'Seller' : 'Buyer'} proposed ${formatINR(validatedData.price)} per unit.`,
       }).catch(() => null);
     }
 

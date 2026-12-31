@@ -82,7 +82,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #64748b;
+  color: #94a3b8;
   padding: 8px 12px 4px;
 }
 
@@ -92,7 +92,7 @@
   gap: 12px;
   padding: 9px 12px;
   border-radius: 8px;
-  color: #64748b;
+  color: #94a3b8;
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
@@ -172,7 +172,7 @@
 
 .adminRole {
   font-size: 11px;
-  color: #64748b;
+  color: #94a3b8;
 }
 
 .logoutBtn {
@@ -185,7 +185,7 @@
   background: transparent;
   border: 1px solid #334155;
   border-radius: 6px;
-  color: #64748b;
+  color: #94a3b8;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

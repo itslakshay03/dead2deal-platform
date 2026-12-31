@@ -279,10 +279,11 @@ export default function MarketplacePage() {
       {/* ════════════════════════════════════════
           MAIN CONTENT AREA
       ════════════════════════════════════════ */}
-      <div className={styles.mainContainer}>
+      {/* The page owned no landmark, so a screen reader had nothing to skip to. */}
+      <main className={styles.mainContainer}>
 
         {/* ── LEFT: Filter Panel (desktop) ── */}
-        <div className={styles.filterCol}>
+        <nav className={styles.filterCol} aria-label="Marketplace filters">
           <FilterPanel
             idPrefix="desktop-filters"
             filters={filters}
@@ -292,7 +293,7 @@ export default function MarketplacePage() {
             resultCount={loadingProducts ? undefined : previewCount}
             categoryCounts={categoryCounts}
           />
-        </div>
+        </nav>
 
         {/* ── RIGHT: Results & Shelves ── */}
         <div className={styles.resultsCol}>
@@ -440,7 +441,7 @@ export default function MarketplacePage() {
           )}
 
         </div>
-      </div>
+      </main>
 
       {/* ════════════════════════════════════════
           MOBILE FILTER DRAWER

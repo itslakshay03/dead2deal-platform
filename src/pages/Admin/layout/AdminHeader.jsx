@@ -77,7 +77,7 @@ export default function AdminHeader({ onMenuToggle }) {
         </div>
 
         {/* Link to public marketplace */}
-        <Link to="/marketplace" className={styles.marketplaceLink} target="_blank" rel="noopener noreferrer">
+        <Link to="/marketplace" className={styles.marketplaceLink} target="_blank" rel="noopener noreferrer" aria-label="Marketplace">
           <span>Marketplace</span>
           <ExternalLink size={12} style={{ display: 'inline', marginLeft: 4 }} />
         </Link>

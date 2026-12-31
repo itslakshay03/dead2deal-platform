@@ -197,6 +197,17 @@ export default function OrderDetailPage() {
             {order.goodsGstAmount != null && (
               <Row label={`GST on goods${order.goodsGstRatePercent != null ? ` (${order.goodsGstRatePercent}%)` : ''}`} value={`+ ${inr(order.goodsGstAmount)}`} />
             )}
+            {/* The split a buyer needs to claim input credit. The desk showed it while the buyer's
+                own order page did not, so the two screens disagreed about the same money. */}
+            {order.goodsGstAmount != null && order.cgstAmount != null && (
+              <Row label="  CGST + SGST" value={`${inr(order.cgstAmount)} + ${inr(order.sgstAmount)}`} />
+            )}
+            {order.goodsGstAmount != null && order.cgstAmount == null && order.igstAmount != null && (
+              <Row label="  IGST" value={inr(order.igstAmount)} />
+            )}
+            {order.placeOfSupply && (
+              <Row label="Place of supply" value={order.placeOfSupply} />
+            )}
             <Row label="Order total" value={inr(order.totalAmount)} />
             <Row label={`Platform commission${order.commissionPercent != null ? ` (${order.commissionPercent}%)` : ''}`} value={`- ${inr(order.commissionAmount)}`} />
             {order.gstAmount != null && (

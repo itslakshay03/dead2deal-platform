@@ -37,7 +37,6 @@ export default function ProfileDropdown() {
         onClick={() => setOpen(p => !p)}
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label="Open profile menu"
       >
         <div
           className={styles.avatar}
