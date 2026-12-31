@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import { CommerceProvider } from './context/CommerceContext';
@@ -150,6 +150,8 @@ export default function App() {
                 <Route path="/login"           element={<LoginPage />} />
                 <Route path="/admin-login"     element={<AdminLoginPage />} />
                 <Route path="/signup"          element={<SignupPage />} />
+                {/* /register is the address people guess and link to; it used to 404. */}
+                <Route path="/register"        element={<Navigate to="/signup" replace />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password"   element={<ResetPasswordPage />} />
                 <Route path="/verify-email"     element={<VerifyEmailPage />} />
