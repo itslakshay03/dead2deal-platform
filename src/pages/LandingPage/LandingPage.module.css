@@ -449,7 +449,7 @@
   align-items: center;
   gap: 4px;
   font-size: var(--font-size-xs);
-  color: var(--color-gray-400);
+  color: #6b7280;
 }
 
 .featuredCardFooter {
@@ -501,7 +501,7 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   color: var(--color-white);
-  background: var(--color-emerald-600);
+  background: #047857;
   border-radius: var(--radius-md);
   text-decoration: none;
   transition: background-color var(--transition-fast), transform var(--transition-fast);
