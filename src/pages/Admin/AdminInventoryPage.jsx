@@ -138,10 +138,10 @@ export default function AdminInventoryPage() {
             <thead>
               <tr>
                 <th>Listing</th>
-                <th>Seller</th>
-                <th>Category</th>
+                <th className={styles.colOptional}>Seller</th>
+                <th className={styles.colOptional}>Category</th>
                 <th>Price</th>
-                <th>Quantity</th>
+                <th className={styles.colOptional}>Quantity</th>
                 <th>Status</th>
                 <th style={{ textAlign: 'right' }}>Change status</th>
               </tr>
@@ -166,13 +166,13 @@ export default function AdminInventoryPage() {
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.productName || item.title || 'Untitled listing'}</div>
                       <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>{item.id}</div>
                     </td>
-                    <td>
+                    <td className={styles.colOptional}>
                       <div style={{ fontWeight: 500, color: '#334155' }}>{item.seller?.name || 'Unknown seller'}</div>
                       <div style={{ fontSize: 11, color: '#64748b' }}>{item.seller?.email || ''}</div>
                     </td>
-                    <td style={{ fontSize: 12, color: '#475569' }}>{item.category || 'Uncategorised'}</td>
+                    <td className={styles.colOptional} style={{ fontSize: 12, color: '#475569' }}>{item.category || 'Uncategorised'}</td>
                     <td style={{ fontWeight: 700, color: '#059669' }}>{money(item.unitPrice ?? item.listingPrice)}</td>
-                    <td style={{ fontSize: 12, color: '#475569' }}>{item.quantity ?? item.availableQuantity ?? 'Not set'}</td>
+                    <td className={styles.colOptional} style={{ fontSize: 12, color: '#475569' }}>{item.quantity ?? item.availableQuantity ?? 'Not set'}</td>
                     <td>
                       <span className={`${styles.badge} ${item.status === 'ACTIVE' ? styles.badgeSuccess : styles.badgeNeutral}`}>
                         {item.status || 'UNKNOWN'}

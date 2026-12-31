@@ -545,3 +545,17 @@
   align-items: center;
   gap: 8px;
 }
+
+/* On a phone the inventory table keeps the four columns an operator acts on - listing, price,
+   status, change status - and drops the three that are reference only. That is what keeps it
+   inside 375px instead of asking for a sideways scroll on every row. */
+@media (max-width: 700px) {
+  .colOptional {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px 10px;
+  }
+}
