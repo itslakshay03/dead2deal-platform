@@ -271,7 +271,9 @@ export default function OfferDetailPage() {
   const handleAccept = () => {
     // The order needs somewhere to be delivered: accepting without an address used to create an
     // order with an empty one, which nobody can fulfil.
-    if (deliveryAddress.trim().length < 10) return;
+    // Open the address field instead of returning silently: a 422 the page swallows looks like a
+    // button that does nothing.
+    if (deliveryAddress.trim().length < 10) { setConfirmAction('accept'); return; }
     // An RFQ is accepted by the seller, at the price and quantity the buyer asked for. Accepting
     // it creates the order on the server, so the deal no longer stops at "Submitted".
     if (isRFQ) {
@@ -618,6 +620,14 @@ export default function OfferDetailPage() {
                     : 'Respond to this Request')
                 : 'Your Response'}
             </p>
+
+            {/* The server's reason was stored and never rendered, so a refused action looked like a
+                dead button. It is the most useful text on the page when something fails. */}
+            {actionError && (
+              <div role="alert" style={{ marginBottom: 12, padding: '10px 14px', borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: '0.86rem', lineHeight: 1.5 }}>
+                {actionError}
+              </div>
+            )}
 
             {/* Offer Sent success banner */}
             {offerSent && (
