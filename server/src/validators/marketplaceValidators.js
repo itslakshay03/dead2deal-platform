@@ -44,6 +44,11 @@ export const inventorySchema = z.object({
   originalPrice: z.coerce.number().optional(),
   minPrice: z.coerce.number().optional(),
   intelligence: z.any().optional(), // Seller decision-support
+}).refine((data) => Number(data.moq || 1) <= Number(data.quantity), {
+  // A minimum order quantity larger than the stock on the listing is unsellable: the buyer is
+  // asked for 1,000 units on a lot of 500, and the deal can never be placed.
+  message: 'Minimum order quantity cannot be more than the quantity you are listing.',
+  path: ['moq'],
 });
 
 export const inventoryStatusSchema = z.object({

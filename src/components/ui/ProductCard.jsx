@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MapPin, Package, ShieldCheck, FileText, Eye, Heart, ShoppingCart, Check } from 'lucide-react';
 import ConditionBadge from './ConditionBadge';
-import { sellers } from '../../data/sellers';
 import { useCommerce } from '../../context/CommerceContext';
 import { useAuth } from '../../context/AuthContext';
 import styles from './ProductCard.module.css';
@@ -15,11 +14,11 @@ export default function ProductCard({ product }) {
   const { isBuyer } = useAuth();
   const navigate = useNavigate();
   const [justAdded, setJustAdded] = useState(false);
-  // Real listings carry their own seller; the static catalogue only supplies one when it is missing.
-  const staticSeller = sellers.find(s => s.id === product.sellerId);
+  // Only the seller the API returns. A demo seller used to fill the gap, which made the same card
+  // show a verified company for a seller whose own record said it was not verified.
   const seller = product.seller
     ? { companyName: product.seller.name, verified: Boolean(product.seller.isVerified), city: product.seller.city }
-    : staticSeller;
+    : null;
   const isWishlisted = isInWishlist(product.id);
   const inCart = isInCart(product.id);
 

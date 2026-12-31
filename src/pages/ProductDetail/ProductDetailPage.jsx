@@ -147,7 +147,11 @@ export default function ProductDetailPage() {
   const { isBuyer } = useAuth();
   const { addToCart, toggleCart, isInCart, toggleWishlist, isInWishlist } = useCommerce();
 
-  const [selectedQty, setSelectedQty] = useState(product?.moq || 1);
+  // The opening quantity is the MOQ, but never more than the stock on the listing: a MOQ above the
+  // stock is unsellable and the buyer cannot be asked for units that are not there.
+  const [selectedQty, setSelectedQty] = useState(
+    Math.max(1, Math.min(product?.moq || 1, product?.quantity || 1))
+  );
   const [activeTab, setActiveTab] = useState('specifications');
   const [rfqOpen, setRfqOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);

@@ -37,9 +37,10 @@ export default function CartPage() {
   const [checkoutError, setCheckoutError] = useState('');
 
   // Calculations
-  const freight = cart.length > 0 ? 35000 : 0;
-  const gst = Math.round(cartSubtotal * 0.18);
-  const grandTotal = cartSubtotal + freight + gst;
+  // Freight is quoted by the seller after they see the destination and the load, and the GST
+  // treatment follows the seller's invoice. A fixed freight figure and a flat 18% on the cart
+  // were placeholders shown as if they were prices, so the summary states only what it knows.
+  const grandTotal = cartSubtotal;
 
   const handleCheckout = async () => {
     if (!isAuthenticated) {
@@ -240,26 +241,26 @@ export default function CartPage() {
 
                   <div className={styles.summaryRow}>
                     <span className={styles.withTip}>
-                      Estimated Freight Facilitation
+                      Freight
                       <Truck size={14} />
                     </span>
-                    <span>₹{formatINR(freight)}</span>
+                    <span>Quoted after review</span>
                   </div>
 
                   <div className={styles.summaryRow}>
-                    <span>Applicable GST (18%)</span>
-                    <span>₹{formatINR(gst)}</span>
+                    <span>GST</span>
+                    <span>As per the seller&apos;s invoice</span>
                   </div>
 
                   <div className={styles.divider} />
 
                   <div className={styles.totalRow}>
-                    <span>Estimated Total Value</span>
+                    <span>Estimated goods value</span>
                     <span className={styles.grandTotal}>₹{formatINR(grandTotal)}</span>
                   </div>
 
                   <p className={styles.taxNotice}>
-                    Proforma quotation &amp; tax invoice generated upon seller confirmation.
+                    Freight and GST are confirmed by the seller in their quotation. Nothing is charged here.
                   </p>
 
                   <button
