@@ -308,6 +308,7 @@ export default function AdminOrdersPage() {
             {detail.breakdownSource === 'reconstructed' && (
               <p style={{ margin: '12px 0 0', fontSize: 12, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 12px' }}>
                 Breakdown reconstructed: this order was placed before commission and GST were configured. The figures are derived from its own total and the settings now in force, and the invoice carries the same numbers.
+                {' '}The commission rate shown ({detail.commissionPercent != null ? `${detail.commissionPercent}%` : 'the current rate'}) is a platform placeholder, not a rate agreed with the client — the client sets their own rate in Settings.
               </p>
             )}
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
