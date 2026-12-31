@@ -10,8 +10,7 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../context/AuthContext';
 import { categories } from '../../data/categories';
-import { products } from '../../data/products';
-import { sellers } from '../../data/sellers';
+import { fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './LandingPage.module.css';
 import { formatINR } from '../../utils/currency.js';
 import { usePageMeta } from '../../hooks/usePageMeta';
@@ -138,7 +137,23 @@ export default function LandingPage() {
     }
     return items;
   }, [platformStats]);
-  const featured = products.filter(p => p.featured).slice(0, 4);
+  // Featured listings come from the platform. The page used to show four lots from a local demo
+  // catalogue, complete with prices and seller names, so a visitor saw stock nobody was selling.
+  const [featured, setFeatured] = useState([]);
+  const [featuredError, setFeaturedError] = useState(null);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    fetchMarketplaceProducts({ limit: 12 })
+      .then(({ products: live }) => {
+        if (cancelled) return;
+        const highlighted = live.filter((product) => product.featured);
+        setFeatured((highlighted.length ? highlighted : live).slice(0, 4));
+      })
+      .catch((err) => { if (!cancelled) setFeaturedError(err?.message || 'Listings cannot load right now.'); })
+      .finally(() => { if (!cancelled) setFeaturedLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
   const howSteps = isSeller
     ? [
         {
@@ -348,12 +363,16 @@ export default function LandingPage() {
           </div>
 
           <div className={styles.featuredGrid}>
-            {featured.map(product => {
-              const seller = sellers.find(s => s.id === product.sellerId);
-              return (
-                <FeaturedCard key={product.id} product={product} seller={seller} />
-              );
-            })}
+            {featuredLoading && <p className={styles.sectionSubtitle}>Loading listings…</p>}
+            {!featuredLoading && featuredError && (
+              <p className={styles.sectionSubtitle}>{featuredError}</p>
+            )}
+            {!featuredLoading && !featuredError && featured.length === 0 && (
+              <p className={styles.sectionSubtitle}>No listings are live yet.</p>
+            )}
+            {featured.map(product => (
+              <FeaturedCard key={product.id} product={product} seller={product.seller} />
+            ))}
           </div>
         </div>
       </section>
