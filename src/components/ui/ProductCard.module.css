@@ -85,8 +85,9 @@
 }
 
 .iconCircleBtn {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
+  position: relative;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(4px);
@@ -305,6 +306,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
+  min-height: 44px;
   padding: 6px 8px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -327,6 +329,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
   padding: 6px 8px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -358,4 +361,16 @@
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* Touch target: the circular icon buttons stay 34px visually so they do not cover
+   the product photo, but their hit area is extended to 44px tall (the two sit side by
+   side with a 6px gap, so only the vertical axis is expanded and they never overlap). */
+.iconCircleBtn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  bottom: -5px;
 }
