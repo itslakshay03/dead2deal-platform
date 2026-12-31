@@ -184,6 +184,7 @@ export default function ProductDetailPage() {
   const mediaCount = (evidence.photos || product.images?.length || 0) + (evidence.videos || 0);
   const selectedTotal = product.pricePerUnit * selectedQty;
   const lotValue = product.pricePerUnit * product.quantity;
+  const soldOut = Number(product.quantity) <= 0;
 
   const requireBuyer = (action) => {
     if (!isBuyer) {
@@ -295,6 +296,7 @@ export default function ProductDetailPage() {
                 <strong>₹{formatINR(lotValue)}</strong>
               </div>
 
+              {!soldOut && (
               <div className={styles.quantityRow}>
                 <label>Quantity (Units)</label>
                 <div className={styles.stepper}>
@@ -303,16 +305,29 @@ export default function ProductDetailPage() {
                   <button type="button" onClick={() => setSelectedQty((qty) => Math.min(product.quantity, qty + 1))} disabled={selectedQty >= product.quantity} aria-label="Increase quantity"><Plus size={15} /></button>
                 </div>
               </div>
+              )}
               <p className={styles.moqText}>Minimum Order Quantity: {formatINR(product.moq || 1)} units</p>
 
-              <button type="button" className={styles.buyButton} onClick={handleBuyNow} id="buy-now-primary-btn">
-                <Zap size={18} fill="currentColor" />
-                <span>Buy Now (₹{formatINR(selectedTotal)})<small>{formatINR(selectedQty)} Units</small></span>
-              </button>
-              <button type="button" className={`${styles.cartButton} ${inCart ? styles.activeButton : ''}`} onClick={() => requireBuyer(() => toggleCart(product, selectedQty))} id="add-to-cart-btn">
-                {inCart ? <Check size={18} /> : <ShoppingCart size={18} />}
-                {inCart ? 'Remove from Cart' : 'Add to Cart'}
-              </button>
+              {soldOut ? (
+                <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Out of stock</p>
+                  <p style={{ margin: '4px 0 0', fontSize: 13, color: '#475569' }}>
+                    Nothing is available on this listing right now. Send an RFQ and the seller can
+                    tell you when it is back, or offer you an alternative.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <button type="button" className={styles.buyButton} onClick={handleBuyNow} id="buy-now-primary-btn">
+                    <Zap size={18} fill="currentColor" />
+                    <span>Buy Now (₹{formatINR(selectedTotal)})<small>{formatINR(selectedQty)} Units</small></span>
+                  </button>
+                  <button type="button" className={`${styles.cartButton} ${inCart ? styles.activeButton : ''}`} onClick={() => requireBuyer(() => toggleCart(product, selectedQty))} id="add-to-cart-btn">
+                    {inCart ? <Check size={18} /> : <ShoppingCart size={18} />}
+                    {inCart ? 'Remove from Cart' : 'Add to Cart'}
+                  </button>
+                </>
+              )}
               <div className={styles.secondaryActions}>
                 <button type="button" onClick={() => setRfqOpen(true)} id="send-rfq-primary-btn"><FileText size={17} /> Send RFQ</button>
                 <button type="button" onClick={() => setOfferOpen(true)} id="make-offer-primary-btn"><Tag size={17} /> Make an Offer</button>
