@@ -3,6 +3,7 @@ import { Search, RefreshCw } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { SAMPLE_DATA_NOTICE } from '../../config/sampleData';
 
 /**
  * Inventory moderation, read from the platform database.
@@ -131,6 +132,12 @@ export default function AdminInventoryPage() {
         )}
         {notice && (
           <div style={{ padding: '12px 16px', background: '#ecfdf5', color: '#047857', fontSize: 13 }}>{notice}</div>
+        )}
+
+        {SAMPLE_DATA_NOTICE.enabled && (
+          <p style={{ margin: '0 0 10px', fontSize: 12, lineHeight: 1.5, color: '#64748b' }}>
+            {SAMPLE_DATA_NOTICE.admin}
+          </p>
         )}
 
         <div className={styles.tableWrapper}>

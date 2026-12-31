@@ -7,6 +7,7 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import FilterPanel from '../../components/ui/FilterPanel';
 import ProductCard from '../../components/ui/ProductCard';
 import ProductCardSkeleton from '../../components/ui/ProductCardSkeleton';
+import { SAMPLE_DATA_NOTICE } from '../../config/sampleData';
 import SortDropdown from '../../components/ui/SortDropdown';
 import { fetchMarketplaceProducts } from '../../services/marketplaceService';
 import styles from './MarketplacePage.module.css';
@@ -357,6 +358,19 @@ export default function MarketplacePage() {
               <SortDropdown value={sortBy} onChange={setSortBy} />
             </div>
           </div>
+
+          {SAMPLE_DATA_NOTICE.enabled && (
+            <p
+              style={{
+                margin: '0 0 10px',
+                fontSize: 12,
+                lineHeight: 1.5,
+                color: '#6b7280',
+              }}
+            >
+              {SAMPLE_DATA_NOTICE.marketplace}
+            </p>
+          )}
 
           {/* ── Product Listings Grid ── */}
           {loadingProducts ? (
