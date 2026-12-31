@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { getOrderById, cancelOrder, downloadInvoice } from '../../services/orderService';
+import { getPaymentConfig, listPayments, createPaymentIntent, simulatePayment } from '../../services/paymentService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute, addDisputeNote } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
@@ -63,6 +64,9 @@ export default function OrderDetailPage() {
     return () => { cancelled = true; };
   }, [id]);
 
+  // Paying used to live only on the order list row, so a buyer who opened the order - the page
+  // they land on from an email or a link - had no way to pay it.
+  const [payState, setPayState] = useState({ payment: null, mode: 'test', busy: false, error: null, notice: null });
   const [disputes, setDisputes] = useState([]);
   const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false });
   const [invoiceState, setInvoiceState] = useState({ busy: false, error: '' });
@@ -84,6 +88,12 @@ export default function OrderDetailPage() {
   useEffect(() => {
     if (!id) return;
     listDisputes({ orderId: id }).then(setDisputes).catch(() => setDisputes([]));
+    Promise.all([listPayments().catch(() => []), getPaymentConfig().catch(() => ({ mode: 'test' }))])
+      .then(([rows, config]) => {
+        const mine = (rows || []).find((p) => p.orderId === id) || null;
+        setPayState((s2) => ({ ...s2, payment: mine, mode: config?.mode === 'live' ? 'live' : 'test' }));
+      })
+      .catch(() => null);
   }, [id]);
 
   const sendDisputeReply = async (dispute) => {
@@ -162,6 +172,32 @@ export default function OrderDetailPage() {
       setInvoiceState({ busy: false, error: '' });
     } catch (err) {
       setInvoiceState({ busy: false, error: err?.message || 'The invoice could not be downloaded.' });
+    }
+  };
+
+  const isBuyerParty = Boolean(user?.id && order?.buyerId && String(user.id) === String(order.buyerId));
+
+  const handleStartPayment = async () => {
+    setPayState((s2) => ({ ...s2, busy: true, error: null, notice: null }));
+    try {
+      await createPaymentIntent(order.id);
+      const rows = await listPayments().catch(() => []);
+      const mine = (rows || []).find((p) => p.orderId === order.id) || null;
+      setPayState((s2) => ({ ...s2, busy: false, payment: mine, notice: 'Payment started. Confirm it below to finish in test mode.' }));
+    } catch (err) {
+      setPayState((s2) => ({ ...s2, busy: false, error: err?.message || 'The payment could not be started.' }));
+    }
+  };
+
+  const handleSimulate = async () => {
+    setPayState((s2) => ({ ...s2, busy: true, error: null, notice: null }));
+    try {
+      await simulatePayment(payState.payment.id);
+      const rows = await listPayments().catch(() => []);
+      const mine = (rows || []).find((p) => p.orderId === order.id) || null;
+      setPayState((s2) => ({ ...s2, busy: false, payment: mine, notice: 'Payment confirmed. The platform holds the money until delivery.' }));
+    } catch (err) {
+      setPayState((s2) => ({ ...s2, busy: false, error: err?.message || 'The confirmation could not be sent.' }));
     }
   };
 
@@ -267,6 +303,53 @@ export default function OrderDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Paying from the order itself: the buyer lands here from a link and had no pay action. */}
+      {isBuyerParty && order.status !== 'CANCELLED' && !['PAID', 'HELD', 'RELEASED'].includes(String(payState.payment?.status || '')) && (
+        <div style={{ ...card, marginBottom: 16 }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Payment</h3>
+          {payState.payment ? (
+            <>
+              <p style={{ margin: '0 0 10px', fontSize: 13.5, color: '#475569' }}>
+                A payment is waiting to be confirmed{payState.mode === 'test' ? ' in test mode' : ''}.
+              </p>
+              {payState.mode === 'test' ? (
+                <button
+                  type="button"
+                  onClick={handleSimulate}
+                  disabled={payState.busy}
+                  style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#047857', color: '#fff', fontWeight: 700, cursor: payState.busy ? 'default' : 'pointer' }}
+                >
+                  {payState.busy ? 'Confirming...' : 'Confirm demo payment'}
+                </button>
+              ) : (
+                <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>
+                  Complete it in the gateway window that opened when the payment started.
+                </p>
+              )}
+              <p style={{ margin: '8px 0 0', fontSize: 12, color: '#6b7280' }}>
+                {payState.mode === 'test' ? 'Test mode: no real money moves and no card is charged.' : 'The platform holds the money until delivery is confirmed.'}
+              </p>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleStartPayment}
+                disabled={payState.busy}
+                style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#047857', color: '#fff', fontWeight: 700, cursor: payState.busy ? 'default' : 'pointer' }}
+              >
+                {payState.busy ? 'Starting...' : payState.mode === 'test' ? 'Pay now (test mode)' : 'Pay now'}
+              </button>
+              <p style={{ margin: '8px 0 0', fontSize: 12, color: '#6b7280' }}>
+                {payState.mode === 'test' ? 'Test mode: no real money moves and no card is charged.' : 'The platform holds the money until delivery is confirmed.'}
+              </p>
+            </>
+          )}
+          {payState.notice && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: '#047857' }}>{payState.notice}</p>}
+          {payState.error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: '#b91c1c' }}>{payState.error}</p>}
+        </div>
+      )}
 
       {canCancel && (
         <div style={{ ...card, marginBottom: 16 }}>

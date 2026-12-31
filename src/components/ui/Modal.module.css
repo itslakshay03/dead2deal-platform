@@ -5,7 +5,9 @@
   inset: 0;
   background: rgba(0, 0, 0, 0.50);
   backdrop-filter: blur(4px);
-  z-index: 500;
+  /* Above the sticky site header (z-index 1000): at 500 the header floated over the dialog and
+     stayed clickable while the modal was open. */
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;

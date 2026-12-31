@@ -303,8 +303,13 @@ export default function OrdersPage() {
                         {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
                           <button onClick={() => simulate(payFor(order))} disabled={busyId === order.id}
                             style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
-                            Demo payment (test mode) — no money is charged
+                            Pay now (test mode)
                           </button>
+                        )}
+                        {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
+                          <span style={{ display: 'block', fontSize: 11.5, color: '#6b7280', marginTop: 4 }}>
+                            Test mode: no money is charged.
+                          </span>
                         )}
                         {!isSeller && payFor(order)?.status === 'HELD' && ['DELIVERED', 'COMPLETED'].includes(order.status) && (
                           <button onClick={() => release(payFor(order))} disabled={busyId === order.id}
