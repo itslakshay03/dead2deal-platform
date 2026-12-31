@@ -22,7 +22,10 @@ const STATUS_STYLES = {
 
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
 const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: 0.4, paddingBottom: 8 };
-const td = { padding: '12px 8px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', overflowWrap: 'anywhere' };
+// Numbers, ids and badges must not break mid-token: "₹22,420.0 / 0" and "CANCELLE / D" were the
+// result of wrapping every cell anywhere. Only the item title is allowed to wrap.
+const td = { padding: '12px 8px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
+const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 180 };
 
 export default function OrdersPage() {
   const { isSeller } = useAuth();
@@ -192,7 +195,7 @@ export default function OrdersPage() {
             {/* Fixed layout with a minimum width: the status and payment cells used to run into the
                 quantity and total columns on a narrow window, which read as "QTYTOTAL". */}
             <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: isSeller ? 960 : 860, borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+            <table style={{ width: '100%', minWidth: isSeller ? 1020 : 900, borderCollapse: 'collapse', tableLayout: 'auto' }}>
               <thead>
                 <tr>
                   <th style={th}>Order</th>
@@ -217,8 +220,8 @@ export default function OrdersPage() {
                           {order.invoiceNumber || `#${order.id.slice(0, 8)}`}
                         </Link>
                       </td>
-                      <td style={td}>{counterparty(order)}</td>
-                      <td style={td}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
+                      <td style={tdWrap}>{counterparty(order)}</td>
+                      <td style={tdWrap}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
                       <td style={td}>{order.quantity}</td>
                       <td style={{ ...td, fontWeight: 700 }}>{inr(order.totalAmount)}</td>
                       {isSeller && (

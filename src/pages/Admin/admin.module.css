@@ -240,6 +240,8 @@
   border-collapse: collapse;
   text-align: left;
   font-size: 13px;
+  /* Amounts and status badges stay on one line; the wrapper scrolls instead of the page. */
+  white-space: nowrap;
 }
 
 .table th {
