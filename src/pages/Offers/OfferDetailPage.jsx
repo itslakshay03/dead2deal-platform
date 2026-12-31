@@ -538,17 +538,33 @@ export default function OfferDetailPage() {
             ) : (
               <div className={styles.card}>
                 <p className={styles.cardTitle}>Seller Profile</p>
+                {/* Real seller data only. This card used to print a fixed "KI" avatar, "Noida, UP",
+                    "Industrial Machinery" and "Seller since Mar 2023" for every seller, with a
+                    Verified tick that nobody had checked. */}
                 <div className={styles.profileRow}>
-                  <div className={styles.profileAvatar} style={{ background: '#059669' }}>KI</div>
+                  <div className={styles.profileAvatar} style={{ background: '#059669' }}>
+                    {offer.seller?.initials || '—'}
+                  </div>
                   <div>
                     <p className={styles.profileName}>
-                      {offer.sellerName}
-                      <span className={styles.profileVerified}><ShieldCheck size={10} /> Verified</span>
+                      {offer.sellerName || offer.seller?.company || 'Seller name not provided'}
+                      {offer.seller?.verified && (
+                        <span className={styles.profileVerified}><ShieldCheck size={10} /> KYC-verified</span>
+                      )}
                     </p>
                     <div className={styles.profileMeta}>
-                      <span className={styles.profileMetaItem}><MapPin size={12} /> Noida, UP</span>
-                      <span className={styles.profileMetaItem}><Package size={12} /> Industrial Machinery</span>
-                      <span className={styles.profileMetaItem}><Calendar size={12} /> Seller since Mar 2023</span>
+                      {offer.seller?.location && (
+                        <span className={styles.profileMetaItem}><MapPin size={12} /> {offer.seller.location}</span>
+                      )}
+                      {offer.productCondition && (
+                        <span className={styles.profileMetaItem}><Package size={12} /> {offer.productCondition}</span>
+                      )}
+                      {offer.seller?.memberSince && (
+                        <span className={styles.profileMetaItem}><Calendar size={12} /> Member since {offer.seller.memberSince}</span>
+                      )}
+                      {!offer.seller?.verified && (
+                        <span className={styles.profileMetaItem}>Business not verified yet</span>
+                      )}
                     </div>
                   </div>
                 </div>

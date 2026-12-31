@@ -38,7 +38,7 @@ const FAQS = [
   {
     category: 'Pricing & RFQs',
     question: 'Are prices inclusive of GST and freight?',
-    answer: 'The listed price is the seller\u2019s unit rate for the goods. GST and freight are settled in the offer and appear on the order summary, which is the figure you approve before paying. Nothing is added to that total afterwards.',
+    answer: 'The listed price is the seller\u2019s unit rate for the goods only. Freight is quoted by the seller after they see the destination and the load, and GST follows the seller\u2019s tax invoice. Both appear on the order and the invoice, and neither is charged on the marketplace until the seller confirms them.',
   },
   {
     category: 'Logistics & Inspection',
@@ -53,7 +53,7 @@ const FAQS = [
   {
     category: 'Verification & Escrow',
     question: 'How does payment protection work?',
-    answer: 'Buyers pay through the platform\u2019s payment gateway, and the order tracks the money\u2019s state from pending to secured to payout. The seller sees that payment is secured before dispatching, and the payout is released when the order completes. Every state change is on the order timeline.',
+    answer: 'Buyers pay through the platform\u2019s payment gateway, and the order tracks the money\u2019s state from pending to secured to payout. The seller sees that payment is secured before dispatching. The buyer confirms delivery, and the payout is released after that; an open dispute holds it until the platform records a resolution. Every state change is on the order timeline.',
   },
   {
     category: 'Verification & Escrow',
