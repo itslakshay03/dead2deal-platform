@@ -78,7 +78,7 @@ export async function getRFQs(req, res, next) {
       if (req.query.sellerId) sellerId = req.query.sellerId;
     }
 
-    const { rfqs, total } = await rfqRepository.findMany({
+    const { rfqs, total } = await rfqRepository.findMany({ withContact: req.user.role === 'ADMIN',
       buyerId,
       sellerId,
       status: req.query.status,
@@ -104,7 +104,7 @@ export async function getRFQs(req, res, next) {
 export async function getRFQById(req, res, next) {
   try {
     const { id } = req.params;
-    const rfq = await rfqRepository.findById(id, { includeRelations: true });
+    const rfq = await rfqRepository.findById(id, { includeRelations: true, withContact: req.user.role === 'ADMIN' });
 
     if (!rfq) {
       return res.status(404).json({

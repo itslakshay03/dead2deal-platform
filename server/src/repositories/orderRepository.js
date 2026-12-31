@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../config/db.js';
-import { PUBLIC_USER_SELECT } from '../utils/userSelect.js';
+import { PUBLIC_USER_SELECT, counterpartySelect } from '../utils/userSelect.js';
 import { nextInvoiceNumber } from '../services/taxContext.js';
 
 /**
@@ -54,14 +54,14 @@ export const orderRepository = {
     return { orders, total };
   },
 
-  async findById(id, { includeRelations = true } = {}) {
+  async findById(id, { includeRelations = true, withContact = false } = {}) {
     return await db.order.findUnique({
       where: { id },
       include: includeRelations
         ? {
             inventoryItem: true,
-            buyer: { select: PUBLIC_USER_SELECT },
-            seller: { select: PUBLIC_USER_SELECT },
+            buyer: { select: counterpartySelect(withContact) },
+            seller: { select: counterpartySelect(withContact) },
           }
         : undefined,
     });

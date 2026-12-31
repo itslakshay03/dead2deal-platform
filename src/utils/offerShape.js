@@ -25,6 +25,14 @@ export const RFQ_STATUS_MAP = {
   EXPIRED: OFFER_STATUS.EXPIRED,
 };
 
+
+const CONDITION_LABELS = {
+  NEW_UNUSED: 'New / Unused',
+  OPEN_BOX: 'Open Box',
+  USED: 'Used',
+  REFURBISHED: 'Refurbished',
+};
+
 const num = (value) => (value === null || value === undefined ? null : Number(value));
 
 const firstImage = (images) => {
@@ -82,7 +90,10 @@ export const normalizeOffer = (offer) => {
     seller: profileOf(offer.rfq?.seller),
     senderId: sender.id,
     productTitle: item.title || item.productName || 'Inventory item',
-    productCondition: item.category || '',
+    // The listing's condition, not its category: the page printed "Condition declared:
+    // Pharmaceuticals" because the category was mapped into this field.
+    productCondition: CONDITION_LABELS[item.condition] || item.condition || '',
+    productCategory: item.category || '',
     productImage: firstImage(item.images),
     availableQty: num(item.quantity),
     listedPrice: num(item.unitPrice),

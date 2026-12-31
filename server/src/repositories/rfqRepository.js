@@ -1,9 +1,10 @@
 import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
+import { counterpartySelect } from '../utils/userSelect.js';
 import { taxContextFor, nextInvoiceNumber } from '../services/taxContext.js';
 
 export const rfqRepository = {
-  async findMany({ buyerId, sellerId, status, inventoryItemId, skip = 0, limit = 20 } = {}) {
+  async findMany({ buyerId, sellerId, status, inventoryItemId, withContact = false, skip = 0, limit = 20 } = {}) {
     const where = {
       ...(buyerId ? { buyerId } : {}),
       ...(sellerId ? { sellerId } : {}),
@@ -19,8 +20,8 @@ export const rfqRepository = {
         orderBy: { createdAt: 'desc' },
         include: {
           inventoryItem: { select: { id: true, productName: true, title: true, category: true } },
-          buyer: { select: { id: true, name: true, email: true } },
-          seller: { select: { id: true, name: true, email: true } },
+          buyer: { select: counterpartySelect(withContact) },
+          seller: { select: counterpartySelect(withContact) },
         },
       }),
       db.rfq.count({ where }),
@@ -38,30 +39,14 @@ export const rfqRepository = {
     return rows.map((row) => row.id);
   },
 
-  async findById(id, { includeRelations = true } = {}) {
+  async findById(id, { includeRelations = true, withContact = false } = {}) {
     return await db.rfq.findUnique({
       where: { id },
       include: includeRelations
         ? {
             inventoryItem: true,
-            buyer: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                createdAt: true,
-                company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
-              },
-            },
-            seller: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                createdAt: true,
-                company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
-              },
-            },
+            buyer: { select: counterpartySelect(withContact) },
+            seller: { select: counterpartySelect(withContact) },
             offers: true,
           }
         : undefined,

@@ -20,6 +20,27 @@ export const PUBLIC_USER_SELECT = {
   updatedAt: true,
 };
 
+
+/**
+ * The other party in a deal: who they are and the business they represent.
+ *
+ * Email and phone are deliberately absent. The platform blocks contact details in messages
+ * (contactGuard) so a deal stays on the platform; handing the same address over in the payload of
+ * an RFQ or an order undid that. Only an administrator, who is running the desk, sees contact
+ * details, and only through `counterpartySelect(true)`.
+ */
+export const COUNTERPARTY_SELECT = {
+  id: true,
+  name: true,
+  firstName: true,
+  lastName: true,
+  company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
+};
+
+export function counterpartySelect(withContact = false) {
+  return withContact ? { ...COUNTERPARTY_SELECT, email: true, phone: true } : COUNTERPARTY_SELECT;
+}
+
 const SECRET_KEYS = new Set(['passwordHash', 'password', 'totpSecret', 'refreshTokenHash', 'tokenHash']);
 
 /**

@@ -99,14 +99,14 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
     onClear && onClear();
   };
 
-  const activeCount = [
-    local.categories.length > 0,
-    Boolean(local.location && local.location !== 'All India'),
-    local.minPrice !== '' || local.maxPrice !== '',
-    local.minQty !== '' || local.maxQty !== '',
-    local.conditions.length > 0,
-    local.verifiedOnly,
-  ].filter(Boolean).length;
+  // Counts the choices made, not the groups they came from: two categories read as "1" before.
+  const activeCount =
+    local.categories.length +
+    local.conditions.length +
+    (local.location && local.location !== 'All India' ? 1 : 0) +
+    (local.minPrice !== '' || local.maxPrice !== '' ? 1 : 0) +
+    (local.minQty !== '' || local.maxQty !== '' ? 1 : 0) +
+    (local.verifiedOnly ? 1 : 0);
 
   return (
     <aside className={styles.panel} aria-label="Inventory filters">

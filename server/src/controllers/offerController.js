@@ -67,7 +67,7 @@ export async function getOffers(req, res, next) {
 export async function getOfferById(req, res, next) {
   try {
     const { id } = req.params;
-    const offer = await offerRepository.findById(id, { includeRelations: true });
+    const offer = await offerRepository.findById(id, { includeRelations: true, withContact: req.user.role === 'ADMIN' });
 
     if (!offer) {
       return res.status(404).json({
@@ -172,7 +172,7 @@ export async function counterOffer(req, res, next) {
     const { id } = req.params;
     const validatedData = counterOfferSchema.parse(req.body);
 
-    const offer = await offerRepository.findById(id, { includeRelations: true });
+    const offer = await offerRepository.findById(id, { includeRelations: true, withContact: req.user.role === 'ADMIN' });
 
     if (!offer) {
       return res.status(404).json({ success: false, message: 'Offer not found.' });
@@ -295,7 +295,7 @@ export async function acceptOffer(req, res, next) {
 export async function rejectOffer(req, res, next) {
   try {
     const { id } = req.params;
-    const offer = await offerRepository.findById(id, { includeRelations: true });
+    const offer = await offerRepository.findById(id, { includeRelations: true, withContact: req.user.role === 'ADMIN' });
 
     if (!offer) {
       return res.status(404).json({ success: false, message: 'Offer not found.' });

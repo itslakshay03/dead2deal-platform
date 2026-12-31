@@ -63,7 +63,7 @@ export async function getOrders(req, res, next) {
 export async function getOrderById(req, res, next) {
   try {
     const { id } = req.params;
-    const order = await orderRepository.findById(id, { includeRelations: true });
+    const order = await orderRepository.findById(id, { includeRelations: true, withContact: req.user.role === 'ADMIN' });
 
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found.' });
@@ -288,7 +288,11 @@ export async function cancelOrder(req, res, next) {
         message: 'This order has already been delivered, so it cannot be cancelled. Raise a dispute from the order instead.',
       });
     }
+    // The order's own status counts as dispatch evidence. A seller marking "in transit" used to
+    // send only the status, so the fulfillment flag stayed empty and the buyer could still cancel
+    // an order that was already on a truck.
     const dispatched = Boolean(order.trackingNumber)
+      || ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED'].includes(String(order.status || ''))
       || ['DISPATCHED', 'SHIPPED', 'IN_TRANSIT'].includes(String(order.fulfillmentStatus || ''));
     if (dispatched) {
       return res.status(409).json({
@@ -396,6 +400,11 @@ export async function updateOrderStatus(req, res, next) {
     if (validatedData.carrier) updateData.carrier = validatedData.carrier;
     if (validatedData.trackingNumber) updateData.trackingNumber = validatedData.trackingNumber;
     if (validatedData.fulfillmentStatus) updateData.fulfillmentStatus = validatedData.fulfillmentStatus;
+    // Moving to a dispatched status records that the goods have left, even when the seller sends
+    // only the status: the record has to agree with what happened.
+    if (!updateData.fulfillmentStatus && ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED'].includes(String(validatedData.status || ''))) {
+      updateData.fulfillmentStatus = validatedData.status;
+    }
 
     if (validatedData.status && req.user.role !== 'ADMIN') {
       const allowed = req.user.role === 'SELLER'

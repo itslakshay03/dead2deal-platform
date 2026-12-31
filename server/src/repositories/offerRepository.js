@@ -1,6 +1,7 @@
 import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { taxContextFor, nextInvoiceNumber } from '../services/taxContext.js';
+import { counterpartySelect } from '../utils/userSelect.js';
 
 export const offerRepository = {
   /**
@@ -10,7 +11,7 @@ export const offerRepository = {
    * used to run in the controller after the page was fetched, so the totals counted the page and
    * a user with more than a page of offers lost their own rows from page one.
    */
-  async findMany({ rfqId, rfqIds, senderId, visibleToUserId, status, skip = 0, limit = 20 } = {}) {
+  async findMany({ rfqId, rfqIds, senderId, visibleToUserId, status, withContact = false, skip = 0, limit = 20 } = {}) {
     const visibility = Array.isArray(rfqIds) && visibleToUserId
       ? { OR: [{ rfqId: { in: rfqIds } }, { senderId: visibleToUserId }] }
       : {};
@@ -30,16 +31,7 @@ export const offerRepository = {
         // The list has to render who made the offer, on what, so the rows carry the
         // relations instead of leaving the client to guess from ids.
         include: {
-          sender: {
-            select: {
-              id: true,
-              name: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              company: { select: { id: true, companyName: true, city: true, state: true } },
-            },
-          },
+          sender: { select: counterpartySelect(withContact) },
           rfq: {
             include: {
               inventoryItem: {
@@ -54,8 +46,8 @@ export const offerRepository = {
                   images: true,
                 },
               },
-              buyer: { select: { id: true, name: true, company: { select: { id: true, companyName: true } } } },
-              seller: { select: { id: true, name: true, company: { select: { id: true, companyName: true } } } },
+              buyer: { select: counterpartySelect(withContact) },
+              seller: { select: counterpartySelect(withContact) },
             },
           },
         },
@@ -66,41 +58,17 @@ export const offerRepository = {
     return { offers, total };
   },
 
-  async findById(id, { includeRelations = true } = {}) {
+  async findById(id, { includeRelations = true, withContact = false } = {}) {
     return await db.offer.findUnique({
       where: { id },
       include: includeRelations
         ? {
-            sender: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-                createdAt: true,
-                company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
-              },
-            },
+            sender: { select: counterpartySelect(withContact) },
             rfq: {
               include: {
                 inventoryItem: true,
-                buyer: {
-                  select: {
-                    id: true,
-                    name: true,
-                    email: true,
-                    createdAt: true,
-                    company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
-                  },
-                },
-                seller: {
-                  select: {
-                    id: true,
-                    name: true,
-                    email: true,
-                    createdAt: true,
-                    company: { select: { id: true, companyName: true, city: true, state: true, isVerified: true } },
-                  },
-                },
+                buyer: { select: counterpartySelect(withContact) },
+                seller: { select: counterpartySelect(withContact) },
               },
             },
           }
