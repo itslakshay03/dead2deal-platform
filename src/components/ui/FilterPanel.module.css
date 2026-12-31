@@ -308,7 +308,8 @@
 
 .resultHint {
   font-size: var(--font-size-xs);
-  color: var(--color-gray-400);
+  /* gray-400 on white is 2.42:1 */
+  color: var(--color-gray-600);
   text-align: center;
   margin-top: var(--space-2);
 }
