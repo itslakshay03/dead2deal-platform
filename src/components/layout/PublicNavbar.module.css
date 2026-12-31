@@ -472,3 +472,14 @@
     padding: 0 var(--space-4);
   }
 }
+
+/* At 375px the icon shortcuts push the menu button off the edge. The mobile menu already
+   carries Cart and Wishlist with their counts, so the header keeps only the essentials. */
+@media (max-width: 480px) {
+  .iconNavBtn {
+    display: none;
+  }
+  .navInner {
+    gap: var(--space-2);
+  }
+}
