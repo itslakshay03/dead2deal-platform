@@ -26,6 +26,12 @@ const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280',
 // result of wrapping every cell anywhere. Only the item title is allowed to wrap.
 const td = { padding: '12px 8px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
 const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 180 };
+// The row's action is the button a seller actually presses, so it stays pinned to the right edge
+// instead of scrolling out of view: at 1280 the table is wider than the window and "Mark delivered"
+// was cut to "Mark deli…". Solid background so the columns passing underneath stay hidden.
+const stickyEdge = { position: 'sticky', right: 0, background: '#fff', boxShadow: '-8px 0 10px -8px rgba(15, 23, 42, 0.25)', borderLeft: '1px solid #f3f4f6' };
+const thAction = { ...th, ...stickyEdge, zIndex: 3, paddingLeft: 12 };
+const tdAction = { ...td, ...stickyEdge, zIndex: 1, paddingLeft: 12 };
 
 export default function OrdersPage() {
   const { isSeller } = useAuth();
@@ -207,7 +213,7 @@ export default function OrdersPage() {
                   <th style={th}>Status</th>
                   <th style={th}>Payment</th>
                   <th style={th}>Placed</th>
-                  <th style={th}>Action</th>
+                  <th style={thAction}>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -264,7 +270,7 @@ export default function OrdersPage() {
                       <td style={{ ...td, color: '#6b7280' }}>
                         {formatDate(order.createdAt)}
                       </td>
-                      <td style={td}>
+                      <td style={tdAction}>
                         {isSeller && order.status === 'PROCESSING' && (
                           <button onClick={() => changeStatus(order.id, 'IN_TRANSIT')} disabled={busyId === order.id}
                             style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>

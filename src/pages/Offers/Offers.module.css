@@ -146,7 +146,9 @@
   background: var(--color-white);
   border: 1px solid var(--color-gray-200);
   border-radius: var(--radius-xl);
-  overflow: hidden;
+  /* A wide table scrolls instead of clipping its last column: the row's action button was the
+     part that disappeared. */
+  overflow-x: auto;
 }
 
 .table { width: 100%; border-collapse: collapse; }
@@ -174,6 +176,20 @@
 
 .table tr:last-child td { border-bottom: none; }
 .table tr:hover td { background: var(--color-gray-50); }
+
+/* The row's action stays pinned to the right edge while the table scrolls sideways, so the button
+   a seller presses is never the column that gets cut. */
+.table th:last-child,
+.table td:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--color-white);
+  box-shadow: -8px 0 10px -8px rgba(15, 23, 42, 0.25);
+}
+.table th:last-child { background: var(--color-gray-50); z-index: 2; }
+.table td:last-child { z-index: 1; }
+.table tr:hover td:last-child { background: var(--color-gray-50); }
+
 
 /* ── Type badges ── */
 .typeBadge {
