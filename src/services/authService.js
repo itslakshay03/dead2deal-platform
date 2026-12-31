@@ -36,12 +36,14 @@ export function normalizeUser(backendUser) {
     .toUpperCase()
     .slice(0, 2) || 'U';
 
+  // White initials on these tints: #059669 read 3.8:1 and #0284c7 3.6:1, both under the 4.5:1
+  // small text needs. These are the same hues, dark enough to pass.
   const avatarColor =
     rawRole === 'SELLER'
-      ? '#059669'
+      ? '#047857'
       : rawRole === 'ADMIN'
       ? '#0f172a'
-      : '#0284c7';
+      : '#0369a1';
 
   return {
     id: backendUser.id,
