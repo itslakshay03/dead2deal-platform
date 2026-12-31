@@ -4,6 +4,7 @@ import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
+import { formatINR } from '../../utils/currency';
 
 /**
  * RFQs as buyers actually submitted them.
@@ -157,7 +158,7 @@ export default function AdminRFQsPage() {
                     <td style={{ fontSize: 12, color: '#475569' }}>
                       {rfq.requestedPrice === null || rfq.requestedPrice === undefined
                         ? 'Not set'
-                        : `₹${Number(rfq.requestedPrice).toLocaleString('en-IN')}`}
+                        : `₹${formatINR(rfq.requestedPrice)}`}
                     </td>
                     <td>
                       <span className={`${styles.badge} ${rfq.status === 'SUBMITTED' || rfq.status === 'NEGOTIATING' ? styles.badgeInfo : styles.badgeNeutral}`}>

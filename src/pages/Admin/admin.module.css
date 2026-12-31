@@ -616,3 +616,34 @@
     padding: 4px 4px;
   }
 }
+
+/* The users row: four columns on a desk, stacked on a phone.
+   The grid used to be 1.6fr 0.8fr 1fr auto with five children (the two action buttons counted as
+   separate cells), so the role, status and buttons misaligned and every row doubled in height. */
+.userRow {
+  border-top: 1px solid #f3f4f6;
+  padding: 12px 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(70px, 0.7fr) minmax(0, 1.2fr) auto;
+  gap: 14px;
+  align-items: center;
+}
+
+.userActions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .userRow {
+    grid-template-columns: 1fr auto;
+    row-gap: 8px;
+  }
+  .userActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

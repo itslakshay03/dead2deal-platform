@@ -4,6 +4,7 @@ import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
+import { formatINR } from '../../utils/currency';
 
 export default function AdminOffersPage() {
   const [offers, setOffers] = useState([]);
@@ -137,7 +138,7 @@ export default function AdminOffersPage() {
                       </span>
                     </td>
                     <td style={{ fontWeight: 600, color: '#0f172a' }}>
-                      ₹{Number(offer.amount || 0).toLocaleString()}
+                      ₹{formatINR(offer.amount || 0)}
                     </td>
                     <td>
                       {Number(offer.quantity || 1).toLocaleString()} units

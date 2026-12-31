@@ -189,7 +189,7 @@ export default function AdminKYCPage() {
             placeholder="Reason (shown to the seller when you reject)"
             style={{ flex: 1, padding: '9px 12px', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13 }}
           />
-          <span style={{ fontSize: 12, color: '#9ca3af' }}>Applies to the next decision you make.</span>
+
         </div>
       </div>
     </AdminLayout>

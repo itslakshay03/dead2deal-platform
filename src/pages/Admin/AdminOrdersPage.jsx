@@ -3,6 +3,7 @@ import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { downloadInvoice } from '../../services/orderService';
 import { sellerPayout } from '../../utils/money';
+import { formatINR } from '../../utils/currency';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
@@ -84,10 +85,7 @@ export default function AdminOrdersPage() {
     }
   };
 
-  const money = (value) =>
-    value === null || value === undefined
-      ? 'Not set'
-      : `₹${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const money = (value) => (value === null || value === undefined ? 'Not set' : `₹${formatINR(value)}`);
 
   return (
     <AdminLayout>
@@ -256,7 +254,15 @@ export default function AdminOrdersPage() {
               // The desk needs the money and the goods, not just two names: subtotal, commission,
               // both taxes, escrow, payment state, payout due, the address and the item.
               <dl style={{ margin: '14px 0 0', display: 'grid', gridTemplateColumns: '170px 1fr', rowGap: 8, fontSize: 13 }}>
-                <dt style={{ color: '#64748b' }}>Order</dt><dd style={{ margin: 0, fontFamily: 'monospace' }}>{detail.invoiceNumber || detail.id}</dd>
+                <dt style={{ color: '#64748b' }}>Order</dt>
+                <dd style={{ margin: 0, fontFamily: 'monospace' }}>
+                  {detail.invoiceNumber || 'No invoice number'}
+                  {detail.breakdownSource === 'reconstructed' && (
+                    <span style={{ marginLeft: 8, fontFamily: 'Inter, sans-serif', fontSize: 11, fontWeight: 700, color: '#92400e', background: '#fef3c7', borderRadius: 999, padding: '2px 8px' }}>
+                      Breakdown reconstructed
+                    </span>
+                  )}
+                </dd>
                 <dt style={{ color: '#64748b' }}>Status</dt><dd style={{ margin: 0 }}>{detail.status} · escrow {detail.escrowStatus || 'not set'}</dd>
                 <dt style={{ color: '#64748b' }}>Buyer</dt><dd style={{ margin: 0 }}>{detail.buyer?.name} ({detail.buyer?.email})</dd>
                 <dt style={{ color: '#64748b' }}>Seller</dt><dd style={{ margin: 0 }}>{detail.seller?.name} ({detail.seller?.email})</dd>
@@ -273,7 +279,7 @@ export default function AdminOrdersPage() {
                 <dt style={{ color: '#64748b' }}>GST on goods</dt>
                 <dd style={{ margin: 0 }}>
                   {detail.goodsGstAmount != null
-                    ? `${money(detail.goodsGstAmount)}${detail.cgstAmount != null ? ' (CGST + SGST)' : detail.igstAmount != null ? ' (IGST)' : ''}`
+                    ? `${money(detail.goodsGstAmount)}${detail.goodsGstRatePercent != null ? ` (${detail.goodsGstRatePercent}%)` : ''}${detail.cgstAmount != null ? ` · CGST ${money(detail.cgstAmount)} + SGST ${money(detail.sgstAmount)}` : detail.igstAmount != null ? ` · IGST ${money(detail.igstAmount)}` : ''}`
                     : 'Rate not configured'}
                 </dd>
                 <dt style={{ color: '#64748b' }}>HSN/SAC</dt>
@@ -294,6 +300,11 @@ export default function AdminOrdersPage() {
                 <dt style={{ color: '#64748b' }}>Carrier</dt><dd style={{ margin: 0 }}>{detail.carrier || 'Not recorded'}</dd>
                 <dt style={{ color: '#64748b' }}>Tracking</dt><dd style={{ margin: 0 }}>{detail.trackingNumber || 'Not recorded'}</dd>
               </dl>
+            )}
+            {detail.breakdownSource === 'reconstructed' && (
+              <p style={{ margin: '12px 0 0', fontSize: 12, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 12px' }}>
+                Breakdown reconstructed: this order was placed before commission and GST were configured. The figures are derived from its own total and the settings now in force, and the invoice carries the same numbers.
+              </p>
             )}
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
               {detail.invoiceNumber && (

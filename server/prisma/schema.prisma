@@ -338,6 +338,10 @@ model Order {
   igstAmount           Decimal? @db.Decimal(14, 2)
   freightAmount        Decimal? @db.Decimal(14, 2)
   invoiceNumber        String?  @unique
+  // Where this order's money breakdown came from. Null means it was priced at order time by the
+  // platform. "reconstructed" marks an order placed before the breakdown was recorded, filled in
+  // later from its own total and the settings in force; the drawer says so on screen.
+  breakdownSource      String?
   offerId           String?       @unique
   offer             Offer?        @relation(fields: [offerId], references: [id], onDelete: SetNull)
   payment           Payment?

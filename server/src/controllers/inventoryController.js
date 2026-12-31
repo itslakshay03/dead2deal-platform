@@ -2,6 +2,7 @@ import { db } from '../config/db.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { computeInventoryIntelligence, computeBuyerMatches } from '../services/inventoryIntelligence.js';
 import { inventorySchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
+import { auditLogRepository } from '../repositories/auditLogRepository.js';
 
 function normalizeInventoryMoney(item) {
   if (!item) return item;
@@ -157,6 +158,24 @@ export async function updateInventoryStatus(req, res, next) {
     }
 
     const updated = await inventoryRepository.updateStatus(id, status);
+
+    // A listing leaving the catalogue is the kind of change the audit log exists for: it was
+    // recorded nowhere, so the desk showed an empty log while sellers were moving stock.
+    await auditLogRepository
+      .create({
+        adminUserId: req.user.id,
+        action: 'INVENTORY_STATUS_CHANGED',
+        entityType: 'INVENTORY_ITEM',
+        entityId: id,
+        metadata: {
+          from: existing.status,
+          to: status,
+          itemTitle: existing.title || existing.productName,
+          actorRole: req.user.role,
+          actorEmail: req.user.email,
+        },
+      })
+      .catch(() => null);
 
     res.status(200).json({
       success: true,

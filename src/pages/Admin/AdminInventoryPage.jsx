@@ -4,6 +4,7 @@ import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { SAMPLE_DATA_NOTICE } from '../../config/sampleData';
+import { formatINR } from '../../utils/currency';
 
 /**
  * Inventory moderation, read from the platform database.
@@ -75,7 +76,7 @@ export default function AdminInventoryPage() {
   };
 
   const money = (value) =>
-    value === null || value === undefined ? 'Not set' : `₹${Number(value).toLocaleString('en-IN')}`;
+    value === null || value === undefined ? 'Not set' : `₹${formatINR(value)}`;
 
   return (
     <AdminLayout>

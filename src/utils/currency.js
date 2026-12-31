@@ -7,11 +7,12 @@
  */
 export const formatINR = (value) => {
   const n = Number(value);
-  if (!Number.isFinite(n)) return '0';
-  const hasPaise = Math.round(Math.abs(n) * 100) % 100 !== 0;
+  if (!Number.isFinite(n)) return '0.00';
+  // Always two decimals: a page that showed ₹8,000 next to an invoice line of ₹8,000.00 made the
+  // reader stop and compare. Money reads the same on screen as it does on the document.
   return new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: hasPaise ? 2 : 0,
-    maximumFractionDigits: hasPaise ? 2 : 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(n);
 };
 

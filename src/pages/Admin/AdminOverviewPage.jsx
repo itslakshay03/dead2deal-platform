@@ -6,6 +6,7 @@ import {
 import AdminLayout from './layout/AdminLayout';
 import { adminService } from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatINR } from '../../utils/currency';
 
 /**
  * Platform overview, on the numbers the database actually holds.
@@ -14,7 +15,7 @@ import styles from './admin.module.css';
  * is no history table behind either, so they are gone: what is shown here is counted now,
  * and anything the platform cannot yet answer is absent rather than fabricated.
  */
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+const inr = (n) => `₹${formatINR(n || 0)}`;
 
 export default function AdminOverviewPage() {
   const [data, setData] = useState(null);

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { apiClient } from '../../../services/apiClient';
 import { Menu, Bell, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import styles from './AdminLayout.module.css';
@@ -22,6 +23,32 @@ export default function AdminHeader({ onMenuToggle }) {
   const { user } = useAuth();
   const currentTitle = TITLE_MAP[location.pathname] || 'Administration';
 
+  const [health, setHealth] = useState({ label: 'Checking platform…', color: '#94a3b8', title: 'Asking the API how it is' });
+
+  useEffect(() => {
+    let cancelled = false;
+    const check = () => {
+      apiClient
+        .get('/health', { timeoutMs: 8000 })
+        .then((res) => {
+          if (cancelled) return;
+          const warnings = Array.isArray(res?.warnings) ? res.warnings : [];
+          setHealth(
+            warnings.length
+              ? { label: `Platform: Degraded (${warnings.length})`, color: '#d97706', title: warnings.join(' ') }
+              : { label: 'Platform: Healthy • Operational', color: '#059669', title: 'The API answered its health check and reported no configuration warnings.' }
+          );
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setHealth({ label: 'Platform: not answering', color: '#dc2626', title: 'The API did not answer its health check.' });
+        });
+    };
+    check();
+    const timer = setInterval(check, 60000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, []);
+
   return (
     <header className={styles.header}>
       <div className={styles.headerLeft}>
@@ -42,10 +69,11 @@ export default function AdminHeader({ onMenuToggle }) {
       </div>
 
       <div className={styles.headerRight}>
-        {/* System telemetry indicator */}
-        <div className={styles.systemStatus} title="Real-time Platform Health: All services operational">
-          <span className={styles.statusDot} />
-          <span>Platform: Healthy • Operational</span>
+        {/* Real health, not a label: this used to say "Healthy" on every admin page before any
+            request had been made, which is a promise the screen could not keep. */}
+        <div className={styles.systemStatus} title={health.title}>
+          <span className={styles.statusDot} style={{ background: health.color }} />
+          <span>{health.label}</span>
         </div>
 
         {/* Link to public marketplace */}

@@ -3,6 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { listDisputes, resolveDispute, getDispute, addDisputeNote } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
+import { formatINR } from '../../utils/currency';
 
 /**
  * Disputes, as they are recorded on the platform.
@@ -154,7 +155,7 @@ export default function AdminDisputesPage() {
                         </span>
                         <span style={{ color: '#334155' }}>
                           {d.order.invoiceNumber ? `${d.order.invoiceNumber} · ` : ''}
-                          {d.order.totalAmount !== null ? `Rs. ${d.order.totalAmount.toLocaleString('en-IN')}` : 'amount not recorded'}
+                          {d.order.totalAmount !== null ? `Rs. ${formatINR(d.order.totalAmount)}` : 'amount not recorded'}
                         </span>
                         <span style={{ color: d.fundsHeld ? '#047857' : '#92400e', fontWeight: 600 }}>
                           {d.fundsHeld ? 'Payment captured — funds can be refunded or released' : 'No payment captured on this order — a refund has nothing to return'}

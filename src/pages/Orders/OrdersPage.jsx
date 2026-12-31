@@ -9,8 +9,9 @@ import {
   getPaymentConfig, listPayments, createPaymentIntent, simulatePayment, releasePayment,
 } from '../../services/paymentService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
+import { formatINR } from '../../utils/currency';
 
-const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const inr = (n) => `₹${formatINR(n || 0)}`;
 
 const STATUS_STYLES = {
   PROCESSING: { bg: '#eff6ff', color: '#1d4ed8' },

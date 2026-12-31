@@ -98,13 +98,14 @@ export default function AdminUsersPage() {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 10, marginBottom: 14, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, marginBottom: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           <Search size={14} style={{ color: '#9ca3af' }} />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or email"
-            style={{ padding: '8px 12px', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13, minWidth: 280 }}
+            aria-label="Search accounts by name or email"
+            style={{ padding: '8px 12px', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13, minWidth: 0, flex: '1 1 240px' }}
           />
           {['', 'SELLER', 'BUYER', 'ADMIN'].map((option) => (
             <button
@@ -127,7 +128,7 @@ export default function AdminUsersPage() {
           {loading && <p style={{ color: '#6b7280', fontSize: 14 }}>Loading accounts…</p>}
           {!loading && rows.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, padding: '20px 0' }}>No accounts match that.</p>}
           {!loading && rows.map((user) => (
-            <div key={user.id} style={{ borderTop: '1px solid #f3f4f6', padding: '12px 0', display: 'grid', gridTemplateColumns: '1.6fr 0.8fr 1fr auto', gap: 14, alignItems: 'center' }}>
+            <div key={user.id} className={styles.userRow}>
               <div>
                 <p style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{user.name || user.email}</p>
                 <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6b7280' }}>{user.email}</p>
@@ -139,6 +140,7 @@ export default function AdminUsersPage() {
                 {user.status === 'ACTIVE' ? 'Active' : 'Suspended'}
                 {user.company?.companyName ? <span style={{ color: '#9ca3af', fontWeight: 400 }}> · {user.company.companyName}</span> : null}
               </span>
+              <div className={styles.userActions}>
               <button
                 type="button"
                 onClick={() => toggleStatus(user)}
@@ -177,6 +179,7 @@ export default function AdminUsersPage() {
                   Cancel
                 </button>
               )}
+              </div>
             </div>
           ))}
         </div>

@@ -72,11 +72,20 @@ export default function AdminAnalyticsPage() {
         {data && (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
-              <Stat label="Active listings" value={num(data.listings?.byStatus?.ACTIVE)} sub={`${num(data.listings?.byStatus?.DRAFT)} drafts, ${num(data.listings?.byStatus?.SOLD)} sold`} />
+              {/* A status with no rows is absent from the grouped count, which is a zero, not an
+                  unknown: the page used to print "— drafts, — sold" for statuses that simply had
+                  nothing in them. */}
+              <Stat label="Active listings" value={num(data.listings?.byStatus?.ACTIVE ?? 0)} sub={`${num(data.listings?.byStatus?.DRAFT ?? 0)} drafts, ${num(data.listings?.byStatus?.SOLD ?? 0)} sold`} />
               <Stat label="Orders" value={num(data.orders?.count)} sub={`${num(data.orders?.byStatus?.COMPLETED)} completed, ${num(data.orders?.byStatus?.IN_TRANSIT)} in transit`} />
               <Stat label="Order value" value={inr(data.orders?.totalValue)} sub="Sum of every order placed" />
               <Stat label="Funds released" value={inr(data.payments?.releasedValue)} sub="Payments marked RELEASED" />
-              <Stat label="Users" value={num((data.users?.byRole?.BUYER || 0) + (data.users?.byRole?.SELLER || 0))} sub={`${num(data.users?.byRole?.BUYER)} buyers, ${num(data.users?.byRole?.SELLER)} sellers`} />
+              {/* One definition of "accounts": everyone, with the split underneath. The dashboard
+                  counted the admin and this page did not, so the two screens disagreed by one. */}
+              <Stat
+                label="Accounts"
+                value={num(Object.values(data.users?.byRole || {}).reduce((sum, n) => sum + Number(n || 0), 0))}
+                sub={`${num(data.users?.byRole?.BUYER ?? 0)} buyers, ${num(data.users?.byRole?.SELLER ?? 0)} sellers, ${num(data.users?.byRole?.ADMIN ?? 0)} admin`}
+              />
               <Stat label="Seller rating" value={data.reviews?.average ? `${data.reviews.average} / 5` : 'No reviews yet'} sub={`${num(data.reviews?.count)} reviews recorded`} />
             </div>
 
