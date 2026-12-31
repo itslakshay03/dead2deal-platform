@@ -556,6 +556,21 @@
 
   .table th,
   .table td {
-    padding: 10px 10px;
+    padding: 10px 8px;
+  }
+
+  /* The record id is 25 characters of monospace; on a phone it is what pushed the table past
+     the screen. The operator can open the row for it, so it is dropped here. */
+  .idLine {
+    display: none;
+  }
+
+  .table td {
+    max-width: 150px;
+    word-break: break-word;
+  }
+
+  .table select {
+    max-width: 100%;
   }
 }

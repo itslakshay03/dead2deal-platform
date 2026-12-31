@@ -171,7 +171,7 @@ export default function AdminInventoryPage() {
                   <tr key={item.id}>
                     <td>
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>{item.productName || item.title || 'Untitled listing'}</div>
-                      <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>{item.id}</div>
+                      <div className={styles.idLine} style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>{item.id}</div>
                     </td>
                     <td className={styles.colOptional}>
                       <div style={{ fontWeight: 500, color: '#334155' }}>{item.seller?.name || 'Unknown seller'}</div>
