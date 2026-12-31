@@ -13,10 +13,18 @@
   min-height: 580px;
   background:
     linear-gradient(135deg, rgba(6, 13, 26, 0.97) 0%, rgba(10, 22, 40, 0.92) 50%, rgba(15, 32, 66, 0.88) 100%),
-    url('../../assets/hero.webp') center/cover no-repeat;
+    url('../../assets/hero-768.webp') center/cover no-repeat;
   display: flex;
   align-items: center;
   overflow: hidden;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    background:
+      linear-gradient(135deg, rgba(6, 13, 26, 0.97) 0%, rgba(10, 22, 40, 0.92) 50%, rgba(15, 32, 66, 0.88) 100%),
+      url('../../assets/hero-1280.webp') center/cover no-repeat;
+  }
 }
 
 .heroOverlay {
