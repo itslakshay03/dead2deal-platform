@@ -33,3 +33,15 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
 }
 
 export default taxContextFor;
+
+/**
+ * A human invoice number, assigned once the order exists.
+ *
+ * "#cmybodt7" is a database id, not something a buyer can quote to their accounts team. The
+ * number is D2D/<year-month>/<six characters of the order id>: stable, unique per order and
+ * readable on a phone call.
+ */
+export function invoiceNumberFor(order, at = new Date()) {
+  const stamp = `${at.getUTCFullYear()}${String(at.getUTCMonth() + 1).padStart(2, '0')}`;
+  return `D2D/${stamp}/${String(order.id).slice(-6).toUpperCase()}`;
+}

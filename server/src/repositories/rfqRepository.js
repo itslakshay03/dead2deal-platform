@@ -1,5 +1,6 @@
 import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
+import { taxContextFor, invoiceNumberFor } from '../services/taxContext.js';
 
 export const rfqRepository = {
   async findMany({ buyerId, sellerId, status, inventoryItemId, skip = 0, limit = 20 } = {}) {
@@ -93,7 +94,7 @@ export const rfqRepository = {
     return await db.$transaction(async (tx) => {
       const rfq = await tx.rfq.findUnique({
         where: { id: rfqId },
-        include: { inventoryItem: { select: { id: true, title: true, productName: true, unitPrice: true, quantity: true } } },
+        include: { inventoryItem: { select: { id: true, title: true, productName: true, unitPrice: true, quantity: true, category: true, hsnCode: true } } },
       });
 
       if (!rfq) {
@@ -193,12 +194,24 @@ export const rfqRepository = {
           inventoryItemId: rfq.inventoryItemId,
           quantity,
           totalAmount: Math.round(unitPrice * quantity * 100) / 100,
-          ...priceBreakdownFor({ unitPrice, quantity }),
+          ...priceBreakdownFor({
+            unitPrice,
+            quantity,
+            ...(await taxContextFor(tx, {
+              buyerId: rfq.buyerId,
+              sellerId: rfq.sellerId,
+              category: item?.category || null,
+              hsnCode: item?.hsnCode || null,
+            })),
+          }),
           status: 'PROCESSING',
           shippingAddress,
           offerId: offer.id,
         },
       });
+
+      // A number the buyer can quote, instead of a truncated database id.
+      await tx.order.update({ where: { id: order.id }, data: { invoiceNumber: invoiceNumberFor(order) } });
 
       await tx.orderStatusEvent.create({
         data: { orderId: order.id, status: 'PROCESSING', note: 'Created by accepting the buyer\'s RFQ.' },

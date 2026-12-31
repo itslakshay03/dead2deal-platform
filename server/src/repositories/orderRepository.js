@@ -95,13 +95,25 @@ export const orderRepository = {
 
     // The price breakdown frozen at creation. Nullable on purpose: an order placed before the
     // platform had a commission or GST setting stores null there rather than a guessed number.
-    for (const field of ['unitPrice', 'subtotal', 'commissionPercent', 'commissionAmount', 'gstRatePercent', 'gstAmount']) {
+    for (const field of [
+      'unitPrice', 'subtotal', 'commissionPercent', 'commissionAmount', 'gstRatePercent', 'gstAmount',
+      'goodsGstRatePercent', 'goodsGstAmount', 'cgstAmount', 'sgstAmount', 'igstAmount', 'freightAmount',
+    ]) {
       if (data[field] !== undefined && data[field] !== null) payload[field] = Number(data[field]);
+    }
+    for (const field of ['hsnCode', 'placeOfSupply']) {
+      if (data[field] !== undefined && data[field] !== null) payload[field] = String(data[field]);
     }
 
     if (data.escrowStatus) payload.escrowStatus = data.escrowStatus;
 
-    return await client.order.create({ data: payload });
+    const created = await client.order.create({ data: payload });
+
+    // A number the buyer can quote, instead of a truncated database id.
+    return await client.order.update({
+      where: { id: created.id },
+      data: { invoiceNumber: `D2D/${new Date().getUTCFullYear()}${String(new Date().getUTCMonth() + 1).padStart(2, '0')}/${created.id.slice(-6).toUpperCase()}` },
+    });
   },
 
   /**

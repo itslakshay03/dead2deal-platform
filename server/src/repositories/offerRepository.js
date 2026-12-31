@@ -1,5 +1,6 @@
 import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
+import { taxContextFor, invoiceNumberFor } from '../services/taxContext.js';
 
 export const offerRepository = {
   async findMany({ rfqId, senderId, status, skip = 0, limit = 20 } = {}) {
@@ -136,7 +137,7 @@ export const offerRepository = {
     return await db.$transaction(async (tx) => {
       const offer = await tx.offer.findUnique({
         where: { id: offerId },
-        include: { rfq: true },
+        include: { rfq: { include: { inventoryItem: { select: { category: true, hsnCode: true } } } } },
       });
 
       if (!offer) {
@@ -219,13 +220,24 @@ export const offerRepository = {
             inventoryItemId,
             quantity: offer.quantity,
             totalAmount: Math.round(Number(offer.amount) * Number(offer.quantity) * 100) / 100,
-            ...priceBreakdownFor({ unitPrice: Number(offer.amount), quantity: offer.quantity }),
+            ...priceBreakdownFor({
+              unitPrice: Number(offer.amount),
+              quantity: offer.quantity,
+              ...(await taxContextFor(tx, {
+                buyerId,
+                sellerId,
+                category: rfq?.inventoryItem?.category || null,
+                hsnCode: rfq?.inventoryItem?.hsnCode || null,
+              })),
+            }),
             status: 'PROCESSING',
             shippingAddress,
             offerId: offer.id,
           },
         });
 
+        // A number the buyer can quote, instead of a truncated database id.
+        await tx.order.update({ where: { id: existingOrder.id }, data: { invoiceNumber: invoiceNumberFor(existingOrder) } });
         // Notify parties
         if (rfq) {
           await tx.notification.create({
