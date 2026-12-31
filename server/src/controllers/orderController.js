@@ -504,15 +504,20 @@ export async function downloadInvoice(req, res, next) {
     const buyer = order.buyer || {};
     const item = order.inventoryItem || {};
 
-    // The order's public user select carries no company, so the invoice used to print "not
-    // provided" for a GSTIN the client had already given us. Read the two companies explicitly.
-    const companies = await db.company.findMany({
-      where: { id: { in: [seller.companyId, buyer.companyId].filter(Boolean) } },
-      select: { id: true, companyName: true, city: true, state: true, gstin: true, gstinStatus: true },
-    }).catch(() => []);
+    // The counterparty select nests the company and carries no GSTIN, and the user record's
+    // companyId is not in that projection either - so the lookup key is the nested company id.
+    // Keying off seller.companyId silently produced an empty list and the invoice printed "not
+    // provided" for a GSTIN the client had already given us.
+    const companyIds = [seller.company?.id, buyer.company?.id].filter(Boolean);
+    const companies = companyIds.length
+      ? await db.company.findMany({
+        where: { id: { in: companyIds } },
+        select: { id: true, companyName: true, city: true, state: true, gstin: true, gstinStatus: true },
+      }).catch(() => [])
+      : [];
     const companyById = new Map(companies.map((c) => [c.id, c]));
-    seller.company = companyById.get(seller.companyId) || seller.company || null;
-    buyer.company = companyById.get(buyer.companyId) || buyer.company || null;
+    seller.company = companyById.get(seller.company?.id) || seller.company || null;
+    buyer.company = companyById.get(buyer.company?.id) || buyer.company || null;
     const money = (value) => (value === null || value === undefined ? null : Number(value));
     const inr = (value) => (value === null || value === undefined
       ? '-'
@@ -528,7 +533,8 @@ export async function downloadInvoice(req, res, next) {
     }
     if (platformConfig.gstin) lines.push({ text: `Platform GSTIN: ${platformConfig.gstin}`, gap: 16 });
 
-    lines.push({ text: `Order: ${order.id}`, gap: 22 });
+    // The human number, not a database id nobody can quote on a call.
+    lines.push({ text: `Order: ${order.invoiceNumber || order.id}`, gap: 22 });
     lines.push({ text: `Placed: ${new Date(order.createdAt).toISOString().slice(0, 10)}`, gap: 15 });
     lines.push({ text: `Status: ${order.status}`, gap: 15 });
     lines.push({ text: '', gap: 8 });
@@ -549,7 +555,13 @@ export async function downloadInvoice(req, res, next) {
     const title = String(item.title || item.productName || 'Listing');
     lines.push({ text: title.length > 70 ? `${title.slice(0, 67)}...` : title, gap: 14 });
     lines.push({ text: `HSN/SAC: ${order.hsnCode || item.hsnCode || 'not provided'}`, gap: 14 });
-    lines.push({ text: `${order.quantity} x ${inr(money(order.unitPrice) ?? money(order.totalAmount) / Math.max(Number(order.quantity), 1))}`, gap: 14 });
+    // A unit price rounded to two decimals does not always multiply back to the line total
+    // (1,05,084.75 / 2 = 52,542.375). Show enough decimals that the arithmetic on the page checks
+    // out instead of printing a figure that is off by a paisa.
+    const qty = Math.max(Number(order.quantity) || 1, 1);
+    const unitPrice = money(order.unitPrice) ?? (money(order.totalAmount) ?? 0) / qty;
+    const unitText = Number(unitPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    lines.push({ text: `${order.quantity} x Rs. ${unitText}`, gap: 14 });
     if (money(order.subtotal) !== null) lines.push({ text: `Subtotal: ${inr(money(order.subtotal))}`, gap: 14 });
     if (money(order.commissionAmount) !== null) {
       lines.push({ text: `Platform commission (${money(order.commissionPercent)}%): ${inr(money(order.commissionAmount))}`, gap: 14 });

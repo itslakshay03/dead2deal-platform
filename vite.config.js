@@ -50,7 +50,9 @@ const escapeAttr = (value) => String(value).replace(/&/g, '&amp;').replace(/"/g,
 function withRouteHead(html, route, siteUrl) {
   const meta = ROUTE_META[route];
   if (!meta) return html;
-  const url = `${siteUrl.replace(/\/$/, '')}/${route}${route ? '/' : ''}`;
+  // No trailing slash: every internal link and every route in the app is written without one,
+  // and the host answers both. One canonical form, matching what the site itself links to.
+  const url = route ? `${siteUrl.replace(/\/$/, '')}/${route}` : `${siteUrl.replace(/\/$/, '')}/`;
   let out = html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeAttr(meta.title)}</title>`)
     .replace(/<meta name="description" content="[\s\S]*?"\s*\/>/, `<meta name="description" content="${escapeAttr(meta.description)}" />`)

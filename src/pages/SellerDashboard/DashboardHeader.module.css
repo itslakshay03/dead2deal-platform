@@ -18,6 +18,13 @@
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* The greeting's own ellipsis could not fire while this wrapper kept its content width: at 375
+   the name ran under the notification bell. */
+.left > div {
+  min-width: 0;
 }
 
 .menuBtn {

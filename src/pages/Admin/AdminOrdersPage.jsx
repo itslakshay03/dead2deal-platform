@@ -195,7 +195,7 @@ export default function AdminOrdersPage() {
                       <div style={{ fontWeight: 600, color: '#0f172a' }}>{order.seller?.name || 'Unnamed seller'}</div>
                       <div style={{ fontSize: 11, color: '#64748b' }}>{order.seller?.email || ''}</div>
                     </td>
-                    <td style={{ fontWeight: 700, color: '#059669' }}>{money(order.totalAmount)}</td>
+                    <td style={{ fontWeight: 700, color: '#047857' }}>{money(order.totalAmount)}</td>
                     <td>
                       <span className={`${styles.badge} ${styles.badgeNeutral}`}>{order.status || 'UNKNOWN'}</span>
                     </td>

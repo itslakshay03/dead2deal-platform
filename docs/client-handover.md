@@ -90,6 +90,11 @@ order was withdrawn, and the desk keeps that order in its records rather than de
 If the client's accountant needs a different series (prefix, financial-year cutover, or a
 per-state series), that is row 24 and it changes the generator, not the data.
 
+URL form: every internal link and every canonical tag uses the form without a trailing slash
+(`/terms`, `/marketplace`). The static host answers both `/terms` and `/terms/` with 200, so it
+is worth adding one 301 from the slashed form to the unslashed one in the host's redirect rules
+(Render dashboard, not the repo) to keep a single URL per page for search engines.
+
 | 25 | Back-in-stock email alerts | A sold-out listing now says so and points at the RFQ, which reaches the seller. Automatic "email me when it is back" needs a transactional mail provider (row 20) and a stock watcher; nothing was faked in the meantime |
 | 30 | Edge WAF answers with HTML, not JSON | Render serves onrender.com through its own Cloudflare zone, whose managed rules answer SQLi-shaped query strings (for example `' OR 1=1--`) with a 403 HTML page. Ordinary quotes and semicolons pass, and the same string in a JSON request body reaches the app, which returns its own JSON 400. The rule is not in the client's Cloudflare account, so it cannot be customised there. Durable fix: point the client's own domain at Render behind their Cloudflare proxy, then set a custom JSON 403 and a skip rule for API paths. Accepted for now. |
 | 29 | Public domain | The site runs on a github.io URL today and is moving to its own host. The domain fixes the sitemap's absolute URLs, canonical links and every link inside transactional mail (the API builds those from CLIENT_URL) |
