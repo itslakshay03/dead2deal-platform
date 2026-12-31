@@ -23,7 +23,6 @@ import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 
 
-const formatDate = (value) => formatDate(value);
 
 const TABS = [
   ['specifications', 'Specifications'],
