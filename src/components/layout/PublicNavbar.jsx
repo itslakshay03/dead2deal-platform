@@ -246,19 +246,16 @@ export default function PublicNavbar({ variant = 'default' }) {
           {isAuthenticated ? (
             <>
               {isSeller && (
-                <Link to="/dashboard" className={styles.loginBtn} id="nav-dashboard-btn"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Link to="/dashboard" className={styles.loginBtn} id="nav-dashboard-btn">
                   <LayoutDashboard size={14} /> Dashboard
                 </Link>
               )}
               {isBuyer && (
                 <>
-                  <Link to="/orders" className={styles.loginBtn} id="nav-my-orders-btn"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Link to="/orders" className={styles.loginBtn} id="nav-my-orders-btn">
                     Orders
                   </Link>
-                  <Link to="/offers" className={styles.loginBtn} id="nav-my-offers-btn"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <Link to="/offers" className={styles.loginBtn} id="nav-my-offers-btn">
                     Offers
                   </Link>
                 </>
@@ -322,6 +319,11 @@ export default function PublicNavbar({ variant = 'default' }) {
               ) : (
                 <Link to="/orders" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
                   My Purchase Orders
+                </Link>
+              )}
+              {isBuyer && (
+                <Link to="/offers" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>
+                  My Offers
                 </Link>
               )}
               <Link to="/profile" className={styles.mobileLink} onClick={() => setMobileOpen(false)}>

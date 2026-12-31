@@ -65,6 +65,7 @@ export default function EmailVerificationBanner() {
         right: 0,
         zIndex: 210,
         display: 'flex',
+        flexWrap: 'wrap',
         gap: 12,
         alignItems: 'flex-start',
         background: '#eff6ff',
@@ -82,12 +83,12 @@ export default function EmailVerificationBanner() {
         </p>
         {note && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#1e40af' }}>{note}</p>}
       </div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginLeft: 'auto', flexShrink: 0 }}>
         <button
           type="button"
           onClick={resend}
           disabled={sending}
-          style={{ border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8', fontWeight: 600, fontSize: 13, padding: '6px 12px', borderRadius: 8, cursor: sending ? 'progress' : 'pointer' }}
+          style={{ border: '1px solid #93c5fd', background: '#fff', color: '#1d4ed8', fontWeight: 600, fontSize: 13, padding: '6px 12px', borderRadius: 8, whiteSpace: 'nowrap', cursor: sending ? 'progress' : 'pointer' }}
         >
           {sending ? 'Sending…' : 'Send the link again'}
         </button>
