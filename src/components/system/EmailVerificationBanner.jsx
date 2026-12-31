@@ -48,6 +48,8 @@ export default function EmailVerificationBanner() {
     const apply = () => {
       const height = barRef.current?.offsetHeight || 0;
       document.body.style.paddingBottom = height ? `${height + 8}px` : previous;
+      // Fixed panels (the portal sidebar) end above the bar rather than under it.
+      document.documentElement.style.setProperty('--banner-height', height ? `${height}px` : '0px');
     };
     apply();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
@@ -57,6 +59,7 @@ export default function EmailVerificationBanner() {
       observer?.disconnect();
       window.removeEventListener('resize', apply);
       document.body.style.paddingBottom = previous;
+      document.documentElement.style.setProperty('--banner-height', '0px');
     };
   }, [visible]);
 

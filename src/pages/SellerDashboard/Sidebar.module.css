@@ -9,7 +9,9 @@
   position: fixed;
   top: 0;
   left: 0;
-  bottom: 0;
+  /* The email-verification bar is fixed to the bottom of the viewport; the sidebar ends above it
+     instead of running under it, which is how Sign Out got covered. */
+  bottom: var(--banner-height, 0px);
   z-index: 50;
   transition: width var(--transition-normal);
   overflow: hidden;
