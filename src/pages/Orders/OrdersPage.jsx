@@ -234,6 +234,17 @@ export default function OrdersPage() {
                             {formatDate(order.createdAt)}
                           </div>
                         )}
+                        {/* The invoice was only reachable by typing its URL. It sits with the order
+                            number rather than in the action column, where a third button pushed the
+                            row past the card at 1280. */}
+                        <button
+                          type="button"
+                          onClick={() => downloadInvoice(order.id, order.invoiceNumber).catch(() => null)}
+                          disabled={busyId === order.id}
+                          style={{ border: 'none', background: 'none', padding: 0, marginTop: 3, fontFamily: 'inherit', fontSize: 11.5, fontWeight: 700, color: '#047857', textDecoration: 'underline', cursor: 'pointer' }}
+                        >
+                          Invoice
+                        </button>
                       </td>
                       <td style={tdWrap}>{counterparty(order)}</td>
                       <td style={tdWrap}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
@@ -325,12 +336,6 @@ export default function OrdersPage() {
                             Release payment
                           </button>
                         )}
-                        {/* The invoice was only reachable by typing its URL: every order row now
-                            offers it, for the buyer, the seller and an admin alike. */}
-                        <button onClick={() => downloadInvoice(order.id, order.invoiceNumber).catch(() => null)} disabled={busyId === order.id}
-                          style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#0f172a', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
-                          Invoice
-                        </button>
                         {!isSeller && order.status === 'PROCESSING' && (
                           <button onClick={() => cancelOrder(order.id)} disabled={busyId === order.id}
                             style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#b91c1c', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
