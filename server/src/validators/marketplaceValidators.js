@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LISTING_CATEGORIES } from '../constants/categories.js';
 import { checkContactGuard } from '../utils/contactGuard.js';
 import { plainText, optionalPlainText } from './sanitize.js';
 
@@ -22,7 +23,9 @@ export const inventorySchema = z.object({
   title: plainText(160, 'Title')
     .refine((v) => v.length >= 3, { message: 'Title must be at least 3 characters long' })
     .refine(noContactInfo, { message: LISTING_CONTACT_MSG }),
-  category: z.string().min(2, 'Category is required'),
+  category: z.enum(LISTING_CATEGORIES, {
+    error: `Category must be one of: ${LISTING_CATEGORIES.join(', ')}.`,
+  }),
   quantity: z.coerce.number().int().positive('Quantity must be a positive integer'),
   unitPrice: z.coerce.number().positive('Unit price must be greater than 0'),
   moq: z.coerce.number().int().positive().optional().default(1),

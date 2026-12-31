@@ -90,6 +90,35 @@ export const inventoryRepository = {
       relevance: [{ listedAt: 'desc' }, { id: 'asc' }],
     };
 
+    const SEARCH = normalizeSearch(search);
+    const wantsRelevance = SEARCH && (!sort || sort === 'relevance');
+
+    // Relevance used to be plain recency, so a search for "pump" put a ball valve listed an hour
+    // ago above a pump listed last week. With a search term the matches are ranked by where the
+    // term lands - title, then brand, then the rest - and only then by recency. The catalogue is
+    // small enough to rank in memory; a bigger one would need a search index.
+    if (wantsRelevance) {
+      const needle = SEARCH.toLowerCase();
+      const matches = await db.inventoryItem.findMany({
+        where,
+        include: { seller: { select: { id: true, name: true, company: { select: { companyName: true, city: true, isVerified: true } } } } },
+      });
+      const score = (item) => {
+        const title = String(item.title || item.productName || '').toLowerCase();
+        const brand = String(item.brand || '').toLowerCase();
+        if (title === needle) return 0;
+        if (title.startsWith(needle)) return 1;
+        if (title.includes(needle)) return 2;
+        if (brand.includes(needle)) return 3;
+        return 4;
+      };
+      const ranked = matches
+        .map((item) => ({ item, rank: score(item) }))
+        .sort((a, b) => a.rank - b.rank || new Date(b.item.listedAt || 0) - new Date(a.item.listedAt || 0) || String(a.item.id).localeCompare(String(b.item.id)))
+        .map((entry) => entry.item);
+      return { items: ranked.slice(skip, skip + limit), total: ranked.length };
+    }
+
     const [items, total] = await Promise.all([
       db.inventoryItem.findMany({
         where,

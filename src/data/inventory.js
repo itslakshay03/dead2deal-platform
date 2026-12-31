@@ -23,7 +23,6 @@ export const RECOVERY_OPPORTUNITY = {
 export const INVENTORY_CATEGORIES = [
   'Industrial Machinery',
   'Electrical & Electronics',
-  'Electrical Components',
   'Metals & Raw Materials',
   'Chemicals & Polymers',
   'Packaging Materials',
