@@ -37,11 +37,17 @@ export function idempotency(scope) {
     res.json = (body) => {
       // Only a success is worth replaying; a refusal stays retryable with the same key.
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        db.$executeRaw`
-          INSERT INTO "IdempotencyKey" ("id", "userId", "scope", "key", "statusCode", "response")
-          VALUES (${`idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`}, ${req.user.id}, ${scope}, ${key}, ${res.statusCode}, ${JSON.stringify(body)}::jsonb)
-          ON CONFLICT ("userId", "scope", "key") DO NOTHING
-        `.catch((err) => console.error('idempotency store failed:', err.message));
+        // The key is stored BEFORE the response goes out. Writing it in the background let a
+        // retry that arrived a few milliseconds later miss the row and create a second record,
+        // which is exactly what this middleware exists to prevent.
+        return db
+          .$executeRaw`
+            INSERT INTO "IdempotencyKey" ("id", "userId", "scope", "key", "statusCode", "response")
+            VALUES (${`idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`}, ${req.user.id}, ${scope}, ${key}, ${res.statusCode}, ${JSON.stringify(body)}::jsonb)
+            ON CONFLICT ("userId", "scope", "key") DO NOTHING
+          `
+          .catch((err) => console.error('idempotency store failed:', err.message))
+          .then(() => originalJson(body));
       }
       return originalJson(body);
     };
