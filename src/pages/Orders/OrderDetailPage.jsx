@@ -307,7 +307,9 @@ export default function OrderDetailPage() {
               <li key={d.id} style={{ borderTop: '1px solid #f1f5f9', paddingTop: 10, fontSize: 13.5, color: '#334155' }}>
                 <strong>{d.reason}</strong> · {d.status === 'RESOLVED' ? 'Resolved' : d.status === 'UNDER_REVIEW' ? 'Under review by an admin' : 'Open'}
                 {d.status !== 'RESOLVED' && (
-                  <span style={{ color: '#92400e' }}> · funds are held until an admin resolves it</span>
+                  d.fundsHeld
+                    ? <span style={{ color: '#92400e' }}> · funds are held until an admin resolves it</span>
+                    : <span style={{ color: '#92400e' }}> · no payment was captured on this order, so there are no funds to hold</span>
                 )}
                 {d.resolution && <div style={{ color: '#475569', marginTop: 4 }}>Resolution: {d.resolution}</div>}
               </li>

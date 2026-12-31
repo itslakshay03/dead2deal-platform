@@ -83,6 +83,34 @@ export async function listDisputes(req, res, next) {
       limit,
       offset: (page - 1) * limit,
     });
+    // A dispute is judged against the order it belongs to, so the list carries the order's state
+    // and whether any money was actually captured. An admin used to see only an order id: a
+    // dispute on a cancelled, never-paid order looked identical to one holding funds, and a
+    // refund could be recorded against money that never existed.
+    const orderIds = [...new Set(disputes.map((d) => d.orderId).filter(Boolean))];
+    if (orderIds.length) {
+      const orders = await db.$queryRawUnsafe(
+        `SELECT o."id", o."status", o."escrowStatus", o."totalAmount", o."invoiceNumber",
+                (SELECT count(*) FROM "Payment" p
+                  WHERE p."orderId" = o."id" AND p."status" IN ('PAID', 'HELD', 'RELEASED')) AS "payments"
+         FROM "Order" o WHERE o."id" = ANY($1::text[])`,
+        orderIds
+      );
+      const byId = new Map(orders.map((o) => [o.id, o]));
+      for (const d of disputes) {
+        const o = byId.get(d.orderId);
+        d.order = o
+          ? {
+              status: o.status,
+              escrowStatus: o.escrowStatus,
+              totalAmount: o.totalAmount === null ? null : Number(o.totalAmount),
+              invoiceNumber: o.invoiceNumber || null,
+            }
+          : null;
+        d.fundsHeld = Boolean(o && Number(o.payments) > 0);
+      }
+    }
+
     res.status(200).json({ success: true, disputes, page, limit });
   } catch (err) {
     next(err);

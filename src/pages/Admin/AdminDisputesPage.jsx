@@ -145,6 +145,22 @@ export default function AdminDisputesPage() {
                     <div style={{ fontFamily: 'monospace', fontSize: 12, color: '#64748b' }}>Order #{String(d.orderId).slice(0, 8)}</div>
                     <div style={{ fontWeight: 700, fontSize: 15, marginTop: 2 }}>{d.reason}</div>
                     <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>Raised {when(d.createdAt)}</div>
+                    {/* The order the dispute is against decides what a resolution can do: there is
+                        nothing to refund on a cancelled order that was never paid. */}
+                    {d.order && (
+                      <div style={{ fontSize: 13, marginTop: 6, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <span style={{ padding: '2px 8px', borderRadius: 999, background: '#f1f5f9', color: '#334155', fontWeight: 700, fontSize: 12 }}>
+                          Order {String(d.order.status).replace(/_/g, ' ').toLowerCase()}
+                        </span>
+                        <span style={{ color: '#334155' }}>
+                          {d.order.invoiceNumber ? `${d.order.invoiceNumber} · ` : ''}
+                          {d.order.totalAmount !== null ? `Rs. ${d.order.totalAmount.toLocaleString('en-IN')}` : 'amount not recorded'}
+                        </span>
+                        <span style={{ color: d.fundsHeld ? '#047857' : '#92400e', fontWeight: 600 }}>
+                          {d.fundsHeld ? 'Payment captured — funds can be refunded or released' : 'No payment captured on this order — a refund has nothing to return'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                   <span style={{
                     alignSelf: 'flex-start', padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700,
