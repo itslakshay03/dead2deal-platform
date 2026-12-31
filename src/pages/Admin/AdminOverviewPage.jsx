@@ -39,7 +39,13 @@ export default function AdminOverviewPage() {
   const m = data?.metrics || {};
 
   const kpis = [
-    { icon: Users, label: 'Accounts', value: m.totalUsers ?? '—', sub: `${m.totalBuyers ?? 0} buyers · ${m.totalSellers ?? 0} sellers` },
+    // The parts have to add up to the total: an admin account made 14 read as "4 buyers · 9 sellers".
+    { icon: Users, label: 'Accounts', value: m.totalUsers ?? '—', sub: (() => {
+      const buyers = m.totalBuyers ?? 0;
+      const sellers = m.totalSellers ?? 0;
+      const admins = Math.max(0, (m.totalUsers ?? 0) - buyers - sellers);
+      return `${buyers} buyers · ${sellers} sellers${admins > 0 ? ` · ${admins} admin${admins === 1 ? '' : 's'}` : ''}`;
+    })() },
     { icon: Package, label: 'Active listings', value: m.activeInventory ?? '—', sub: `${m.totalRFQs ?? 0} RFQs raised` },
     { icon: FileText, label: 'Offers', value: m.totalOffers ?? '—', sub: `${m.activeNegotiations ?? 0} in negotiation` },
     { icon: ShoppingBag, label: 'Orders', value: m.totalOrders ?? '—', sub: `${m.activeOrders ?? 0} open · ${m.completedOrders ?? 0} completed` },

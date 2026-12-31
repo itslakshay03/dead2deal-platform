@@ -302,7 +302,10 @@ export default function OffersPage() {
   }, [allOffers, activeTab, search, sortBy]);
 
   /* ── Summary card counts ── */
-  const newCount       = allOffers.filter(o => o.status === OFFER_STATUS.PENDING).length;
+  // A request that has just arrived is SUBMITTED, not PENDING: counting only PENDING showed
+  // "New RFQs 0" next to a list that had a new request in it.
+  const NEW_STATUSES = [OFFER_STATUS.SUBMITTED, OFFER_STATUS.PENDING, OFFER_STATUS.UNDER_REVIEW].filter(Boolean);
+  const newCount       = allOffers.filter(o => NEW_STATUSES.includes(o.status)).length;
   const negotiateCount = allOffers.filter(o => o.status === OFFER_STATUS.NEGOTIATING).length;
   const acceptedCount  = allOffers.filter(o => o.status === OFFER_STATUS.ACCEPTED).length;
   const potentialValue = allOffers
