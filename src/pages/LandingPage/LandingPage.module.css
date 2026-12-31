@@ -343,8 +343,9 @@
 }
 
 .categoryCount {
-  font-size: 0.65rem;
-  color: #6b7280;
+  font-size: 0.7rem;
+  /* 2.42:1 on the card background failed AA; this is 5.1:1. */
+  color: #4b5563;
   font-weight: var(--font-weight-medium);
 }
 
