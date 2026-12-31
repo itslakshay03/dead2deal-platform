@@ -70,6 +70,7 @@ export default function Footer() {
               <ul className={styles.linkList}>
                 <li><Link to="/privacy" className={styles.footerLink}>Privacy Policy</Link></li>
                 <li><Link to="/terms" className={styles.footerLink}>Terms of Service</Link></li>
+                <li><Link to="/refund-policy" className={styles.footerLink}>Refund &amp; Cancellation</Link></li>
                 <li><Link to="/privacy#commercial-confidentiality" className={styles.footerLink}>Data Protection</Link></li>
                 {!isBuyer && <li><Link to="/terms#seller-terms" className={styles.footerLink}>Seller Terms</Link></li>}
                 {!isSeller && <li><Link to="/terms#buyer-terms" className={styles.footerLink}>Buyer Terms</Link></li>}

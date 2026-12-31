@@ -17,4 +17,5 @@ export const PLACEHOLDER_NOTICE = {
 export const LEGAL_PAGES = {
   terms: { title: 'Terms of Service', updated: null },
   privacy: { title: 'Privacy Policy', updated: null },
+  refund: { title: 'Refund and Cancellation Policy', updated: null },
 };
