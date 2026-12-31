@@ -164,7 +164,13 @@ class ApiClient {
         message = data.errors[0].message;
       }
       if (!message) {
-        if (response.status === 401) message = 'Invalid email or password.';
+        // A 403 whose body is not our JSON comes from the host's web application firewall, not from
+        // the API: an apostrophe or a semicolon in a search box trips it and the browser would
+        // otherwise be handed an HTML block page. Say what happened and how to get past it.
+        const blockedByWaf = response.status === 403 && !data?.message;
+        if (blockedByWaf) {
+          message = 'That request was blocked by the site\'s security layer, usually because the search text contains characters like quotes, semicolons or angle brackets. Remove them and try again.';
+        } else if (response.status === 401) message = 'Invalid email or password.';
         else if (response.status === 403) message = 'You do not have permission to access this resource.';
         else if (response.status === 404) message = 'Requested resource was not found.';
         else if (response.status === 409) message = 'A record with this information already exists.';
