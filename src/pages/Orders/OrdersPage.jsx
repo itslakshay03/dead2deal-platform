@@ -202,7 +202,7 @@ export default function OrdersPage() {
             {/* Fixed layout with a minimum width: the status and payment cells used to run into the
                 quantity and total columns on a narrow window, which read as "QTYTOTAL". */}
             <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: isSeller ? 1020 : 900, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'auto' }}>
+            <table style={{ width: '100%', minWidth: isSeller ? 1020 : 820, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'auto' }}>
               <thead>
                 <tr>
                   <th style={th}>Order</th>
