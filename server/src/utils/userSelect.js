@@ -22,10 +22,19 @@ export const PUBLIC_USER_SELECT = {
 
 const SECRET_KEYS = new Set(['passwordHash', 'password', 'totpSecret', 'refreshTokenHash', 'tokenHash']);
 
-/** Deep copy of a response body with secret-bearing keys removed at any depth. */
+/**
+ * Deep copy of a response body with secret-bearing keys removed at any depth.
+ *
+ * Only plain objects and arrays are rebuilt. Anything else - a Prisma Decimal, a Date, a Buffer -
+ * is passed through untouched, because rebuilding one through Object.entries destroys it: a
+ * Decimal became {d,e,s} and serialised as an object, so every money field in the API read as
+ * NaN to a client that did Number(field).
+ */
 export function stripSecrets(value, seen = new WeakSet()) {
   if (Array.isArray(value)) return value.map((v) => stripSecrets(v, seen));
   if (!value || typeof value !== 'object') return value;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return value;
   if (seen.has(value)) return value;
   seen.add(value);
   const out = {};
