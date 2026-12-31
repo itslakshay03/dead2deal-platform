@@ -45,6 +45,7 @@ const BRANDS = {
   'Schneider': 'Shreyas Electric',
   'ABB': 'Arcline',
   'Havells': 'Copperline',
+  'Schott': 'Shardul Glassware',
 };
 
 // Longest first, so "L&T Valves" is replaced before "L&T".
