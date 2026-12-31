@@ -99,6 +99,11 @@ jobs:
     # transitive dependency is visible without stopping every deploy. Nothing here changes a
     # version: a fix is a decision, and the decision is a person's.
     #
+    # Accepted advisories live in scripts/audit-allowlist.json: each carries the advisory id,
+    # the reason it is accepted and a review date. Anything not on that list fails the job at
+    # high or critical severity, and an entry past its review date stops suppressing anything,
+    # so the decision is revisited instead of forgotten.
+    #
     # The gate is scoped to PRODUCTION dependencies (`npm audit --omit=dev`). The full audit
     # still runs and is still reported, so a dev-only advisory (the prisma CLI and its chain,
     # for example) is visible in the summary without blocking a deploy. Rationale: a package
