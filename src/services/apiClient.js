@@ -240,7 +240,15 @@ class ApiClient {
   async checkHealth() {
     // The banner that reads this must decide quickly: a slow answer is not the same as no
     // platform, and a 20s wait would flash a false alarm on every cold start.
-    return this.get('/health', { timeoutMs: 6000 });
+    // One health request per page load, however many components ask. The banner used to fire it
+    // again whenever it remounted, which read as two calls in the network log.
+    if (!this._healthPromise) {
+      this._healthPromise = this.get('/health', { timeoutMs: 6000 }).catch((err) => {
+        this._healthPromise = null;
+        throw err;
+      });
+    }
+    return this._healthPromise;
   }
 
   // Auth Operations
