@@ -2,19 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { X, Send, CheckCircle } from 'lucide-react';
 import styles from './Modal.module.css';
-import { createOfferFromModal, addOffer } from '../../data/offers';
-import { useNotifications } from '../../context/NotificationsContext';
 import { useAuth } from '../../context/AuthContext';
-import { NOTIF_TYPE } from '../../data/notifications';
+import { createRFQ } from '../../services/rfqService';
 import { formatINR } from '../../utils/currency.js';
 
 
 
 export default function RFQModal({ isOpen, onClose, product }) {
   const { user } = useAuth();
-  const { triggerWorkflowNotif, addNotification } = useNotifications();
   const [step, setStep] = useState('form'); // 'form' | 'success'
   const [submittedId, setSubmittedId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
   const [form, setForm] = useState({
     quantity: product?.moq || 1,
     targetPrice: '',
@@ -60,45 +59,29 @@ export default function RFQModal({ isOpen, onClose, product }) {
     return e;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate();
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
 
-    // Persist to localStorage via offers.js
-    const newOffer = createOfferFromModal({
-      type: 'RFQ',
-      product,
-      formData: form,
-      buyerInfo: {
-        sellerName: product.seller || 'Seller',
-        buyerId: user?.id || 'buyer_001',
-        company: form.companyName || user?.company || 'Company',
-      },
-    });
-    addOffer(newOffer);
-    setSubmittedId(newOffer.id);
-    setStep('success');
-
-    // Notify seller: RFQ received
-    triggerWorkflowNotif('seller', NOTIF_TYPE.RFQ_RECEIVED, {
-      offerId:      newOffer.id,
-      productTitle: product.title || product.name,
-      quantity:     Number(form.quantity),
-      buyerCompany: form.companyName || 'A Buyer',
-      sellerName:   product.seller || 'Seller',
-    });
-    // Notify buyer (current user): RFQ submitted confirmation
-    addNotification({
-      type:        NOTIF_TYPE.RFQ_SUBMITTED,
-      category:    'Transactions',
-      title:       'RFQ Submitted',
-      description: `Your RFQ for "${product.title || product.name}" (${form.quantity} units) has been submitted.`,
-      actionLabel: 'Track RFQ',
-      actionPath:  `/offers/${newOffer.id}`,
-      relatedType: 'offer',
-      relatedId:   newOffer.id,
-    });
+    // This goes to the platform. It used to write the RFQ to localStorage and show a success
+    // screen, so the seller never received anything and no record existed.
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const rfq = await createRFQ({
+        inventoryItemId: product.id,
+        quantity: Number(form.quantity),
+        requestedPrice: Number(form.targetPrice) || undefined,
+        message: form.message || undefined,
+      });
+      setSubmittedId(rfq?.id || null);
+      setStep('success');
+    } catch (err) {
+      setSubmitError(err?.message || 'Your RFQ could not be sent. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleChange = (field, value) => {
@@ -242,11 +225,17 @@ export default function RFQModal({ isOpen, onClose, product }) {
             </div>
 
             {/* Footer */}
+            {submitError && (
+
+              <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 8px' }}>{submitError}</p>
+
+            )}
+
             <div className={styles.modalFooter}>
               <button type="button" className={styles.cancelBtn} onClick={onClose}>Cancel</button>
-              <button type="submit" className={styles.submitBtn} id="rfq-submit-btn">
+              <button type="submit" className={styles.submitBtn} id="rfq-submit-btn" disabled={submitting} aria-busy={submitting}>
                 <Send size={15} />
-                Send RFQ
+                {submitting ? 'Sending…' : 'Send RFQ'}
               </button>
             </div>
           </form>
