@@ -21,6 +21,9 @@ router.get('/:id', paymentController.getOne);
 router.post('/:id/release', moneyWriteLimiter, idempotency('POST /payments/:id/release'), requireRole('BUYER', 'ADMIN'), paymentController.release);
 router.post('/:id/refund', moneyWriteLimiter, idempotency('POST /payments/:id/refund'), requireRole('ADMIN'), paymentController.refund);
 // Test mode only; returns 404 in live mode.
-router.post('/:id/simulate', requireRole('ADMIN'), paymentController.simulate);
+// Test mode only (the controller 404s in live mode). The buyer on the order can finish the
+// checkout here, which is what makes the flow demonstrable without a live gateway account; an
+// admin can do it too. The callback is signed and verified exactly like the gateway's.
+router.post('/:id/simulate', moneyWriteLimiter, requireRole('BUYER', 'ADMIN'), paymentController.simulate);
 
 export default router;

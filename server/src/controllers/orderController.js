@@ -468,7 +468,20 @@ export async function downloadInvoice(req, res, next) {
       lines.push({ text: `GST on commission (${money(order.gstRatePercent)}%): ${inr(money(order.gstAmount))}`, gap: 14 });
     }
     lines.push({ text: '', gap: 6 });
-    lines.push({ text: `Order total: ${inr(money(order.totalAmount))}`, size: 13, bold: true, gap: 20 });
+    lines.push({ text: `Order total: ${inr(money(order.totalAmount))}`, size: 13, bold: true, gap: 16 });
+
+    // The seller's side of the same money: the commission and the GST on it are deducted from the
+    // seller, so the invoice says what they actually receive instead of leaving the reader to work
+    // it out. A null rate means the platform has not configured one, and then nothing is claimed.
+    const total = money(order.totalAmount) ?? 0;
+    const commission = money(order.commissionAmount);
+    const commissionGst = money(order.gstAmount);
+    if (commission !== null) {
+      const net = Math.round((total - commission - (commissionGst ?? 0)) * 100) / 100;
+      lines.push({ text: `Seller payout: ${inr(total)} - ${inr(commission)} commission${commissionGst !== null ? ` - ${inr(commissionGst)} GST on commission` : ''} = ${inr(net)}`, gap: 14 });
+      lines.push({ text: 'The commission and the GST on it are deducted from the seller, not charged to the buyer on top of the total.', gap: 14 });
+    }
+    lines.push({ text: '', gap: 6 });
     lines.push({ text: `Issued: ${new Date().toISOString().slice(0, 10)}`, gap: 16 });
 
     const pdf = simplePdf(lines);

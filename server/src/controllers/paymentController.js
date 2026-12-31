@@ -138,8 +138,14 @@ export const paymentController = {
       if (paymentsConfig.mode !== 'test') {
         return res.status(404).json({ success: false, message: 'Not found.' });
       }
-      const payment = await db.payment.findUnique({ where: { id: req.params.id } });
+      const payment = await db.payment.findUnique({ where: { id: req.params.id }, include: { order: true } });
       if (!payment) return res.status(404).json({ success: false, message: 'Payment not found.' });
+
+      // Only the buyer on this order (or an admin) may settle it, even in test mode.
+      const isBuyer = payment.order?.buyerId === req.user.id;
+      if (!isBuyer && req.user.role !== 'ADMIN') {
+        return res.status(403).json({ success: false, message: 'Only the buyer on this order can complete this payment.' });
+      }
 
       const { signTestCallback } = await import('../services/payments/gateway.js');
       const { raw, signature, eventId } = signTestCallback(payment, req.body?.outcome || 'captured');
