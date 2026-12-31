@@ -422,9 +422,9 @@ export default function DemandPage() {
             {sortedResults.length === 0 ? (
               <div className={styles.emptyState}>
                 <span className={styles.emptyIcon}>📦</span>
-                <p className={styles.emptyTitle}>No matching inventory found</p>
+                <p className={styles.emptyTitle}>{matchError ? 'Live listings could not be loaded' : 'No matching inventory found'}</p>
                 <p className={styles.emptyText}>
-                  Try expanding your price range, location, quantity, or condition preference.
+                  {matchError ? matchError : 'Try expanding your price range, location, quantity, or condition preference.'}
                 </p>
                 <button className={styles.emptyBtn} onClick={handleReset}>Modify Search</button>
               </div>
