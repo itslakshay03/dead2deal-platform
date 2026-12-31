@@ -6,6 +6,7 @@ import { CommerceProvider } from './context/CommerceContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import ScrollToTop from './components/layout/ScrollToTop';
 import SessionExpiryGuard from './components/auth/SessionExpiryGuard';
+import CookieConsent from './components/ui/CookieConsent';
 import BackendStatusBanner from './components/system/BackendStatusBanner';
 import EmailVerificationBanner from './components/system/EmailVerificationBanner';
 import { useRouteTitle } from './hooks/useRouteTitle';
@@ -94,6 +95,7 @@ export default function App() {
       <ScrollToTop />
       {/* A dead session sends the person to sign in, with the page they were on remembered. */}
       <SessionExpiryGuard />
+      <CookieConsent />
       {/* Titles for the signed-in pages, resolved from the route in one place. */}
       <RouteTitle />
       {/* Shown only when no API answers behind this build, so empty screens are explained. */}
