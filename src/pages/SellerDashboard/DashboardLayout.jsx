@@ -19,7 +19,7 @@ function useSignedInSeller() {
     user.companyDetails?.companyName ||
     user.companyDetails?.name ||
     'Company not provided';
-  const name = companyLabel !== 'Company not provided' ? companyLabel : (user.name || 'Your business');
+  const name = user.name || (companyLabel !== 'Company not provided' ? companyLabel : 'Your business');
   const initials = name
     .split(' ')
     .filter(Boolean)
