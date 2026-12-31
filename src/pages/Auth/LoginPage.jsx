@@ -4,6 +4,7 @@ import { Eye, EyeOff, AlertCircle, Package } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AuthLayout from '../../components/auth/AuthLayout';
 import f from '../../components/auth/AuthForm.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 /* ── Validation ── */
 function validate(email, password) {
@@ -15,6 +16,10 @@ function validate(email, password) {
 }
 
 export default function LoginPage() {
+  usePageMeta({
+    title: 'Sign in | Dead2Deal',
+    description: 'Sign in to your Dead2Deal account to manage listings, offers and orders.',
+  });
   // Set by the API client when a refresh fails, so an expired session is explained.
   const [sessionEnded, setSessionEnded] = useState(false);
   useEffect(() => {

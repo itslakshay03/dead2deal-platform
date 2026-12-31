@@ -4,8 +4,13 @@ import { AlertCircle, ArrowLeft, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AuthLayout from '../../components/auth/AuthLayout';
 import f from '../../components/auth/AuthForm.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function ResetPasswordPage() {
+  usePageMeta({
+    title: 'Choose a new password | Dead2Deal',
+    description: 'Set a new password for your Dead2Deal account.',
+  });
   const { resetPassword } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();

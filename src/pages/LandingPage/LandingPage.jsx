@@ -14,6 +14,7 @@ import { products } from '../../data/products';
 import { sellers } from '../../data/sellers';
 import styles from './LandingPage.module.css';
 import { formatINR } from '../../utils/currency.js';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -87,6 +88,10 @@ const formatINRShort = (value) => {
 };
 
 export default function LandingPage() {
+  usePageMeta({
+    title: 'Buy and sell surplus industrial stock | Dead2Deal',
+    description: 'Dead2Deal is a marketplace for surplus and used industrial stock: buyers request quotes, sellers list stock, and payment is held until delivery is confirmed.',
+  });
   const { isBuyer, isSeller } = useAuth();
   const [platformStats, setPlatformStats] = useState(null);
 

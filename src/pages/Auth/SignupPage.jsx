@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import AuthLayout from '../../components/auth/AuthLayout';
 import f from '../../components/auth/AuthForm.module.css';
 import styles from './SignupPage.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 const CATEGORIES = [
   'Industrial Machinery',
@@ -91,6 +92,10 @@ function RoleSelector({ value, onChange, error }) {
 }
 
 export default function SignupPage() {
+  usePageMeta({
+    title: 'Create an account | Dead2Deal',
+    description: 'Create a Dead2Deal account as a buyer or a seller.',
+  });
   const { register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 

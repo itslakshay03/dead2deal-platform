@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Shield, Lock, Eye, EyeOff, AlertCircle, ShieldAlert, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import styles from './AdminLogin.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 function validate(email, password) {
   const errs = {};
@@ -18,6 +19,10 @@ function validate(email, password) {
 }
 
 export default function AdminLoginPage() {
+  usePageMeta({
+    title: 'Admin sign-in | Dead2Deal',
+    description: 'Sign in to the Dead2Deal operations desk.',
+  });
   const { loginAdmin, isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

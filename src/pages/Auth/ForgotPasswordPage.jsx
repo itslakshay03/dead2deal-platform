@@ -4,8 +4,13 @@ import { AlertCircle, ArrowLeft, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import AuthLayout from '../../components/auth/AuthLayout';
 import f from '../../components/auth/AuthForm.module.css';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 export default function ForgotPasswordPage() {
+  usePageMeta({
+    title: 'Reset your password | Dead2Deal',
+    description: 'Ask for a password reset link for your Dead2Deal account.',
+  });
   const { forgotPassword } = useAuth();
   const [email,   setEmail]   = useState('');
   const [error,   setError]   = useState('');

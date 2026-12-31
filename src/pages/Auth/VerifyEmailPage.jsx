@@ -4,6 +4,7 @@ import { CheckCircle2, AlertCircle } from 'lucide-react';
 import AuthLayout from '../../components/auth/AuthLayout';
 import f from '../../components/auth/AuthForm.module.css';
 import { apiClient } from '../../services/apiClient';
+import { usePageMeta } from '../../hooks/usePageMeta';
 
 /**
  * The page the confirmation link opens.
@@ -12,6 +13,10 @@ import { apiClient } from '../../services/apiClient';
  * It never says "your email is verified" on the strength of having opened a URL.
  */
 export default function VerifyEmailPage() {
+  usePageMeta({
+    title: 'Confirm your email | Dead2Deal',
+    description: 'Confirm the email address on your Dead2Deal account.',
+  });
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const [state, setState] = useState({ status: token ? 'working' : 'missing', message: '' });
