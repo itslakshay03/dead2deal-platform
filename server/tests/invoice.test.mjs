@@ -46,7 +46,11 @@ test('the buyer gets a PDF invoice with the order on it', async () => {
 
   const text = bytes.toString('latin1');
   assert.match(text, /Proforma invoice|Tax invoice/, 'it says which kind of document it is');
-  assert.match(text, new RegExp(order.id.slice(0, 8)), 'the order id is on it');
+  // The header carries the number a buyer can quote on a call. It used to print the raw
+  // database id, which reads like a serial but is not one.
+  assert.ok(order.invoiceNumber, 'the order was given an invoice number');
+  assert.ok(text.includes(order.invoiceNumber), 'the invoice number is on it');
+  assert.ok(!text.includes(order.id), 'the raw database id is not printed');
 });
 
 test('someone else cannot fetch it, and an anonymous caller is refused', async () => {
