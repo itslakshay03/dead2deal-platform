@@ -17,9 +17,19 @@ export async function getPublicProducts(req, res, next) {
       return Number.isFinite(n) ? n : undefined;
     };
 
+    // Repeated or comma-separated values both work, so a filter can name more than one category.
+    const list = (value) => {
+      if (Array.isArray(value)) return value.flatMap((v) => String(v).split(',')).map((v) => v.trim()).filter(Boolean);
+      if (typeof value === 'string' && value.trim()) return value.split(',').map((v) => v.trim()).filter(Boolean);
+      return undefined;
+    };
+
     const { items, total } = await inventoryRepository.findMarketplaceProducts({
       category: req.query.category && req.query.category !== 'All' ? req.query.category : undefined,
+      categories: list(req.query.categories),
       condition: req.query.condition || undefined,
+      conditions: list(req.query.conditions),
+      verifiedOnly: String(req.query.verifiedOnly || '') === 'true',
       location: req.query.location && req.query.location !== 'All India' ? req.query.location : undefined,
       search: req.query.search || undefined,
       sort: req.query.sort || undefined,

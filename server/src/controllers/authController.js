@@ -416,7 +416,9 @@ export async function forgotPassword(req, res, next) {
       message: genericMessage,
       delivery: {
         configured: isMailConfigured(),
-        sent: mailDelivered,
+        // `sent` is left out when mail is configured: true for a registered address and false for
+        // an unknown one is an account-existence oracle anyone can query.
+        ...(isMailConfigured() ? {} : { sent: mailDelivered }),
         note: isMailConfigured()
           ? null
           : 'Email delivery is not set up on this server yet, so no email was sent. The reset link was written to the server log instead. The platform owner needs to configure SMTP before this can reach a real inbox.',

@@ -368,6 +368,15 @@ export const adminController = {
         return res.status(404).json({ success: false, message: 'User not found' });
       }
 
+      // An administrator locking themselves out is unrecoverable: with one admin account there is
+      // nobody left who can sign in and reactivate it. Delete refuses this; so does suspend.
+      if (id === req.user.id && status === 'SUSPENDED') {
+        return res.status(409).json({
+          success: false,
+          message: 'You cannot suspend your own account. Ask another administrator to do it.',
+        });
+      }
+
       const updated = await userRepository.updateStatus(id, status);
 
       // Record audit log

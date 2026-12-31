@@ -107,9 +107,14 @@ export default function MarketplacePage() {
     setLoadingProducts(true);
     const params = {
       search: appliedFilters.search || undefined,
-      category: appliedFilters.categories?.[0] || undefined,
-      location: appliedFilters.location !== 'All India' ? appliedFilters.location : undefined,
-      condition: appliedFilters.conditions?.[0] || undefined,
+      // Every selected value goes to the server, not just the first: picking two categories used to
+      // send one and quietly show the smaller result.
+      categories: appliedFilters.categories?.length ? appliedFilters.categories.join(',') : undefined,
+      conditions: appliedFilters.conditions?.length ? appliedFilters.conditions.join(',') : undefined,
+      // The dropdown value is the city the listing stores; the old code sent "Bengaluru, KA",
+      // which matched no row, so all twelve location options returned nothing.
+      location: appliedFilters.location && appliedFilters.location !== 'All India' ? appliedFilters.location : undefined,
+      verifiedOnly: appliedFilters.verifiedOnly ? 'true' : undefined,
       minPrice: appliedFilters.minPrice !== '' ? appliedFilters.minPrice : undefined,
       maxPrice: appliedFilters.maxPrice !== '' ? appliedFilters.maxPrice : undefined,
       minQuantity: appliedFilters.minQty !== '' ? appliedFilters.minQty : undefined,

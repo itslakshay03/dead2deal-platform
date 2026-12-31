@@ -1,17 +1,17 @@
 import React, { useState, useCallback } from 'react';
 import { ChevronDown, ChevronUp, X, SlidersHorizontal } from 'lucide-react';
 import { categories } from '../../data/categories';
-import { LOCATIONS, CONDITIONS } from '../../data/products';
+import { LOCATION_OPTIONS, CONDITIONS } from '../../data/products';
 import styles from './FilterPanel.module.css';
 
+// The option's value is the enum the API stores; the label is what a person reads. Sending the
+// label ("New / Unused") matched no row, so all four condition filters were dead.
 const CONDITION_OPTIONS = [
-  CONDITIONS.NEW_UNUSED,
-  CONDITIONS.OPEN_BOX,
-  CONDITIONS.USED,
-  CONDITIONS.REFURBISHED,
+  { value: 'NEW_UNUSED', label: CONDITIONS.NEW_UNUSED },
+  { value: 'OPEN_BOX', label: CONDITIONS.OPEN_BOX },
+  { value: 'USED', label: CONDITIONS.USED },
+  { value: 'REFURBISHED', label: CONDITIONS.REFURBISHED },
 ];
-
-const LOCATION_OPTIONS = LOCATIONS.filter(l => l !== 'All India');
 
 function FilterSection({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -101,7 +101,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
 
   const activeCount = [
     local.categories.length > 0,
-    local.location && local.location !== 'All India',
+    Boolean(local.location && local.location !== 'All India'),
     local.minPrice !== '' || local.maxPrice !== '',
     local.minQty !== '' || local.maxQty !== '',
     local.conditions.length > 0,
@@ -173,9 +173,8 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
           id="filter-location"
           aria-label="Filter by location"
         >
-          <option value="All India">All India</option>
-          {LOCATION_OPTIONS.map(loc => (
-            <option key={loc} value={loc}>{loc}</option>
+          {LOCATION_OPTIONS.map((loc) => (
+            <option key={loc.label} value={loc.value}>{loc.label}</option>
           ))}
         </select>
       </FilterSection>
@@ -244,16 +243,16 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
       <FilterSection title="Condition">
         <p className={styles.conditionNote}>Seller-declared conditions only</p>
         <div className={styles.checkList}>
-          {CONDITION_OPTIONS.map(cond => (
-            <label key={cond} className={styles.checkItem} htmlFor={`cond-${cond.replace(/\s+/g, '-')}`}>
+          {CONDITION_OPTIONS.map((cond) => (
+            <label key={cond.value} className={styles.checkItem} htmlFor={`cond-${cond.value}`}>
               <input
-                id={`cond-${cond.replace(/\s+/g, '-')}`}
+                id={`cond-${cond.value}`}
                 type="checkbox"
                 className={styles.checkbox}
-                checked={local.conditions.includes(cond)}
-                onChange={() => handleConditionToggle(cond)}
+                checked={local.conditions.includes(cond.value)}
+                onChange={() => handleConditionToggle(cond.value)}
               />
-              <span className={styles.checkLabel}>{cond}</span>
+              <span className={styles.checkLabel}>{cond.label}</span>
             </label>
           ))}
         </div>

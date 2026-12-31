@@ -42,8 +42,11 @@ export const inventoryRepository = {
 
   async findMarketplaceProducts({
     category,
+    categories,
     condition,
+    conditions,
     location,
+    verifiedOnly,
     search,
     sort,
     minPrice,
@@ -54,11 +57,19 @@ export const inventoryRepository = {
     skip = 0,
     limit = 20,
   } = {}) {
+    // A filter may name several values. They used to be a single value each, so choosing two
+    // categories sent the first one and quietly narrowed the result.
+    const categoryList = (categories && categories.length ? categories : (category ? [category] : null));
+    const conditionList = (conditions && conditions.length ? conditions : (condition ? [condition] : null));
+    // "Bengaluru, KA" from an older link still works: the city is what the listing stores.
+    const city = location ? String(location).split(',')[0].trim() : null;
+
     const where = {
       status: 'ACTIVE',
-      ...(category ? { category } : {}),
-      ...(condition ? { condition } : {}),
-      ...(location ? { locationCity: { contains: location, mode: 'insensitive' } } : {}),
+      ...(categoryList ? { category: { in: categoryList } } : {}),
+      ...(conditionList ? { condition: { in: conditionList } } : {}),
+      ...(city ? { locationCity: { contains: city, mode: 'insensitive' } } : {}),
+      ...(verifiedOnly ? { seller: { company: { isVerified: true } } } : {}),
       ...(sellerId ? { sellerId } : {}),
       ...(normalizeSearch(search) ? { OR: SEARCH_FIELDS(normalizeSearch(search)) } : {}),
       ...(minPrice !== undefined || maxPrice !== undefined

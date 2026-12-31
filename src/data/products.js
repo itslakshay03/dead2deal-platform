@@ -16,6 +16,28 @@ export const LISTING_STATUS = {
   SOLD:         'Sold',
 };
 
+// `value` is what the API matches against (the city as the listing stores it); `label` is what the
+// filter shows. Sending the label made every location filter return nothing: the database holds
+// "Bengaluru" and the dropdown sent "Bengaluru, KA".
+export const LOCATION_OPTIONS = [
+  { value: '', label: 'All India' },
+  { value: 'Delhi', label: 'Delhi / NCR' },
+  { value: 'Mumbai', label: 'Mumbai, MH' },
+  { value: 'Bengaluru', label: 'Bengaluru, KA' },
+  { value: 'Chennai', label: 'Chennai, TN' },
+  { value: 'Hyderabad', label: 'Hyderabad, TS' },
+  { value: 'Pune', label: 'Pune, MH' },
+  { value: 'Ahmedabad', label: 'Ahmedabad, GJ' },
+  { value: 'Kolkata', label: 'Kolkata, WB' },
+  { value: 'Jaipur', label: 'Jaipur, RJ' },
+  { value: 'Ludhiana', label: 'Ludhiana, PB' },
+  { value: 'Rajpur', label: 'Rajpur, CG' },
+  { value: 'Noida', label: 'Noida, UP' },
+  { value: 'Indore', label: 'Indore, MP' },
+  { value: 'Coimbatore', label: 'Coimbatore, TN' },
+  { value: 'Kanpur', label: 'Kanpur, UP' },
+];
+
 export const LOCATIONS = [
   'All India',
   'Delhi / NCR',
