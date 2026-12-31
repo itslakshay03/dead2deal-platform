@@ -10,9 +10,13 @@ import { apiClient } from './apiClient.js';
 export async function uploadProductImages(files) {
   if (!files || files.length === 0) return [];
 
-  const local = files.filter((file) => file instanceof File);
-  if (local.length !== files.length) {
-    throw new Error('Only image files can be uploaded. Remove the broken entry and pick the photos again.');
+  // Entries may arrive wrapped ({ name, size, type, file }) or bare. Only real File objects can be
+  // sent; a broken entry is dropped rather than failing every photo in the same batch.
+  const local = files
+    .map((entry) => (entry && entry.file instanceof File ? entry.file : entry))
+    .filter((file) => file instanceof File);
+  if (local.length === 0) {
+    throw new Error('Those photos could not be read. Pick them again from your device.');
   }
   if (local.length > 5) {
     throw new Error(`You can upload up to 5 photos per listing (you selected ${local.length}).`);

@@ -287,8 +287,10 @@ function EvidenceStep({ data, onChange }) {
   };
 
   const handleFileChange = (type, files) => {
+    // The File itself is kept on the entry: the preview needs a name and a URL, but the upload
+    // needs the file, and dropping it here is why every photo upload failed at submit time.
     const fileArr = Array.from(files).map(f => ({
-      name: f.name, size: f.size, type: f.type, mockUrl: URL.createObjectURL(f),
+      name: f.name, size: f.size, type: f.type, file: f, mockUrl: URL.createObjectURL(f),
     }));
 
     if (type === 'photos') {
@@ -696,7 +698,12 @@ export default function AddInventoryPage() {
    */
   const resolveImageUrls = async ({ skipUpload = false } = {}) => {
     const chosen = form.photos || [];
-    const files = chosen.filter((photo) => typeof photo !== 'string');
+    // A photo entry is either a stored URL or a picked file. Entries from an older session that
+    // lost their file cannot be uploaded, so they are reported instead of failing the whole save.
+    const files = chosen
+      .filter((photo) => typeof photo !== 'string')
+      .map((photo) => photo.file || photo)
+      .filter((file) => typeof File !== 'undefined' && file instanceof File);
     const existingUrls = chosen.filter((photo) => typeof photo === 'string');
 
     // Saving without photos is a deliberate choice, not a silent drop.
@@ -749,9 +756,13 @@ export default function AddInventoryPage() {
         return;
       }
 
-      const created = await createInventoryItem(toApiPayload(form, 'ACTIVE', imageUrls));
+      // A listing already created in this session is updated, not created again: pressing submit
+      // twice used to leave two identical listings behind.
+      const saved = savedId
+        ? await updateInventoryItemApi(savedId, toApiPayload(form, 'ACTIVE', imageUrls))
+        : await createInventoryItem(toApiPayload(form, 'ACTIVE', imageUrls));
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* nothing to clear */ }
-      setSavedId(created.id);
+      setSavedId(saved.id);
       setPhase('intelligence');
     } catch (err) {
       // Never claim success when the API refused the listing. An image failure sends the
