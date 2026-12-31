@@ -1,5 +1,9 @@
 import { db } from '../config/db.js';
 
+// A search of only spaces is not a search: it filters on nothing and would return zero
+// rows, so it is trimmed to an empty term and dropped before it reaches the query.
+const normalizeSearch = (search) => (typeof search === 'string' ? search.trim() : '');
+
 // Case-insensitive search across the fields a buyer or seller would type.
 const SEARCH_FIELDS = (search) => [
   { title: { contains: search, mode: 'insensitive' } },
@@ -15,7 +19,7 @@ export const inventoryRepository = {
       ...(status ? { status } : {}),
       ...(category ? { category } : {}),
       ...(condition ? { condition } : {}),
-      ...(search ? { OR: SEARCH_FIELDS(search) } : {}),
+      ...(normalizeSearch(search) ? { OR: SEARCH_FIELDS(normalizeSearch(search)) } : {}),
     };
 
     const [items, total] = await Promise.all([
@@ -55,7 +59,7 @@ export const inventoryRepository = {
       ...(condition ? { condition } : {}),
       ...(location ? { locationCity: { contains: location, mode: 'insensitive' } } : {}),
       ...(sellerId ? { sellerId } : {}),
-      ...(search ? { OR: SEARCH_FIELDS(search) } : {}),
+      ...(normalizeSearch(search) ? { OR: SEARCH_FIELDS(normalizeSearch(search)) } : {}),
       ...(minPrice !== undefined || maxPrice !== undefined
         ? {
             unitPrice: {
