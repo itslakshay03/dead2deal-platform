@@ -43,7 +43,7 @@ test('a new order starts as ESCROW_PENDING, because no money has moved yet', asy
 
   const order = await api('POST', '/orders', {
     token: parties.buyerToken,
-    body: { inventoryItemId: parties.itemId, quantity: 2 },
+    body: { inventoryItemId: parties.itemId, quantity: 2, shippingAddress: 'Plot 4, Noida, 201301' },
   });
 
   assert.equal(order.status, 201, JSON.stringify(order.body));
@@ -55,7 +55,7 @@ test('an order larger than available stock is rejected and leaves stock untouche
 
   const order = await api('POST', '/orders', {
     token: parties.buyerToken,
-    body: { inventoryItemId: parties.itemId, quantity: 100000, totalAmount: 1 },
+    body: { inventoryItemId: parties.itemId, quantity: 100000, totalAmount: 1, shippingAddress: 'Plot 4, Noida, 201301' },
   });
 
   assert.equal(order.status, 409, JSON.stringify(order.body));
@@ -75,7 +75,7 @@ test('concurrent orders cannot oversell the last units', async () => {
     Array.from({ length: 8 }, () =>
       api('POST', '/orders', {
         token: parties.buyerToken,
-        body: { inventoryItemId: parties.itemId, quantity: 1 },
+        body: { inventoryItemId: parties.itemId, quantity: 1, shippingAddress: 'Plot 4, Noida, 201301' },
       })
     )
   );
@@ -111,7 +111,7 @@ test('accepting an offer creates the order with a server-side total and reserves
 
   const accepted = await api('POST', `/offers/${offer.body.offer.id}/accept`, {
     token: parties.buyerToken,
-    body: {},
+    body: { shippingAddress: 'Plot 4, Noida, 201301' },
   });
   assert.equal(accepted.status, 200, JSON.stringify(accepted.body));
 
@@ -136,7 +136,7 @@ test('accepting an offer for more stock than exists is rejected and creates no o
 
   const accepted = await api('POST', `/offers/${offer.body.offer.id}/accept`, {
     token: parties.buyerToken,
-    body: {},
+    body: { shippingAddress: 'Plot 4, Noida, 201301' },
   });
 
   assert.equal(accepted.status, 409, JSON.stringify(accepted.body));

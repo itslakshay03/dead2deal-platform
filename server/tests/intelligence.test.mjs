@@ -95,7 +95,7 @@ test('the seller dashboard counts only this seller\'s own rows', async () => {
 
   // A real enquiry and a real order for this seller.
   await api('POST', '/rfqs', { token: parties.buyerToken, body: { inventoryItemId: parties.itemId, quantity: 4, requestedPrice: 1900 } });
-  const order = await api('POST', '/orders', { token: parties.buyerToken, body: { inventoryItemId: parties.itemId, quantity: 2 } });
+  const order = await api('POST', '/orders', { token: parties.buyerToken, body: { inventoryItemId: parties.itemId, quantity: 2, shippingAddress: 'Plot 4, Noida, 201301' } });
   assert.equal(order.status, 201);
 
   const res = await api('GET', '/seller/dashboard', { token: parties.sellerToken });
