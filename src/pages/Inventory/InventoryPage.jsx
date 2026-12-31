@@ -342,12 +342,15 @@ export default function InventoryPage() {
                     </td>
                     <td>
                       <div className={styles.rowActions}>
-                        {item.productId ? (
-                          <Link to={`/marketplace/${item.productId}`} className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}>
+                        {/* "View Listing" must open the public listing, not the edit form. The public
+                            route is keyed by the inventory item, so it works even when the row has no
+                            separate product id; a draft still goes to the editor. */}
+                        {item.status === INVENTORY_STATUS.DRAFT ? (
+                          <Link to={`/inventory/edit/${item.id}`} className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}>
                             {actionLabel(item)}
                           </Link>
                         ) : (
-                          <Link to={`/inventory/edit/${item.id}`} className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}>
+                          <Link to={`/marketplace/${item.productId || item.id}`} className={`${styles.actionBtn} ${styles.actionBtnPrimary}`}>
                             {actionLabel(item)}
                           </Link>
                         )}
