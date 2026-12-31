@@ -648,10 +648,28 @@
   }
 }
 
-/* ── Orders desk on a tablet ──
-   At 768 the seven-column table is wider than its card, and the Detail button - the only way into
-   an order - sat past the wrapper's right edge. The placed date is reference only, so it goes,
-   and the action column sticks to the right edge so it stays reachable while the table scrolls. */
+/* ── Orders desk: the action column stays reachable ──
+   Seven columns need about 1080px. Below that the table scrolls inside its card, and the Detail
+   button - the only way into an order - used to sit past the right edge, so the audit at 768
+   could see an order but not open it. The button is pinned to the right edge of the scroll area
+   at every width (harmless when the table fits, since there is nothing to scroll), and on a
+   tablet the reference-only placed date is dropped so the remaining columns breathe. */
+.ordersTable th:last-child,
+.ordersTable td:last-child {
+  position: sticky;
+  right: 0;
+  background-color: #ffffff;
+  box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.18);
+}
+
+.ordersTable thead th:last-child {
+  background-color: #f8fafc;
+}
+
+.ordersTable tr:hover td:last-child {
+  background-color: #f8fafc;
+}
+
 @media (max-width: 900px) {
   .ordersTable th:nth-child(6),
   .ordersTable td:nth-child(6) {
@@ -661,21 +679,5 @@
   .ordersTable th,
   .ordersTable td {
     padding: 10px 12px;
-  }
-
-  .ordersTable th:last-child,
-  .ordersTable td:last-child {
-    position: sticky;
-    right: 0;
-    background-color: #ffffff;
-    box-shadow: -8px 0 8px -8px rgba(15, 23, 42, 0.18);
-  }
-
-  .ordersTable thead th:last-child {
-    background-color: #f8fafc;
-  }
-
-  .ordersTable tr:hover td:last-child {
-    background-color: #f8fafc;
   }
 }
