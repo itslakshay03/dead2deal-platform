@@ -189,3 +189,18 @@
 
 .menuItemLogout:hover { background: #fff1f2; color: #b91c1c; }
 .menuItemLogout .menuIcon { color: #dc2626; }
+
+/* On a 375px phone the header has no room for the name and role next to the avatar:
+   keep the avatar as the trigger so the row fits without overflowing the viewport. */
+@media (max-width: 480px) {
+  .triggerInfo {
+    display: none;
+  }
+  .caret {
+    display: none;
+  }
+  .trigger {
+    padding: 4px;
+    gap: 0;
+  }
+}
