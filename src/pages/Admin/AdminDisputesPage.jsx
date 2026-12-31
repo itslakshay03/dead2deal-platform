@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { listDisputes, resolveDispute } from '../../services/disputeService';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
  * Disputes, as they are recorded on the platform.
@@ -18,7 +19,7 @@ const OUTCOMES = [
   { value: 'NO_ACTION', label: 'No money movement' },
 ];
 
-const when = (v) => (v ? new Date(v).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+const when = (v) => (v ? formatDateTime(v) : '');
 
 export default function AdminDisputesPage() {
   const [state, setState] = useState({ loading: true, disputes: [], error: '' });

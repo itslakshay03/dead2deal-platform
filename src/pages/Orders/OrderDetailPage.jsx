@@ -5,6 +5,7 @@ import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { getOrderById } from '../../services/orderService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute } from '../../services/disputeService';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -27,9 +28,7 @@ const STATUS_STYLE = {
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '18px 20px' };
 
 const when = (value) =>
-  new Date(value).toLocaleString('en-IN', {
-    day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit',
-  });
+  formatDateTime(value);
 
 /**
  * One order, with the history of what happened to it.

@@ -3,6 +3,7 @@ import { Shield, RefreshCw, Filter, Clock, Activity, User } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 export default function AdminAuditLogsPage() {
   const [logs, setLogs] = useState([]);
@@ -142,7 +143,7 @@ export default function AdminAuditLogsPage() {
                 logs.map((log) => (
                   <tr key={log.id}>
                     <td style={{ fontSize: 12, color: '#64748b', whiteSpace: 'nowrap' }}>
-                      {log.createdAt ? new Date(log.createdAt).toLocaleString() : 'N/A'}
+                      {log.createdAt ? formatDateTime(log.createdAt) : 'N/A'}
                     </td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

@@ -3,6 +3,7 @@ import { Search, RefreshCw, MessageSquare, DollarSign, Clock, ArrowRight } from 
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 export default function AdminOffersPage() {
   const [offers, setOffers] = useState([]);
@@ -155,7 +156,7 @@ export default function AdminOffersPage() {
                       </span>
                     </td>
                     <td style={{ fontSize: 12, color: '#64748b' }}>
-                      {offer.createdAt ? new Date(offer.createdAt).toLocaleDateString() : 'N/A'}
+                      {offer.createdAt ? formatDate(offer.createdAt) : 'N/A'}
                     </td>
                   </tr>
                 ))

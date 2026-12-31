@@ -4,6 +4,7 @@
 // Compatible with products.js, inventory.js, sellers.js, dashboard.js
 
 // ── Constants ─────────────────────────────────────────────────────
+import { formatDate, formatTime, formatDateTime } from '../utils/datetime';
 export const OFFER_TYPE = { RFQ: 'RFQ', OFFER: 'Offer' };
 
 export const OFFER_STATUS = {
@@ -424,12 +425,12 @@ export function formatTimestamp(ts) {
 
 export function formatTimeShort(ts) {
   if (!ts) return '—';
-  return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  return formatTime(ts);
 }
 
 export function formatDateShort(ts) {
   if (!ts) return '—';
-  return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatDate(ts);
 }
 
 export function isExpired(offer) {

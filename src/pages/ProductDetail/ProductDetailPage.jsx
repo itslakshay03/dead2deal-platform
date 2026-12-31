@@ -19,12 +19,11 @@ import { useCommerce } from '../../context/CommerceContext';
 import styles from './ProductDetailPage.module.css';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { formatINR } from '../../utils/currency.js';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 
 
-const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', {
-  day: 'numeric', month: 'short', year: 'numeric',
-});
+const formatDate = (value) => formatDate(value);
 
 const TABS = [
   ['specifications', 'Specifications'],

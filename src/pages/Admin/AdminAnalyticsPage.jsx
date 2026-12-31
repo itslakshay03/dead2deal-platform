@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from './layout/AdminLayout';
 import { getAnalytics } from '../../services/adminService';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
  * Platform analytics, computed from the rows that exist.
@@ -103,7 +104,7 @@ export default function AdminAnalyticsPage() {
             </div>
 
             <p style={{ marginTop: 16, fontSize: 12.5, color: '#94a3b8' }}>
-              Generated {new Date(data.generatedAt).toLocaleString('en-IN')}. RFQs {num(data.rfqs)}, offers {num(data.offers)}.
+              Generated {formatDateTime(data.generatedAt)}. RFQs {num(data.rfqs)}, offers {num(data.offers)}.
             </p>
           </>
         )}

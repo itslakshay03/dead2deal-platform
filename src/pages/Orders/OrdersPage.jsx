@@ -5,6 +5,7 @@ import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import { getOrders, updateOrderStatus } from '../../services/orderService';
 import {
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
   getPaymentConfig, listPayments, createPaymentIntent, simulatePayment, releasePayment,
 } from '../../services/paymentService';
 
@@ -241,7 +242,7 @@ export default function OrdersPage() {
                         })()}
                       </td>
                       <td style={{ ...td, color: '#6b7280' }}>
-                        {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        {formatDate(order.createdAt)}
                       </td>
                       <td style={td}>
                         {isSeller && order.status === 'PROCESSING' && (

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { ShieldCheck, Search, CheckCircle, XCircle, Clock } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { getVerificationQueue, reviewVerification } from '../../services/companyService';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
  * The verification queue, on real data.
@@ -159,7 +160,7 @@ export default function AdminKYCPage() {
                     {tone.label}
                   </span>
                   <p style={{ margin: '4px 0 0', fontSize: 11, color: '#9ca3af' }}>
-                    {row.gstinCheckedAt ? new Date(row.gstinCheckedAt).toLocaleString('en-IN') : 'not checked yet'}
+                    {row.gstinCheckedAt ? formatDateTime(row.gstinCheckedAt) : 'not checked yet'}
                   </p>
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>

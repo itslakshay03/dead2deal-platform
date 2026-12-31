@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import DashboardLayout from './DashboardLayout';
 import { getSellerDashboard } from '../../services/sellerDashboardService';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const compact = (n) => {
@@ -145,7 +146,7 @@ export default function SellerDashboardPage() {
                         <div>
                           <p style={{ margin: 0, fontSize: 14, color: '#0f172a', fontWeight: 600 }}>{event.title}</p>
                           <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6b7280' }}>
-                            {event.detail} · {new Date(event.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {event.status}
+                            {event.detail} · {formatDate(event.at)} · {event.status}
                           </p>
                         </div>
                       </li>

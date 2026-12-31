@@ -7,6 +7,7 @@ import ProductCard from '../../components/ui/ProductCard';
 import { fetchSellerProfile, fetchSellerReviews } from '../../services/marketplaceService';
 import styles from './PublicSellerProfilePage.module.css';
 import { usePageMeta } from '../../hooks/usePageMeta';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 export default function PublicSellerProfilePage() {
   const { sellerId } = useParams();
@@ -106,7 +107,7 @@ export default function PublicSellerProfilePage() {
               </div>
               <div className={styles.meta}>
                 <span><MapPin size={14} /> {[seller.city, seller.state].filter(Boolean).join(', ') || 'Location not given'}</span>
-                <span><Clock3 size={14} /> Member since {new Date(seller.memberSince).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</span>
+                <span><Clock3 size={14} /> Member since {formatDate(seller.memberSince)}</span>
               </div>
             </div>
           </div>
@@ -171,7 +172,7 @@ export default function PublicSellerProfilePage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: '#334155' }}>
                       <strong>{review.authorCompany || review.authorName || 'Buyer'}</strong>
                       <span style={{ color: '#059669', fontWeight: 700 }}>{review.rating} / 5</span>
-                      <span style={{ color: '#94a3b8' }}>{new Date(review.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      <span style={{ color: '#94a3b8' }}>{formatDate(review.createdAt)}</span>
                     </div>
                     {review.comment && <p style={{ margin: '6px 0 0', fontSize: 14, color: '#334155' }}>{review.comment}</p>}
                   </li>

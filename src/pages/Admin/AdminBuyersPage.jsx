@@ -3,6 +3,7 @@ import { Search, Users, RefreshCw, ShoppingCart, FileText, CheckCircle, AlertCir
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 export default function AdminBuyersPage() {
   const [buyers, setBuyers] = useState([]);
@@ -171,7 +172,7 @@ export default function AdminBuyersPage() {
                       </div>
                     </td>
                     <td style={{ fontSize: 12, color: '#64748b' }}>
-                      {buyer.createdAt ? new Date(buyer.createdAt).toLocaleDateString() : 'N/A'}
+                      {buyer.createdAt ? formatDate(buyer.createdAt) : 'N/A'}
                     </td>
                   </tr>
                 ))

@@ -6,6 +6,7 @@
 import { loadInventory, updateInventoryItem } from './inventory';
 import { loadOffers } from './offers';
 import { getAllOrders } from './orders';
+import { formatDate, formatTime, formatDateTime } from '../utils/datetime';
 
 const STORAGE_USERS = 'dead2deal_admin_users';
 const STORAGE_KYC = 'dead2deal_admin_kyc';
@@ -532,7 +533,7 @@ export function updateDisputeStatus(disputeId, newStatus, resolutionNote = '') {
   const disputes = getAdminDisputes();
   const updated = disputes.map(d => {
     if (d.id === disputeId) {
-      const nowStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const nowStr = formatDate(new Date());
       const newTimelineItem = {
         date: nowStr,
         text: `Status marked as "${newStatus}". ${resolutionNote ? `Note: ${resolutionNote}` : ''}`,
@@ -556,7 +557,7 @@ export function addDisputeInternalNote(disputeId, noteText) {
   const disputes = getAdminDisputes();
   const updated = disputes.map(d => {
     if (d.id === disputeId) {
-      const nowStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const nowStr = formatDate(new Date());
       const newTimelineItem = {
         date: nowStr,
         text: `Internal Note: ${noteText}`,

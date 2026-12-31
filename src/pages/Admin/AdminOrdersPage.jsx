@@ -3,6 +3,7 @@ import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
  * Orders and escrow, read from the platform database.
@@ -195,7 +196,7 @@ export default function AdminOrdersPage() {
                       <span className={`${styles.badge} ${styles.badgeNeutral}`}>{order.status || 'UNKNOWN'}</span>
                     </td>
                     <td style={{ fontSize: 12, color: '#64748b' }}>
-                      {order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'N/A'}
+                      {order.createdAt ? formatDate(order.createdAt) : 'N/A'}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <button
@@ -257,7 +258,7 @@ export default function AdminOrdersPage() {
                 <dt style={{ color: '#64748b' }}>Seller</dt><dd style={{ margin: 0 }}>{detail.seller?.name} ({detail.seller?.email})</dd>
                 <dt style={{ color: '#64748b' }}>Total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
                 <dt style={{ color: '#64748b' }}>Placed</dt>
-                <dd style={{ margin: 0 }}>{detail.createdAt ? new Date(detail.createdAt).toLocaleString() : 'N/A'}</dd>
+                <dd style={{ margin: 0 }}>{detail.createdAt ? formatDateTime(detail.createdAt) : 'N/A'}</dd>
                 <dt style={{ color: '#64748b' }}>Carrier</dt><dd style={{ margin: 0 }}>{detail.carrier || 'Not recorded'}</dd>
                 <dt style={{ color: '#64748b' }}>Tracking</dt><dd style={{ margin: 0 }}>{detail.trackingNumber || 'Not recorded'}</dd>
               </dl>

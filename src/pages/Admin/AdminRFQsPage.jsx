@@ -3,6 +3,7 @@ import { Search, RefreshCw } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
  * RFQs as buyers actually submitted them.
@@ -164,7 +165,7 @@ export default function AdminRFQsPage() {
                       </span>
                     </td>
                     <td style={{ fontSize: 12, color: '#64748b' }}>
-                      {rfq.createdAt ? new Date(rfq.createdAt).toLocaleDateString() : 'N/A'}
+                      {rfq.createdAt ? formatDate(rfq.createdAt) : 'N/A'}
                     </td>
                   </tr>
                 ))

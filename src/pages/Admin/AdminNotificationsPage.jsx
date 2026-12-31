@@ -3,6 +3,7 @@ import { Search, RefreshCw, Bell } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import adminService from '../../services/adminService';
 import styles from './admin.module.css';
+import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
  * Notifications as the platform recorded them.
@@ -134,7 +135,7 @@ export default function AdminNotificationsPage() {
                       </span>
                     </td>
                     <td style={{ fontSize: 12, color: '#64748b' }}>
-                      {n.createdAt ? new Date(n.createdAt).toLocaleString() : 'N/A'}
+                      {n.createdAt ? formatDateTime(n.createdAt) : 'N/A'}
                     </td>
                   </tr>
                 ))

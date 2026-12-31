@@ -1,4 +1,5 @@
 import { OFFER_STATUS } from '../data/offers';
+import { formatDate, formatTime, formatDateTime } from '../utils/datetime';
 
 /**
  * The API and the screens speak different languages.
@@ -57,7 +58,7 @@ const profileOf = (user) => {
     initials: initialsOf(company),
     email: user.email || null,
     memberSince: user.createdAt
-      ? new Date(user.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })
+      ? formatDate(user.createdAt)
       : null,
   };
 };

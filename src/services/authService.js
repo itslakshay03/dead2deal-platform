@@ -6,6 +6,7 @@
  */
 
 import { apiClient } from './apiClient.js';
+import { formatDate, formatTime, formatDateTime } from '../utils/datetime';
 
 const STORAGE_KEY = 'dead2deal_auth';
 
@@ -52,7 +53,7 @@ export function normalizeUser(backendUser) {
     initials,
     avatarColor,
     memberSince: backendUser.createdAt
-      ? new Date(backendUser.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+      ? formatDate(backendUser.createdAt)
       : 'Jan 2024',
   };
 }
