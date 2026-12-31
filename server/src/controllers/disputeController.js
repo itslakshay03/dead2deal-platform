@@ -53,6 +53,18 @@ export async function raiseDispute(req, res, next) {
       `;
     }
 
+    // Both sides hear about it: a dispute freezes money and delivery, and the party who did not
+    // raise it used to find out only by opening the order.
+    const otherId = isBuyer ? order.sellerId : order.buyerId;
+    await db.notification.create({
+      data: {
+        userId: otherId,
+        type: 'DISPUTE_RAISED',
+        title: 'A dispute was raised on an order',
+        message: `Order ${order.invoiceNumber || order.id.slice(0, 8)}: ${String(reason).trim().slice(0, 160)}`,
+      },
+    }).catch(() => null);
+
     res.status(201).json({ success: true, message: 'Dispute raised.', dispute });
   } catch (err) {
     next(err);
@@ -156,6 +168,20 @@ export async function resolveDispute(req, res, next) {
         UPDATE "Payment" SET "status" = 'HELD', "updatedAt" = (now() AT TIME ZONE 'utc')
         WHERE "orderId" = ${existing.orderId} AND "status" IN ('PAID', 'HELD')
       `;
+    }
+
+    const resolvedOrder = await db.order.findUnique({ where: { id: existing.orderId }, select: { buyerId: true, sellerId: true, invoiceNumber: true } });
+    if (resolvedOrder) {
+      for (const userId of [resolvedOrder.buyerId, resolvedOrder.sellerId]) {
+        await db.notification.create({
+          data: {
+            userId,
+            type: 'DISPUTE_RESOLVED',
+            title: 'A dispute on your order was resolved',
+            message: `Order ${resolvedOrder.invoiceNumber || existing.orderId.slice(0, 8)}: ${outcome.replaceAll('_', ' ').toLowerCase()}. ${String(resolution).trim().slice(0, 160)}`,
+          },
+        }).catch(() => null);
+      }
     }
 
     // An admin intervention is audited. Closing a dispute moves money (refund or release),

@@ -5,6 +5,9 @@ import { CONTACT, mailto } from '../../config/contact';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Footer.module.css';
 
+// Empty until the client's own profiles exist: the platform has no social accounts yet.
+const SOCIAL_LINKS = [];
+
 export default function Footer() {
   const { isSeller, isBuyer } = useAuth();
 
@@ -32,14 +35,17 @@ export default function Footer() {
                   <MapPin size={14} /> New Delhi, India
                 </span>
               </div>
-              <div className={styles.socials}>
-                <a href="#" className={styles.socialLink} aria-label="LinkedIn">
-                  <Link2 size={16} />
-                </a>
-                <a href="#" className={styles.socialLink} aria-label="X (Twitter)">
-                  <XIcon size={16} />
-                </a>
-              </div>
+              {/* No social accounts exist yet, and a link that goes nowhere is worse than no link:
+                  these render only when the client's profile URLs are configured. */}
+              {SOCIAL_LINKS.length > 0 && (
+                <div className={styles.socials}>
+                  {SOCIAL_LINKS.map((social) => (
+                    <a key={social.label} href={social.href} className={styles.socialLink} aria-label={social.label} rel="noreferrer noopener" target="_blank">
+                      {social.icon === 'linkedin' ? <Link2 size={16} /> : <XIcon size={16} />}
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Links columns */}
