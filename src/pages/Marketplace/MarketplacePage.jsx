@@ -376,6 +376,7 @@ export default function MarketplacePage() {
           {loadingProducts ? (
             <div
               className={styles.productGrid}
+              role="region"
               aria-busy="true"
               aria-label="Loading listings"
               style={{ marginTop: '8px' }}
@@ -391,7 +392,7 @@ export default function MarketplacePage() {
               </p>
             </div>
           ) : displayProducts.length > 0 ? (
-            <div className={styles.productGrid} aria-label="Product listings">
+            <div className={styles.productGrid} role="region" aria-label="Product listings">
               {displayProducts.map((product, index) => (
                 <div
                   key={product.id}
