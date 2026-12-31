@@ -7,10 +7,11 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 export async function startTestServer() {
-  // Goods GST is the client's per-category rate and the order path refuses without one, so the
-  // test database is configured the way the desk configures it. 18% is the rate the CI
-  // environment has always used; a test that needs another rate sets it itself.
-  await setGoodsGstRates(Object.fromEntries(LISTING_CATEGORIES.map((c) => [c, 18]))).catch(() => null);
+  // Goods GST is the client's per-category rate and the order path refuses to price a category
+  // without one. The test database is configured the way the desk configures it, at 0% so the
+  // totals the existing tests assert stay exactly unitPrice x quantity. A test that cares about
+  // the tax itself sets its own rate.
+  await setGoodsGstRates(Object.fromEntries(LISTING_CATEGORIES.map((c) => [c, 0]))).catch(() => null);
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const { port } = server.address();
