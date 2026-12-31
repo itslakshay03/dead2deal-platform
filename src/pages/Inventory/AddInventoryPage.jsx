@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { createInventoryItem, getInventoryItem, updateInventoryItem as updateInventoryItemApi } from '../../services/inventoryService';
 import { uploadProductImages } from '../../services/assetService';
+import { LIMITS, formatLimit } from '../../constants/limits';
 import {
   newInventoryId, generateMockIntelligence,
   INVENTORY_STATUS, INVENTORY_CATEGORIES, UNITS,
@@ -225,7 +226,7 @@ function PricingStep({ data, onChange, errors }) {
         <div className={styles.fieldGroup}>
           <label className={styles.label} htmlFor="qty-qty">Available Quantity <span className={styles.required}>*</span></label>
           <input id="qty-qty" type="number" className={`${styles.input} ${errors.quantity ? styles.inputError : ''}`}
-            placeholder="500" min="1" value={data.quantity}
+            placeholder="500" min="1" max={LIMITS.LISTING_MAX_QUANTITY} value={data.quantity}
             onChange={e => set('quantity', e.target.value)} />
           {errors.quantity && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.quantity}</p>}
         </div>
@@ -237,9 +238,10 @@ function PricingStep({ data, onChange, errors }) {
         </div>
         <div className={styles.fieldGroup}>
           <label className={styles.label} htmlFor="qty-moq">Min. Order Quantity</label>
-          <input id="qty-moq" type="number" className={styles.input}
-            placeholder="50" min="1" value={data.moq}
+          <input id="qty-moq" type="number" className={`${styles.input} ${errors.moq ? styles.inputError : ''}`}
+            placeholder="50" min="1" max={LIMITS.LISTING_MAX_QUANTITY} value={data.moq}
             onChange={e => set('moq', e.target.value)} />
+          {errors.moq && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.moq}</p>}
         </div>
       </div>
 
@@ -254,7 +256,7 @@ function PricingStep({ data, onChange, errors }) {
         <div className={styles.fieldGroup}>
           <label className={styles.label} htmlFor="qty-price">Expected Selling Price (₹ per unit) <span className={styles.required}>*</span></label>
           <input id="qty-price" type="number" className={`${styles.input} ${errors.pricePerUnit ? styles.inputError : ''}`}
-            placeholder="e.g. 125000" value={data.pricePerUnit}
+            placeholder="e.g. 125000" max={LIMITS.LISTING_MAX_UNIT_PRICE} value={data.pricePerUnit}
             onChange={e => set('pricePerUnit', e.target.value)} />
           {errors.pricePerUnit && <p className={styles.errorMsg}><AlertCircle size={11}/>{errors.pricePerUnit}</p>}
         </div>
@@ -645,8 +647,15 @@ export default function AddInventoryPage() {
       if (!form.condition) errs.condition = 'Please select a seller-declared condition.';
     }
     if (s === 3) {
-      if (!form.quantity || Number(form.quantity) <= 0) errs.quantity    = 'Quantity must be greater than 0.';
-      if (!form.pricePerUnit || Number(form.pricePerUnit) <= 0) errs.pricePerUnit = 'Please enter a valid price.';
+      const qty = Number(form.quantity);
+      const price = Number(form.pricePerUnit);
+      const moq = Number(form.moq || 1);
+      if (!form.quantity || qty <= 0) errs.quantity = 'Quantity must be greater than 0.';
+      else if (!Number.isInteger(qty)) errs.quantity = 'Quantity must be a whole number of units.';
+      else if (qty > LIMITS.LISTING_MAX_QUANTITY) errs.quantity = `Quantity cannot be more than ${formatLimit(LIMITS.LISTING_MAX_QUANTITY)} units on one listing.`;
+      if (!form.pricePerUnit || price <= 0) errs.pricePerUnit = 'Please enter a valid price.';
+      else if (price > LIMITS.LISTING_MAX_UNIT_PRICE) errs.pricePerUnit = `Price cannot be more than ${formatLimit(LIMITS.LISTING_MAX_UNIT_PRICE)} per unit.`;
+      if (moq > qty) errs.moq = 'Minimum order quantity cannot be more than the quantity you are listing.';
     }
     return errs;
   };

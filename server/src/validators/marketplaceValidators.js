@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LISTING_CATEGORIES } from '../constants/categories.js';
+import { LIMITS } from '../constants/limits.js';
 import { checkContactGuard } from '../utils/contactGuard.js';
 import { plainText, optionalPlainText } from './sanitize.js';
 
@@ -26,8 +27,15 @@ export const inventorySchema = z.object({
   category: z.enum(LISTING_CATEGORIES, {
     error: `Category must be one of: ${LISTING_CATEGORIES.join(', ')}.`,
   }),
-  quantity: z.coerce.number().int().positive('Quantity must be a positive integer'),
-  unitPrice: z.coerce.number().positive('Unit price must be greater than 0'),
+  quantity: z.coerce
+    .number()
+    .int('Quantity must be a whole number of units')
+    .positive('Quantity must be a positive integer')
+    .max(LIMITS.LISTING_MAX_QUANTITY, `Quantity cannot be more than ${LIMITS.LISTING_MAX_QUANTITY.toLocaleString('en-IN')} units on one listing`),
+  unitPrice: z.coerce
+    .number()
+    .positive('Unit price must be greater than 0')
+    .max(LIMITS.LISTING_MAX_UNIT_PRICE, `Unit price cannot be more than ${LIMITS.LISTING_MAX_UNIT_PRICE.toLocaleString('en-IN')} per unit`),
   moq: z.coerce.number().int().positive().optional().default(1),
   condition: z.enum(['NEW_UNUSED', 'OPEN_BOX', 'USED', 'REFURBISHED'], {
     error: 'Invalid condition. Allowed values: NEW_UNUSED, OPEN_BOX, USED, REFURBISHED.',
@@ -62,9 +70,17 @@ export const inventoryStatusSchema = z.object({
 
 export const rfqSchema = z.object({
   inventoryItemId: z.string().min(1, 'Product/inventory item ID is required'),
-  quantity: z.coerce.number().int().positive('Quantity must be greater than 0'),
-  requestedPrice: z.coerce.number().positive('Requested price must be greater than 0').optional(),
-  targetPrice: z.coerce.number().positive().optional(),
+  quantity: z.coerce
+    .number()
+    .int('Quantity must be a whole number of units')
+    .positive('Quantity must be greater than 0')
+    .max(LIMITS.RFQ_MAX_QUANTITY, `Quantity cannot be more than ${LIMITS.RFQ_MAX_QUANTITY.toLocaleString('en-IN')} units`),
+  requestedPrice: z.coerce
+    .number()
+    .positive('Requested price must be greater than 0')
+    .max(LIMITS.RFQ_MAX_PRICE, `Price cannot be more than ${LIMITS.RFQ_MAX_PRICE.toLocaleString('en-IN')} per unit`)
+    .optional(),
+  targetPrice: z.coerce.number().positive().max(LIMITS.RFQ_MAX_PRICE).optional(),
   message: z
     .string()
     .optional()
