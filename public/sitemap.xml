@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Public pages only. Listing and seller URLs are not listed because they are not known at
+<!-- Paths are relative on purpose: the public host is about to change (github.io now, the
+     client's own domain later), and an absolute URL pointing at the wrong host is worse for a
+     crawler than one that needs absolutising at publish time. The handover doc carries the task.
+     Public pages only. Listing and seller URLs are not listed because they are not known at
      build time; the marketplace and storefront pages are crawlable and link to them. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
