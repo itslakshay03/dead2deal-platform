@@ -11,7 +11,7 @@ const SPA_ROUTES = [
   'marketplace', 'sellers', 'orders', 'offers', 'inventory', 'buyer-matching', 'analytics',
   'dashboard', 'admin', 'about', 'contact', 'faq', 'terms', 'privacy', 'refund-policy',
   'returns', 'shipping', 'cookies', 'grievance', 'how-it-works', 'resources', 'cart',
-  'wishlist', 'login', 'signup', 'admin-login', 'forgot-password', 'reset-password',
+  'wishlist', 'login', 'signup', 'register', 'admin-login', 'forgot-password', 'reset-password',
   'verify-email', 'profile', 'settings', 'notifications', 'demand',
 ]
 
