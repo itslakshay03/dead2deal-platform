@@ -28,6 +28,10 @@ const CATEGORY_IMAGES = {
   'Pharmaceuticals': [px(3873147)],                // blister packs
   'Textiles & Apparel': [px(36226281)],            // yarn cones
   'Food & Beverages': [px(36423812)],              // bottles on a filling line
+  'Construction & Infrastructure': [px(36532625)], // rebar and a poured foundation
+  'IT Equipment': [px(5203849)],                   // a server rack aisle, no branding
+  // Rows still carrying the old category name; rename-demo-catalogue.mjs normalises them.
+  'Electrical Components': [px(34194564)],
 };
 
 const rows = await db.inventoryItem.findMany({
@@ -57,7 +61,7 @@ for (const [category, count] of byCategory) {
 
 if (APPLY) {
   const left = await db.inventoryItem.count({
-    where: { id: { startsWith: 'seed-' }, OR: [{ images: { equals: [] } }, { images: { isEmpty: true } }] },
+    where: { id: { startsWith: 'seed-' }, images: { equals: [] } },
   });
   console.log(`seeded listings still without a photo: ${left}`);
 } else {
