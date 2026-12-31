@@ -48,7 +48,10 @@ check('rfq replay', firstRfq.status === 201 && firstRfq.body?.rfq?.id === second
 const rfqId = firstRfq.body?.rfq?.id;
 const offer = await call('POST', '/offers', { token: seller, body: { rfqId, amount: 400, quantity: 1 } });
 const offerId = offer.body?.offer?.id;
-const accepted = await call('POST', `/offers/${offerId}/accept`, { token: buyer });
+const accepted = await call('POST', `/offers/${offerId}/accept`, {
+  token: buyer,
+  body: { shippingAddress: 'Plot 7, Sector 63, Noida, 201301' },
+});
 const orderId = accepted.body?.order?.id;
 
 if (orderId) {
