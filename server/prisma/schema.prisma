@@ -325,6 +325,10 @@ model Order {
   trackingNumber    String?
   carrier           String?
   shippingAddress   String?
+  // The GSTIN the buyer wants on the invoice. Their company may not have one on file (a
+  // proprietorship buying for a branch, for instance), and the buyer is the only one who can
+  // give it, so it is optional and copied onto the document when present.
+  buyerGstin        String?
   // Tax on the goods themselves, frozen at order time like the commission. A B2B buyer needs the
   // split and the place of supply to claim input credit, so the invoice cannot be built without
   // them. Null means the platform has no rate configured for that category: the document then

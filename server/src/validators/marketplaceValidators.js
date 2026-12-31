@@ -131,6 +131,24 @@ export const orderSchema = z.object({
     .trim()
     .min(10, 'A delivery address is required: add the full address the goods should be delivered to.')
     .max(500, 'That address is too long: keep it under 500 characters.'),
+  // Optional: the buyer's GSTIN for the invoice. Checked for shape only - the platform cannot
+  // verify it here, and a buyer without one can still order.
+  buyerGstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/, 'That does not look like a 15-character GSTIN.')
+    .optional()
+    .or(z.literal('')),
+});
+
+export const orderBuyerGstinSchema = z.object({
+  buyerGstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/, 'That does not look like a 15-character GSTIN.')
+    .or(z.literal('')),
 });
 
 export const orderStatusSchema = z.object({

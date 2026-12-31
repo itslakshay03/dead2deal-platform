@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
-import { getOrderById, cancelOrder, downloadInvoice } from '../../services/orderService';
+import { getOrderById, cancelOrder, downloadInvoice, setOrderBuyerGstin } from '../../services/orderService';
 import { getPaymentConfig, listPayments, createPaymentIntent, simulatePayment } from '../../services/paymentService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute, addDisputeNote } from '../../services/disputeService';
@@ -67,6 +67,8 @@ export default function OrderDetailPage() {
   // Paying used to live only on the order list row, so a buyer who opened the order - the page
   // they land on from an email or a link - had no way to pay it.
   const [payState, setPayState] = useState({ payment: null, mode: 'test', busy: false, error: null, notice: null });
+  // The buyer's GSTIN for this invoice: optional, and only the buyer can give it.
+  const [gstinState, setGstinState] = useState({ value: null, busy: false, message: null, error: null });
   const [disputes, setDisputes] = useState([]);
   const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false });
   const [invoiceState, setInvoiceState] = useState({ busy: false, error: '' });
@@ -176,6 +178,16 @@ export default function OrderDetailPage() {
   };
 
   const isBuyerParty = Boolean(user?.id && order?.buyerId && String(user.id) === String(order.buyerId));
+
+  const saveGstin = async () => {
+    setGstinState((s2) => ({ ...s2, busy: true, message: null, error: null }));
+    try {
+      await setOrderBuyerGstin(order.id, gstinState.value.trim().toUpperCase());
+      setGstinState((s2) => ({ ...s2, busy: false, message: 'Saved. The invoice will carry this GSTIN.' }));
+    } catch (err) {
+      setGstinState((s2) => ({ ...s2, busy: false, error: err?.message || 'The GSTIN could not be saved.' }));
+    }
+  };
 
   const handleStartPayment = async () => {
     setPayState((s2) => ({ ...s2, busy: true, error: null, notice: null }));
@@ -352,6 +364,37 @@ export default function OrderDetailPage() {
           )}
           {payState.notice && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: '#047857' }}>{payState.notice}</p>}
           {payState.error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: '#b91c1c' }}>{payState.error}</p>}
+        </div>
+      )}
+
+      {isBuyerParty && order.status !== 'CANCELLED' && (
+        <div style={{ ...card, marginBottom: 16 }}>
+          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Your GSTIN on this invoice</h3>
+          <p style={{ margin: '0 0 10px', fontSize: 13, color: '#475569' }}>
+            Optional. It goes on the invoice so your accounts team can claim input credit. Leave it
+            blank if you do not need it.
+          </p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="text"
+              value={gstinState.value ?? order.buyerGstin ?? ''}
+              maxLength={15}
+              placeholder="22AAAAA0000A1Z5"
+              aria-label="Buyer GSTIN for this invoice"
+              onChange={(e) => setGstinState((s2) => ({ ...s2, value: e.target.value.toUpperCase() }))}
+              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', width: 200, fontFamily: 'monospace' }}
+            />
+            <button
+              type="button"
+              onClick={saveGstin}
+              disabled={gstinState.busy}
+              style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: gstinState.busy ? '#94a3b8' : '#047857', color: '#fff', fontWeight: 700, cursor: gstinState.busy ? 'default' : 'pointer' }}
+            >
+              {gstinState.busy ? 'Saving...' : 'Save GSTIN'}
+            </button>
+          </div>
+          {gstinState.message && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: '#047857' }}>{gstinState.message}</p>}
+          {gstinState.error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: '#b91c1c' }}>{gstinState.error}</p>}
         </div>
       )}
 

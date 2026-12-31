@@ -215,6 +215,15 @@ export async function createOrder(req, res, next) {
       if (breakdown.commissionAmount === null) {
         throw new OrderRequestError(500, 'Commission configuration missing. The platform commission rate is not set, so this order cannot be priced.');
       }
+      // Goods GST is the client's per-category rate. A category with no rate used to let the
+      // order through with no tax line at all, which then surfaced as a proforma invoice nobody
+      // could claim input credit on. Refuse here, while the buyer is still on the page.
+      if (breakdown.goodsGstRatePercent === null || breakdown.goodsGstRatePercent === undefined) {
+        throw new OrderRequestError(
+          409,
+          `The GST rate for "${item.category || 'this category'}" is not configured, so this order cannot be priced. The platform team sets it per category in Settings.`
+        );
+      }
 
       const created = await orderRepository.create(
         {
@@ -229,6 +238,16 @@ export async function createOrder(req, res, next) {
         },
         tx
       );
+
+      // Written with SQL: the generated Prisma client in some environments predates the
+      // buyerGstin column, and a create carrying an unknown field would throw.
+      if (validatedData.buyerGstin) {
+        await tx.$executeRawUnsafe(
+          `UPDATE "Order" SET "buyerGstin" = $1 WHERE "id" = $2`,
+          String(validatedData.buyerGstin).toUpperCase(),
+          created.id
+        );
+      }
 
       await orderRepository.addStatusEvent(
         created.id,
@@ -552,7 +571,9 @@ export async function downloadInvoice(req, res, next) {
     lines.push({ text: `GSTIN: ${gstinLine(seller.company, 'seller')}`, gap: 14 });
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Buyer GSTIN', bold: true, gap: 16 });
-    lines.push({ text: gstinLine(buyer.company, 'buyer'), gap: 14 });
+    // The buyer can put the GSTIN they want on the document against the order itself, which wins
+    // over whatever their company record happens to hold.
+    lines.push({ text: order.buyerGstin ? order.buyerGstin : gstinLine(buyer.company, 'buyer'), gap: 14 });
     lines.push({ text: '', gap: 10 });
     lines.push({ text: 'Line', bold: true, gap: 16 });
     const title = String(item.title || item.productName || 'Listing');
@@ -623,6 +644,31 @@ export async function downloadInvoice(req, res, next) {
     const fileBase = String(order.invoiceNumber || order.id.slice(0, 8)).replace(/[^A-Za-z0-9-]+/g, '-');
     res.setHeader('Content-Disposition', `attachment; filename="invoice-${fileBase}.pdf"`);
     res.status(200).end(pdf);
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * The buyer's GSTIN on an order.
+ *
+ * A buyer whose company record has no GSTIN (or who wants a different one on this document) can
+ * set it here while the order has not been dispatched. Blank clears it.
+ */
+export async function setBuyerGstin(req, res, next) {
+  try {
+    const order = await orderRepository.findById(req.params.id, { includeRelations: false });
+    if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    if (order.buyerId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Only the buyer can change the GSTIN on this order.' });
+    }
+    if (['CANCELLED', 'COMPLETED', 'DELIVERED'].includes(order.status) || ['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''))) {
+      return res.status(409).json({ success: false, message: 'This order has already been dispatched, so its invoice details are fixed. Ask the platform team to correct it.' });
+    }
+    const value = String(req.body?.buyerGstin || '').trim().toUpperCase();
+    await db.$executeRawUnsafe(`UPDATE "Order" SET "buyerGstin" = $1 WHERE "id" = $2`, value || null, order.id);
+    const updated = await orderRepository.findById(order.id, { includeRelations: false });
+    return res.status(200).json({ success: true, order: updated });
   } catch (err) {
     next(err);
   }

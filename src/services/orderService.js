@@ -22,6 +22,14 @@ export async function createOrder(data) {
   return res.order;
 }
 
+/**
+ * The buyer's GSTIN on one order. Optional, and only while the order has not been dispatched.
+ */
+export async function setOrderBuyerGstin(id, buyerGstin) {
+  const res = await apiClient.patch(`/orders/${id}/buyer-gstin`, { buyerGstin });
+  return res.order;
+}
+
 export async function updateOrderStatus(id, data) {
   const res = await apiClient.patch(`/orders/${id}/status`, data);
   return res.order;
