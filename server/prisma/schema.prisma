@@ -354,9 +354,23 @@ model Dispute {
   resolvedAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+  notes        DisputeNote[]
 
   @@index([orderId])
   @@index([status])
+}
+
+// A note on a dispute, written by an admin working the case. It is stored, not kept in a
+// browser, so a second admin sees it and it is still there after a refresh.
+model DisputeNote {
+  id        String   @id @default(cuid())
+  disputeId String
+  dispute   Dispute  @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  authorId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([disputeId])
 }
 
 // A review exists only against a completed order, one per side, and always carries its author.

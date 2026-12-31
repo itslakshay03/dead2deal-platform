@@ -212,16 +212,16 @@ export default function SellerSettingsPage() {
         <div className={styles.contentCard}>
           {/* TAB 1: Payouts */}
           {activeTab === 'payouts' && (
-            <form onSubmit={handleSave} className={styles.formSection}>
+            <div className={styles.formSection}>
               <h3 className={styles.sectionTitle}>Escrow Settlement Bank Account</h3>
               <p className={styles.sectionDesc}>
-                All buyer escrow payments are transferred directly to this verified commercial bank account upon delivery sign-off.
+                All buyer escrow payments are transferred to the verified commercial bank account on file once delivery is confirmed. The platform team sets that account up and keeps it verified.
               </p>
 
               <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
                   <label>Beneficiary Account Name</label>
-                  <input
+                  <input disabled
                     type="text"
                     value={bankSettings.beneficiaryName}
                     onChange={(e) => setBankSettings({ ...bankSettings, beneficiaryName: e.target.value })}
@@ -231,7 +231,7 @@ export default function SellerSettingsPage() {
 
                 <div className={styles.formGroup}>
                   <label>Bank Name &amp; Branch</label>
-                  <input
+                  <input disabled
                     type="text"
                     value={bankSettings.bankName}
                     onChange={(e) => setBankSettings({ ...bankSettings, bankName: e.target.value })}
@@ -241,7 +241,7 @@ export default function SellerSettingsPage() {
 
                 <div className={styles.formGroup}>
                   <label>Current Account Number</label>
-                  <input
+                  <input disabled
                     type="text"
                     value={bankSettings.accountNumber}
                     onChange={(e) => setBankSettings({ ...bankSettings, accountNumber: e.target.value })}
@@ -251,7 +251,7 @@ export default function SellerSettingsPage() {
 
                 <div className={styles.formGroup}>
                   <label>IFSC Code</label>
-                  <input
+                  <input disabled
                     type="text"
                     value={bankSettings.ifsc}
                     onChange={(e) => setBankSettings({ ...bankSettings, ifsc: e.target.value })}
@@ -270,11 +270,12 @@ export default function SellerSettingsPage() {
                   </p>
                 </div>
               </div>
-
-              <button type="submit" className={styles.saveBtn}>
-                <Save size={16} /> Save Payout Settings
-              </button>
-            </form>
+              <p className={styles.sectionDesc} style={{ marginTop: '1rem', color: '#334155' }}>
+                <strong>Payout accounts are set up and verified by the Dead2Deal platform team.</strong> The
+                account your settlements are paid into is changed by them, not from this page, so the details
+                above cannot be edited here. Ask your account contact to change them.
+              </p>
+            </div>
           )}
 
           {/* TAB 2: Notifications */}

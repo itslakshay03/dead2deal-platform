@@ -77,6 +77,7 @@ export async function getDispute(req, res, next) {
     if (!isParty && req.user.role !== 'ADMIN') {
       return res.status(403).json({ success: false, message: 'Forbidden.' });
     }
+    dispute.notes = await disputeRepository.listNotes(dispute.id);
     res.status(200).json({ success: true, dispute });
   } catch (err) {
     next(err);
@@ -150,6 +151,40 @@ export async function resolveDispute(req, res, next) {
     });
 
     res.status(200).json({ success: true, message: 'Dispute resolved.', dispute });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * POST /disputes/:id/notes - an admin's note on a dispute.
+ *
+ * Stored, not kept in the browser: it survives a refresh and the next admin to open the case sees
+ * it. Only admins write these, and only on a dispute that exists.
+ */
+export async function addDisputeNote(req, res, next) {
+  try {
+    const body = String(req.body?.body || '').trim();
+    if (!body) {
+      return res.status(422).json({ success: false, message: 'A note cannot be empty.' });
+    }
+    if (body.length > 2000) {
+      return res.status(422).json({ success: false, message: 'A note must be 2000 characters or fewer.' });
+    }
+    if (/<\s*\/?\s*[a-zA-Z][^>]*>/.test(body)) {
+      return res.status(422).json({ success: false, message: 'A note cannot contain HTML.' });
+    }
+
+    const dispute = await disputeRepository.findById(req.params.id);
+    if (!dispute) return res.status(404).json({ success: false, message: 'Dispute not found.' });
+
+    const note = await disputeRepository.addNote({
+      disputeId: dispute.id,
+      authorId: req.user.id,
+      body,
+    });
+    const notes = await disputeRepository.listNotes(dispute.id);
+    res.status(201).json({ success: true, note, notes });
   } catch (err) {
     next(err);
   }

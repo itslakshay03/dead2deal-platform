@@ -25,3 +25,14 @@ export async function resolveDispute(id, { outcome, resolution }) {
 }
 
 export default { listDisputes, raiseDispute, reviewDispute, resolveDispute };
+
+export async function getDispute(id) {
+  const res = await apiClient.get(`/disputes/${id}`);
+  return res.dispute;
+}
+
+/** An admin's note on a dispute. Stored on the platform, so it survives a refresh. */
+export async function addDisputeNote(id, body) {
+  const res = await apiClient.post(`/disputes/${id}/notes`, { body });
+  return res;
+}

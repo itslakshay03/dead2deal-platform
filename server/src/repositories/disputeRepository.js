@@ -47,6 +47,30 @@ export const disputeRepository = {
     return rows;
   },
 
+  /**
+   * A note an admin writes while working the case. Stored, so it survives a refresh and a second
+   * admin sees it.
+   */
+  async addNote({ disputeId, authorId, body }) {
+    const id = randomUUID();
+    await db.$executeRaw`
+      INSERT INTO "DisputeNote" ("id", "disputeId", "authorId", "body", "createdAt")
+      VALUES (${id}, ${disputeId}, ${authorId}, ${body}, (now() AT TIME ZONE 'utc'))
+    `;
+    return { id, disputeId, authorId, body };
+  },
+
+  async listNotes(disputeId) {
+    return await db.$queryRawUnsafe(
+      `SELECT n."id", n."disputeId", n."authorId", n."body", n."createdAt", u."name" AS "authorName"
+       FROM "DisputeNote" n
+       LEFT JOIN "User" u ON u."id" = n."authorId"
+       WHERE n."disputeId" = $1
+       ORDER BY n."createdAt" ASC`,
+      disputeId
+    );
+  },
+
   async resolve({ id, status, resolution, outcome, resolvedById }) {
     await db.$executeRaw`
       UPDATE "Dispute"

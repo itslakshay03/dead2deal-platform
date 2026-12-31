@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
-import { listDisputes, resolveDispute } from '../../services/disputeService';
+import { listDisputes, resolveDispute, getDispute, addDisputeNote } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
 /**
@@ -26,6 +26,41 @@ export default function AdminDisputesPage() {
   const [filter, setFilter] = useState('OPEN');
   const [draft, setDraft] = useState({});
   const [notice, setNotice] = useState('');
+  // Internal notes: read from the platform when a case is opened, written back to it. They used to
+  // live in a component's state, so they vanished on refresh and no other admin ever saw them.
+  const [notesFor, setNotesFor] = useState(null);
+  const [notes, setNotes] = useState([]);
+  const [noteText, setNoteText] = useState('');
+  const [notesBusy, setNotesBusy] = useState(false);
+  const [notesError, setNotesError] = useState('');
+
+  const openNotes = async (id) => {
+    if (notesFor === id) { setNotesFor(null); return; }
+    setNotesFor(id); setNotes([]); setNoteText(''); setNotesError('');
+    setNotesBusy(true);
+    try {
+      const dispute = await getDispute(id);
+      setNotes(dispute?.notes || []);
+    } catch (err) {
+      setNotesError(err?.message || 'Notes could not be loaded.');
+    } finally {
+      setNotesBusy(false);
+    }
+  };
+
+  const saveNote = async (id) => {
+    if (!noteText.trim()) return;
+    setNotesBusy(true); setNotesError('');
+    try {
+      const res = await addDisputeNote(id, noteText.trim());
+      setNotes(res.notes || []);
+      setNoteText('');
+    } catch (err) {
+      setNotesError(err?.message || 'The note could not be saved.');
+    } finally {
+      setNotesBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }));
@@ -156,6 +191,56 @@ export default function AdminDisputesPage() {
                     </div>
                   </div>
                 )}
+
+                <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #f1f5f9' }}>
+                  <button
+                    type="button"
+                    onClick={() => openNotes(d.id)}
+                    style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#334155', fontWeight: 700, fontSize: 12.5, cursor: 'pointer' }}
+                  >
+                    {notesFor === d.id ? 'Hide internal notes' : 'Internal notes'}
+                  </button>
+
+                  {notesFor === d.id && (
+                    <div style={{ marginTop: 10 }}>
+                      {notesBusy && notes.length === 0 && (
+                        <p style={{ margin: 0, color: '#64748b', fontSize: 13 }}>Loading notes…</p>
+                      )}
+                      {notesError && (
+                        <p role="alert" style={{ margin: '0 0 8px', color: '#b91c1c', fontSize: 13 }}>{notesError}</p>
+                      )}
+                      {!notesBusy && notes.length === 0 && !notesError && (
+                        <p style={{ margin: '0 0 8px', color: '#64748b', fontSize: 13 }}>No notes on this case yet.</p>
+                      )}
+                      {notes.map((n) => (
+                        <div key={n.id} style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 10px', marginBottom: 8 }}>
+                          <div style={{ fontSize: 12, color: '#64748b', marginBottom: 2 }}>
+                            {n.authorName || 'Admin'} · {when(n.createdAt)}
+                          </div>
+                          <div style={{ fontSize: 13.5, color: '#0f172a', whiteSpace: 'pre-wrap' }}>{n.body}</div>
+                        </div>
+                      ))}
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                        <textarea
+                          value={noteText}
+                          onChange={(e) => setNoteText(e.target.value)}
+                          placeholder="Log a call, a settlement term, or anything the next admin needs"
+                          rows={2}
+                          maxLength={2000}
+                          style={{ flex: 1, minWidth: 240, padding: 8, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13.5, fontFamily: 'inherit' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => saveNote(d.id)}
+                          disabled={notesBusy || !noteText.trim()}
+                          style={{ padding: '9px 14px', borderRadius: 8, border: 'none', background: notesBusy ? '#94a3b8' : '#0f172a', color: '#fff', fontWeight: 700, cursor: notesBusy ? 'default' : 'pointer' }}
+                        >
+                          {notesBusy ? 'Saving…' : 'Add note'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
