@@ -93,20 +93,24 @@ export default function ProductCard({ product }) {
               }
               toggleWishlist(product);
             }}
-            className={`${styles.iconCircleBtn} ${isWishlisted ? styles.iconCircleWishlisted : ''}`}
+            className={styles.iconTouchBtn}
             title={isWishlisted ? 'Saved in Wishlist' : 'Add to Wishlist'}
             aria-label={isWishlisted ? 'Remove from Wishlist' : 'Save to Wishlist'}
           >
-            <Heart size={14} fill={isWishlisted ? '#059669' : 'none'} color={isWishlisted ? '#059669' : '#64748b'} />
+            <span className={`${styles.iconCircle} ${isWishlisted ? styles.iconCircleWishlisted : ''}`}>
+              <Heart size={14} fill={isWishlisted ? '#059669' : 'none'} color={isWishlisted ? '#059669' : '#64748b'} />
+            </span>
           </button>
           <button
             type="button"
             onClick={handleAddToCart}
-            className={`${styles.iconCircleBtn} ${justAdded ? styles.iconCircleSuccess : inCart ? styles.iconCircleActive : ''}`}
+            className={styles.iconTouchBtn}
             title={inCart ? 'Remove from Cart' : 'Add to Cart'}
             aria-label={inCart ? 'Remove from Cart' : 'Add to Cart'}
           >
-            {justAdded ? <Check size={13} color="#059669" strokeWidth={3} /> : <ShoppingCart size={13} color={inCart ? '#059669' : '#64748b'} />}
+            <span className={`${styles.iconCircle} ${justAdded ? styles.iconCircleSuccess : inCart ? styles.iconCircleActive : ''}`}>
+              {justAdded ? <Check size={13} color="#059669" strokeWidth={3} /> : <ShoppingCart size={13} color={inCart ? '#059669' : '#64748b'} />}
+            </span>
           </button>
         </div>
 

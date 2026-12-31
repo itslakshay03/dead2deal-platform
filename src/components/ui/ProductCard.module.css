@@ -80,14 +80,28 @@
   top: 8px;
   right: 8px;
   display: flex;
-  gap: 6px;
+  gap: 0;
   z-index: 3;
 }
 
-.iconCircleBtn {
-  width: 34px;
-  height: 34px;
-  position: relative;
+/* The tap target is 44x44 so it is reachable with a thumb; the visible circle stays
+   30px inside it, so the control looks the same as before and covers no more of the photo. */
+.iconTouchBtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.iconCircle {
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(4px);
@@ -95,12 +109,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
   transition: all 0.2s ease;
 }
 
-.iconCircleBtn:hover {
+.iconTouchBtn:hover .iconCircle,
+.iconTouchBtn:focus-visible .iconCircle {
   transform: scale(1.08);
   background: #ffffff;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
@@ -361,16 +375,4 @@
   font-size: 12px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-/* Touch target: the circular icon buttons stay 34px visually so they do not cover
-   the product photo, but their hit area is extended to 44px tall (the two sit side by
-   side with a 6px gap, so only the vertical axis is expanded and they never overlap). */
-.iconCircleBtn::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -5px;
-  bottom: -5px;
 }
