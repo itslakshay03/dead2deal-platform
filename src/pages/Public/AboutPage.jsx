@@ -25,7 +25,7 @@ function buildStats(stats) {
   }
   if (stats.verifiedBusinesses > 0) {
     rows.push({
-      label: 'Verified Businesses',
+      label: 'KYC-verified businesses',
       value: stats.verifiedBusinesses.toLocaleString('en-IN'),
       desc: 'GSTIN-verified buyers and sellers',
     });

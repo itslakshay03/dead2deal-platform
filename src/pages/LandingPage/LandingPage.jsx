@@ -111,7 +111,7 @@ export default function LandingPage() {
     if (!platformStats) return [];
     const tiles = [];
     if (platformStats.inventoryValueListed > 0) tiles.push({ icon: TrendingUp, tint: { background: 'rgba(5,150,105,0.15)', color: 'var(--color-emerald-400)' }, value: formatINRShort(platformStats.inventoryValueListed), label: 'Inventory Value Listed' });
-    if (platformStats.verifiedBusinesses > 0) tiles.push({ icon: Building2, tint: { background: 'rgba(59,99,168,0.15)', color: '#6ea8fe' }, value: platformStats.verifiedBusinesses.toLocaleString('en-IN'), label: 'Verified Businesses' });
+    if (platformStats.verifiedBusinesses > 0) tiles.push({ icon: Building2, tint: { background: 'rgba(59,99,168,0.15)', color: '#6ea8fe' }, value: platformStats.verifiedBusinesses.toLocaleString('en-IN'), label: 'KYC-verified businesses' });
     if (platformStats.activeListings > 0) tiles.push({ icon: Package, tint: { background: 'rgba(124,58,237,0.15)', color: '#c084fc' }, value: platformStats.activeListings.toLocaleString('en-IN'), label: 'Live Listings' });
     if (platformStats.completedDeals > 0) tiles.push({ icon: Star, tint: { background: 'rgba(217,119,6,0.15)', color: '#fbbf24' }, value: platformStats.completedDeals.toLocaleString('en-IN'), label: 'Deals Completed' });
     return tiles;
@@ -121,7 +121,7 @@ export default function LandingPage() {
     if (!platformStats) return [];
     const items = [];
     if (platformStats.verifiedBusinesses > 0) {
-      items.push({ value: platformStats.verifiedBusinesses.toLocaleString('en-IN'), label: 'Verified Businesses' });
+      items.push({ value: platformStats.verifiedBusinesses.toLocaleString('en-IN'), label: 'KYC-verified businesses' });
     }
     if (platformStats.activeListings > 0) {
       items.push({ value: platformStats.activeListings.toLocaleString('en-IN'), label: 'Live Listings' });
@@ -251,7 +251,7 @@ export default function LandingPage() {
             <div className={styles.trustBar}>
               <span className={styles.trustItem}>
                 <ShieldCheck size={16} className={styles.trustIcon} />
-                Verified Businesses
+                KYC-verified businesses
               </span>
               <span className={styles.trustItem}>
                 <Lock size={16} className={styles.trustIcon} />

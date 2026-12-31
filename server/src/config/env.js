@@ -55,7 +55,9 @@ const envSchema = z
 
     // Rate limiting
     RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
-    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+    // 300 per 15 minutes throttled ordinary browsing: a marketplace page loads a dozen requests and
+    // a visitor comparing a few lots went over the ceiling in minutes. 1500 keeps a real ceiling.
+    RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1500),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
     PASSWORD_RESET_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
 

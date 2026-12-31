@@ -134,8 +134,8 @@ function OffersTable({ offers, isSeller }) {
                     </span>
                     <span className={styles.entityLoc}>
                       {isSeller
-                        ? (offer.buyerLocation || '—')
-                        : (offer.buyerLocation || '—')}
+                        ? (offer.buyerLocation || 'Location not provided')
+                        : (offer.buyerLocation || 'Location not provided')}
                     </span>
                   </div>
                 </td>

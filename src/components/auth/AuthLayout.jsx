@@ -31,7 +31,7 @@ const formatINRShort = (value) => {
 export default function AuthLayout({ children, title, subtitle, altText, altLinkText, altLinkTo }) {
   const stats = useTrustStats();
   const trustTiles = [];
-  if (stats?.verifiedBusinesses > 0) trustTiles.push({ value: stats.verifiedBusinesses.toLocaleString('en-IN'), label: 'Verified Businesses' });
+  if (stats?.verifiedBusinesses > 0) trustTiles.push({ value: stats.verifiedBusinesses.toLocaleString('en-IN'), label: 'KYC-verified businesses' });
   if (stats?.inventoryValueListed > 0) trustTiles.push({ value: formatINRShort(stats.inventoryValueListed), label: 'Inventory Listed' });
   if (stats?.activeListings > 0) trustTiles.push({ value: stats.activeListings.toLocaleString('en-IN'), label: 'Live Listings' });
 

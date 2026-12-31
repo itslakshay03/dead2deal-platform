@@ -35,7 +35,18 @@ export default function EmailVerificationBanner() {
   // Only worth a banner when the person can act on it. With no mail service the link cannot be
   // sent at all, so the notice would nag every account on every page and change nothing; that
   // state belongs in the client-inputs list, not in the product's face.
-  if (!isAuthenticated || !state || state.verified || !state.mailConfigured || dismissed) return null;
+  const visible = Boolean(isAuthenticated && state && !state.verified && state.mailConfigured && !dismissed);
+
+  // The bar is fixed to the bottom of the viewport, so the page gets matching space: without it the
+  // bar covered the last links of the seller sidebar, Sign Out included.
+  useEffect(() => {
+    if (!visible) return undefined;
+    const previous = document.body.style.paddingBottom;
+    document.body.style.paddingBottom = '104px';
+    return () => { document.body.style.paddingBottom = previous; };
+  }, [visible]);
+
+  if (!visible) return null;
 
   const resend = async () => {
     setSending(true);
