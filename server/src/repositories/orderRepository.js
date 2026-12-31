@@ -93,6 +93,12 @@ export const orderRepository = {
       trackingNumber: data.trackingNumber || null,
     };
 
+    // The price breakdown frozen at creation. Nullable on purpose: an order placed before the
+    // platform had a commission or GST setting stores null there rather than a guessed number.
+    for (const field of ['unitPrice', 'subtotal', 'commissionPercent', 'commissionAmount', 'gstRatePercent', 'gstAmount']) {
+      if (data[field] !== undefined && data[field] !== null) payload[field] = Number(data[field]);
+    }
+
     if (data.escrowStatus) payload.escrowStatus = data.escrowStatus;
 
     return await client.order.create({ data: payload });
