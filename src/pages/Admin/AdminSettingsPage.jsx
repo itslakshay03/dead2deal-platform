@@ -130,6 +130,13 @@ export default function AdminSettingsPage() {
                 These rates come from the client. An order in a category with no rate cannot work out the
                 GST on the goods, so it stays a proforma invoice. Changes apply to orders placed after saving.
               </p>
+              {data.goodsGstRatesSource === 'placeholder' && (
+                <p style={{ margin: '0 0 12px', fontSize: 13, color: '#92400e', background: '#fffbeb', borderRadius: 10, padding: '10px 12px' }}>
+                  These are placeholder rates: 18% on every category, set so the demo can run end to end.
+                  They are not the client&rsquo;s confirmed rates. Before go-live the client has to confirm the
+                  real rate for each category, and saving it here replaces the placeholder.
+                </p>
+              )}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
                 {(data.categories || []).map((category) => (
                   <label key={category} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 13.5, color: '#334155' }}>

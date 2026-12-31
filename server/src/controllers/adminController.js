@@ -7,7 +7,7 @@ import orderRepository from '../repositories/orderRepository.js';
 import notificationRepository from '../repositories/notificationRepository.js';
 import auditLogRepository from '../repositories/auditLogRepository.js';
 import { LISTING_CATEGORIES } from '../constants/categories.js';
-import { getGoodsGstRates, setGoodsGstRates } from '../services/platformSettings.js';
+import { getGoodsGstRates, getGoodsGstRateSource, setGoodsGstRates } from '../services/platformSettings.js';
 
 function sanitizeUser(user) {
   if (!user) return null;
@@ -99,6 +99,7 @@ export const adminController = {
           missingPolicy: missingPolicyConfig(),
         },
         goodsGstRates: await getGoodsGstRates(),
+        goodsGstRatesSource: await getGoodsGstRateSource(),
         categories: LISTING_CATEGORIES,
         environment: process.env.NODE_ENV || 'development',
       });
@@ -114,7 +115,8 @@ export const adminController = {
   async updateGoodsGstRates(req, res, next) {
     try {
       const rates = req.body?.rates && typeof req.body.rates === 'object' ? req.body.rates : {};
-      const saved = await setGoodsGstRates(rates);
+      // A rate saved from this screen is the client's number, so the placeholder notice goes away.
+      const saved = await setGoodsGstRates(rates, undefined, 'client');
       await auditLogRepository.create({
         actorId: req.user.id,
         action: 'GOODS_GST_RATES_UPDATED',
