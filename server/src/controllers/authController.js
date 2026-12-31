@@ -17,6 +17,7 @@ import { passwordResetService } from '../services/passwordResetService.js';
 import { sendPasswordResetEmail, sendEmailVerificationEmail, isMailConfigured } from '../utils/mailer.js';
 import { emailVerificationService } from '../services/emailVerificationService.js';
 import { env } from '../config/env.js';
+import { recordAccountFailure, clearAccountFailures } from '../middleware/rateLimiters.js';
 
 /**
  * Register a new BUYER or SELLER.
@@ -144,6 +145,7 @@ export async function login(req, res, next) {
     const user = await userRepository.findByEmail(email, { includeCompany: true });
 
     if (!user) {
+      recordAccountFailure(email);
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
@@ -152,11 +154,16 @@ export async function login(req, res, next) {
 
     const isMatch = await comparePassword(password, user.passwordHash);
     if (!isMatch) {
+      recordAccountFailure(email);
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
       });
     }
+
+    // A correct password clears the account's failure count, so a person who mistyped twice
+    // and then got it right starts clean.
+    clearAccountFailures(email);
 
     // Check account status
     if (user.status === 'SUSPENDED') {

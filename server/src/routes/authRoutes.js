@@ -12,12 +12,12 @@ import {
   getEmailVerificationState,
 } from '../controllers/authController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
-import { authLimiter, passwordResetLimiter } from '../middleware/rateLimiters.js';
+import { authLimiter, passwordResetLimiter, accountLoginGuard } from '../middleware/rateLimiters.js';
 
 const router = Router();
 
 router.post('/register', authLimiter, register);
-router.post('/login', authLimiter, login);
+router.post('/login', authLimiter, accountLoginGuard, login);
 router.post('/forgot-password', passwordResetLimiter, forgotPassword);
 router.post('/reset-password', passwordResetLimiter, resetPassword);
 
