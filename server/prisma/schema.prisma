@@ -407,6 +407,13 @@ model Review {
 
 // Every status change is written here, so a buyer can see what happened and when instead of
 // only the state the order happens to be in now. Append-only: rows are never edited.
+/// One row per financial year, holding the last invoice serial issued. Incremented with an
+/// upsert inside the order transaction so two simultaneous orders cannot share a number.
+model InvoiceCounter {
+  period String @id
+  last   Int    @default(0)
+}
+
 model OrderStatusEvent {
   id         String      @id @default(cuid())
   orderId    String

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../config/db.js';
 import { PUBLIC_USER_SELECT } from '../utils/userSelect.js';
+import { nextInvoiceNumber } from '../services/taxContext.js';
 
 /**
  * Status history is written and read with plain SQL. The Prisma model exists
@@ -112,7 +113,7 @@ export const orderRepository = {
     // A number the buyer can quote, instead of a truncated database id.
     return await client.order.update({
       where: { id: created.id },
-      data: { invoiceNumber: `D2D/${new Date().getUTCFullYear()}${String(new Date().getUTCMonth() + 1).padStart(2, '0')}/${created.id.slice(-6).toUpperCase()}` },
+      data: { invoiceNumber: await nextInvoiceNumber(client) },
     });
   },
 

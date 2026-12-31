@@ -33,11 +33,17 @@ export const disputeRepository = {
     return rows;
   },
 
-  async list({ orderId, raisedById, status, limit = 50, offset = 0 } = {}) {
+  async list({ orderId, raisedById, partyId, status, limit = 50, offset = 0 } = {}) {
     const where = [];
     const params = [];
     if (orderId) { params.push(orderId); where.push(`"orderId" = $${params.length}`); }
     if (raisedById) { params.push(raisedById); where.push(`"raisedById" = $${params.length}`); }
+    // A dispute is raised by one side against the other, and both sides need to see it. Filtering
+    // only on who raised it hid every dispute from the party it was raised against.
+    if (partyId) {
+      params.push(partyId);
+      where.push(`("raisedById" = $${params.length} OR "againstId" = $${params.length})`);
+    }
     if (status) { params.push(status); where.push(`"status" = $${params.length}`); }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const rows = await db.$queryRawUnsafe(

@@ -1,6 +1,6 @@
 import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
-import { taxContextFor, invoiceNumberFor } from '../services/taxContext.js';
+import { taxContextFor, nextInvoiceNumber } from '../services/taxContext.js';
 
 export const offerRepository = {
   async findMany({ rfqId, senderId, status, skip = 0, limit = 20 } = {}) {
@@ -237,7 +237,7 @@ export const offerRepository = {
         });
 
         // A number the buyer can quote, instead of a truncated database id.
-        await tx.order.update({ where: { id: existingOrder.id }, data: { invoiceNumber: invoiceNumberFor(existingOrder) } });
+        await tx.order.update({ where: { id: existingOrder.id }, data: { invoiceNumber: await nextInvoiceNumber(tx) } });
         // Notify parties
         if (rfq) {
           await tx.notification.create({

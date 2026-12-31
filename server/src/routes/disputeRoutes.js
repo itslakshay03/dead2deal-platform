@@ -10,7 +10,7 @@ const router = Router();
 router.post('/', requireAuth, idempotency('POST /disputes'), raiseDispute);
 router.get('/', requireAuth, listDisputes);
 router.get('/:id', requireAuth, getDispute);
-router.post('/:id/notes', requireAuth, requireRole('ADMIN'), addDisputeNote);
+router.post('/:id/notes', requireAuth, addDisputeNote);
 router.patch('/:id/review', requireAuth, requireRole('ADMIN'), reviewDispute);
 router.patch('/:id/resolve', requireAuth, requireRole('ADMIN'), resolveDispute);
 

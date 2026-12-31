@@ -79,7 +79,10 @@ export async function getInventoryItemById(req, res, next) {
 
 export async function createInventoryItem(req, res, next) {
   try {
-    const validatedData = inventorySchema.parse(req.body);
+    const body = { ...req.body };
+    // One field, three spellings in the wild; the database has one column.
+    if (!body.hsnCode) body.hsnCode = body.hsn || body.hsnSac || body.hsn_sac || undefined;
+    const validatedData = inventorySchema.parse(body);
 
     const newItem = await inventoryRepository.create({
       ...validatedData,
@@ -117,7 +120,9 @@ export async function updateInventoryItem(req, res, next) {
       });
     }
 
-    const validatedData = inventorySchema.partial().parse(req.body);
+    const updateBody = { ...req.body };
+    if (!updateBody.hsnCode) updateBody.hsnCode = updateBody.hsn || updateBody.hsnSac || updateBody.hsn_sac || undefined;
+    const validatedData = inventorySchema.partial().parse(updateBody);
 
     const updated = await inventoryRepository.update(id, validatedData);
 

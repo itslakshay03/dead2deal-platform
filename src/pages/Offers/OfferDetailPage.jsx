@@ -848,7 +848,10 @@ export default function OfferDetailPage() {
             )}
 
             {/* Standard buyer/seller canAct panel (Negotiating state) */}
-            {(!isSeller || offer.type !== 'RFQ' || offer.status !== OFFER_STATUS.PENDING) && !offerSent && !showSendOffer && confirmAction === null && (
+            {/* confirmAction is deliberately not part of this condition: it used to unmount the whole
+                panel the moment Accept was clicked, so the address form the accept needs never appeared
+                and the click looked like it did nothing. */}
+            {(!isSeller || offer.type !== 'RFQ' || offer.status !== OFFER_STATUS.PENDING) && !offerSent && !showSendOffer && (
             <>{!showCounter && confirmAction === null && (
 
               <div className={styles.actionBtns}>

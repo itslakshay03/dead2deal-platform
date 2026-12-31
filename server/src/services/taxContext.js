@@ -35,6 +35,36 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
 export default taxContextFor;
 
 /**
+ * The Indian financial year a date falls in, written the way an invoice quotes it: April to March.
+ */
+export function financialYearPeriod(at = new Date()) {
+  const year = at.getUTCFullYear();
+  const month = at.getUTCMonth() + 1;
+  const start = month >= 4 ? year : year - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+/**
+ * The next invoice number in the series for its financial year.
+ *
+ * The old number was six characters of the order id, which reads like a serial but is not one:
+ * an accountant reconciling the books cannot tell a gap from a refund. This increments a counter
+ * per financial year inside the caller's transaction, so two orders created at the same moment
+ * cannot take the same number.
+ */
+export async function nextInvoiceNumber(tx, at = new Date()) {
+  const period = financialYearPeriod(at);
+  const rows = await tx.$queryRawUnsafe(
+    `INSERT INTO "InvoiceCounter" ("period", "last") VALUES ($1, 1)
+     ON CONFLICT ("period") DO UPDATE SET "last" = "InvoiceCounter"."last" + 1
+     RETURNING "last"`,
+    period
+  );
+  const serial = Number(rows[0].last);
+  return `D2D/${period}/${String(serial).padStart(4, '0')}`;
+}
+
+/**
  * A human invoice number, assigned once the order exists.
  *
  * "#cmybodt7" is a database id, not something a buyer can quote to their accounts team. The

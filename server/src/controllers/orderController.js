@@ -451,6 +451,21 @@ export async function updateOrderStatus(req, res, next) {
  * When the platform's own GSTIN and legal name are not configured, this is issued as a proforma
  * with that said on the document. It never prints a GSTIN or a legal name the client has not given.
  */
+/**
+ * How an invoice should name a party's GSTIN. A number on file that the platform has not finished
+ * checking is not the same as no number at all: printing "not provided" hides a registration the
+ * client did give us, so the status is said out loud instead.
+ */
+function gstinLine(company, who) {
+  const gstin = company?.gstin ? String(company.gstin).trim() : '';
+  if (!gstin) return `not provided by the ${who}`;
+  const status = String(company?.gstinStatus || '').toUpperCase();
+  if (status === 'VERIFIED') return gstin;
+  if (status === 'PENDING') return `${gstin} (PENDING verification)`;
+  if (status === 'REJECTED') return `${gstin} (verification FAILED)`;
+  return gstin;
+}
+
 export async function downloadInvoice(req, res, next) {
   try {
     const order = await orderRepository.findById(req.params.id, { includeRelations: true });
@@ -465,6 +480,16 @@ export async function downloadInvoice(req, res, next) {
     const seller = order.seller || {};
     const buyer = order.buyer || {};
     const item = order.inventoryItem || {};
+
+    // The order's public user select carries no company, so the invoice used to print "not
+    // provided" for a GSTIN the client had already given us. Read the two companies explicitly.
+    const companies = await db.company.findMany({
+      where: { id: { in: [seller.companyId, buyer.companyId].filter(Boolean) } },
+      select: { id: true, companyName: true, city: true, state: true, gstin: true, gstinStatus: true },
+    }).catch(() => []);
+    const companyById = new Map(companies.map((c) => [c.id, c]));
+    seller.company = companyById.get(seller.companyId) || seller.company || null;
+    buyer.company = companyById.get(buyer.companyId) || buyer.company || null;
     const money = (value) => (value === null || value === undefined ? null : Number(value));
     const inr = (value) => (value === null || value === undefined
       ? '-'
@@ -492,10 +517,10 @@ export async function downloadInvoice(req, res, next) {
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Seller', bold: true, gap: 16 });
     lines.push({ text: `${seller.company?.companyName || seller.name || 'Seller'}${seller.company?.city ? `, ${seller.company.city}` : ''}`, gap: 14 });
-    lines.push({ text: `GSTIN: ${seller.company?.gstin || 'not provided by the seller'}`, gap: 14 });
+    lines.push({ text: `GSTIN: ${gstinLine(seller.company, 'seller')}`, gap: 14 });
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Buyer GSTIN', bold: true, gap: 16 });
-    lines.push({ text: buyer.company?.gstin || 'not provided by the buyer', gap: 14 });
+    lines.push({ text: gstinLine(buyer.company, 'buyer'), gap: 14 });
     lines.push({ text: '', gap: 10 });
     lines.push({ text: 'Line', bold: true, gap: 16 });
     const title = String(item.title || item.productName || 'Listing');

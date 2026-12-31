@@ -51,6 +51,12 @@ export const inventorySchema = z.object({
   brand: optionalPlainText(80, 'Brand'),
   model: optionalPlainText(80, 'Model'),
   images: z.union([z.array(z.string()), z.string()]).optional(),
+  // HSN/SAC is what a GST invoice line needs; without it the buyer cannot claim input credit.
+  // The client has used three spellings for it, so all three are accepted and stored as hsnCode.
+  hsnCode: z.preprocess(
+    (v) => (v === '' || v === null ? undefined : v),
+    z.string().trim().max(20, 'HSN/SAC is at most 20 characters').optional()
+  ),
   sku: z.string().optional(),
   originalPrice: z.coerce.number().optional(),
   minPrice: z.coerce.number().optional(),

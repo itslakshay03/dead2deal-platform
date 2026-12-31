@@ -64,7 +64,7 @@ export default function DashboardHeader({ seller, onMenuToggle }) {
         <button
           className={styles.avatarBtn}
           style={{ background: seller?.logoColor || '#059669' }}
-          aria-label="Seller account"
+          aria-label="Your account"
           title={seller?.name}
           onClick={() => navigate('/profile')}
         >

@@ -78,7 +78,7 @@ export async function listDisputes(req, res, next) {
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
     const disputes = await disputeRepository.list({
       status: req.query.status || undefined,
-      raisedById: isAdmin ? undefined : req.user.id,
+      partyId: isAdmin ? undefined : req.user.id,
       orderId: req.query.orderId || undefined,
       limit,
       offset: (page - 1) * limit,
@@ -254,6 +254,13 @@ export async function addDisputeNote(req, res, next) {
 
     const dispute = await disputeRepository.findById(req.params.id);
     if (!dispute) return res.status(404).json({ success: false, message: 'Dispute not found.' });
+
+    // The party a dispute is raised against has to be able to answer it. Before this, only an
+    // admin could write on the case, so the seller's side was never heard.
+    const isParty = dispute.raisedById === req.user.id || dispute.againstId === req.user.id;
+    if (!isParty && req.user.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, message: 'Only the parties on this dispute or an admin can respond.' });
+    }
 
     const note = await disputeRepository.addNote({
       disputeId: dispute.id,
