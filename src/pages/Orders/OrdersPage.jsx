@@ -29,7 +29,7 @@ const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth
 // The row's action is the button a seller actually presses, so it stays pinned to the right edge
 // instead of scrolling out of view: at 1280 the table is wider than the window and "Mark delivered"
 // was cut to "Mark deli…". Solid background so the columns passing underneath stay hidden.
-const stickyEdge = { position: 'sticky', right: 0, background: '#fff', boxShadow: '-8px 0 10px -8px rgba(15, 23, 42, 0.25)', borderLeft: '1px solid #f3f4f6' };
+const stickyEdge = { position: 'sticky', right: 0, background: '#fff', boxShadow: '-14px 0 14px -12px rgba(15, 23, 42, 0.45)', borderLeft: '1px solid #e5e7eb' };
 const thAction = { ...th, ...stickyEdge, zIndex: 3, paddingLeft: 12 };
 const tdAction = { ...td, ...stickyEdge, zIndex: 1, paddingLeft: 12 };
 
