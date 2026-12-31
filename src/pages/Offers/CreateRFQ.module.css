@@ -163,7 +163,7 @@
 .addonIcon {
   position: absolute;
   left: 0.875rem;
-  color: #94a3b8;
+  color: #64748b;
   pointer-events: none;
 }
 
@@ -253,7 +253,7 @@
 
 .submitNote {
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: #64748b;
   line-height: 1.5;
   text-align: center;
   margin-top: 1rem;
@@ -499,7 +499,7 @@
 
 .btnSecondary:hover {
   background: #f1f5f9;
-  border-color: #94a3b8;
+  border-color: #64748b;
 }
 
 .btnGhost {
