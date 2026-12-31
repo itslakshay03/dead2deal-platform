@@ -314,6 +314,9 @@ function OffersTable({ offers, isSeller, onChanged }) {
               min="1"
               step="0.01"
               value={quoteForm.amount}
+              // Prefilled with the buyer's target, so select it on focus: otherwise typing appends
+              // and 800 + "950" becomes 800950.
+              onFocus={(e) => e.target.select()}
               onChange={(e) => setQuoteForm((f) => ({ ...f, amount: e.target.value }))}
               style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 12 }}
             />
