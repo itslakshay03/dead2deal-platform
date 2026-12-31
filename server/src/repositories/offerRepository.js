@@ -236,7 +236,7 @@ export const offerRepository = {
         });
 
         // A number the buyer can quote, instead of a truncated database id.
-        await tx.order.update({ where: { id: existingOrder.id }, data: { invoiceNumber: await nextInvoiceNumber(tx) } });
+        existingOrder = await tx.order.update({ where: { id: existingOrder.id }, data: { invoiceNumber: await nextInvoiceNumber(tx) } });
         // Notify parties
         if (rfq) {
           await tx.notification.create({
