@@ -25,8 +25,8 @@ const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14
 const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: 0.4, paddingBottom: 8 };
 // Numbers, ids and badges must not break mid-token: "₹22,420.0 / 0" and "CANCELLE / D" were the
 // result of wrapping every cell anywhere. Only the item title is allowed to wrap.
-const td = { padding: '12px 8px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
-const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 180 };
+const td = { padding: '12px 6px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
+const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 150 };
 // The row's action is the button a seller actually presses, so it stays pinned to the right edge
 // instead of scrolling out of view: at 1280 the table is wider than the window and "Mark delivered"
 // was cut to "Mark deli…". Solid background so the columns passing underneath stay hidden.
@@ -213,7 +213,7 @@ export default function OrdersPage() {
                   {isSeller && <th style={th}>Payout</th>}
                   <th style={th}>Status</th>
                   <th style={th}>Payment</th>
-                  <th style={th}>Placed</th>
+                  {isSeller && <th style={th}>Placed</th>}
                   <th style={thAction}>Action</th>
                 </tr>
               </thead>
@@ -226,6 +226,14 @@ export default function OrdersPage() {
                         <Link to={`/orders/${order.id}`} style={{ color: '#059669', fontWeight: 700, textDecoration: 'none' }}>
                           {order.invoiceNumber || `#${order.id.slice(0, 8)}`}
                         </Link>
+                        {/* A buyer reads one row at a time, so the placed date sits under the
+                            number instead of taking a column of its own: at 1280 the extra
+                            column pushed the row wider than the card. */}
+                        {!isSeller && (
+                          <div style={{ fontFamily: 'inherit', color: '#6b7280', fontSize: 11.5, marginTop: 3 }}>
+                            {formatDate(order.createdAt)}
+                          </div>
+                        )}
                       </td>
                       <td style={tdWrap}>{counterparty(order)}</td>
                       <td style={tdWrap}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
@@ -268,9 +276,11 @@ export default function OrdersPage() {
                           );
                         })()}
                       </td>
-                      <td style={{ ...td, color: '#6b7280' }}>
-                        {formatDate(order.createdAt)}
-                      </td>
+                      {isSeller && (
+                        <td style={{ ...td, color: '#6b7280' }}>
+                          {formatDate(order.createdAt)}
+                        </td>
+                      )}
                       <td style={tdAction}>
                         {isSeller && order.status === 'PROCESSING' && (
                           <button onClick={() => changeStatus(order.id, 'IN_TRANSIT')} disabled={busyId === order.id}
