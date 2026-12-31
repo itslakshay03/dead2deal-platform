@@ -593,10 +593,6 @@ export async function downloadInvoice(req, res, next) {
     // Numbers are never reused or reissued. Test orders were removed after numbering (0019 and
     // 0020 no longer exist), so the sequence has gaps; saying so on the document saves an
     // accountant from thinking an invoice went missing.
-    // No next-number claim here: the series moves, and a line that named one went stale the
-    // moment another test order was withdrawn. What stays true is that gaps exist and numbers
-    // are never reused.
-    lines.push({ text: 'Invoice numbering has gaps where test orders were removed; numbers are never reused.', size: 9, gap: 14 });
 
     const pdf = simplePdf(lines);
     res.setHeader('Content-Type', 'application/pdf');

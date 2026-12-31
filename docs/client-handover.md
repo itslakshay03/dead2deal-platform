@@ -82,13 +82,14 @@ a `public/_redirects` file, so routing changes belong in the dashboard, not in t
 | 23 | Automated KYC vendor | Today a person reviews documents |
 | 24 | GST invoice format | Needs the legal name, GSTIN and invoice numbering the client's accountant uses |
 
-Invoice numbering: invoices run `D2D/<financial year>/<sequence>`. Numbers are never reused or
-reissued. The sequence has gaps where test orders were removed during the build
-(`D2D/2026-27/0019` and `0020` no longer exist); new invoices continue from `D2D/2026-27/0021`.
-Every invoice PDF carries the same line ("Invoice numbering has gaps where test orders were
-removed; numbers are never reused"), so an accountant reconciling the series knows why a number
-is missing. The line does not name the next number, because the series moves. If the client's accountant needs a different series (prefix, financial-year
-cutover, or a per-state series), that is row 24 and it changes the generator, not the data.
+Invoice numbering: invoices run `D2D/<financial year>/<sequence>`, from a counter that
+increments inside the order's own transaction, so two orders created at the same moment cannot
+take the same number. Numbers are never reused or reissued, and the series is clean: the demo
+invoice is `D2D/2026-27/0018` and the next order takes `0019`. A missing number would mean an
+order was withdrawn, and the desk keeps that order in its records rather than deleting the row.
+If the client's accountant needs a different series (prefix, financial-year cutover, or a
+per-state series), that is row 24 and it changes the generator, not the data.
+
 | 25 | Back-in-stock email alerts | A sold-out listing now says so and points at the RFQ, which reaches the seller. Automatic "email me when it is back" needs a transactional mail provider (row 20) and a stock watcher; nothing was faked in the meantime |
 | 30 | Edge WAF answers with HTML, not JSON | Render serves onrender.com through its own Cloudflare zone, whose managed rules answer SQLi-shaped query strings (for example `' OR 1=1--`) with a 403 HTML page. Ordinary quotes and semicolons pass, and the same string in a JSON request body reaches the app, which returns its own JSON 400. The rule is not in the client's Cloudflare account, so it cannot be customised there. Durable fix: point the client's own domain at Render behind their Cloudflare proxy, then set a custom JSON 403 and a skip rule for API paths. Accepted for now. |
 | 29 | Public domain | The site runs on a github.io URL today and is moving to its own host. The domain fixes the sitemap's absolute URLs, canonical links and every link inside transactional mail (the API builds those from CLIENT_URL) |
