@@ -13,7 +13,6 @@ export default function SellerSettingsPage() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('payouts');
-  const [isSaved, setIsSaved] = useState(false);
 
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
@@ -102,11 +101,6 @@ export default function SellerSettingsPage() {
     moqEnforcement: 'Strict MOQ Required',
   });
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3500);
-  };
 
   return (
     <DashboardLayout>
@@ -169,13 +163,6 @@ export default function SellerSettingsPage() {
             )}
           </div>
         </div>
-
-        {isSaved && (
-          <div className={styles.alertSuccess}>
-            <CheckCircle2 size={18} />
-            <span>Settings saved and updated successfully.</span>
-          </div>
-        )}
 
         {/* Tab Navigation */}
         <div className={styles.tabs}>
@@ -280,7 +267,7 @@ export default function SellerSettingsPage() {
 
           {/* TAB 2: Notifications */}
           {activeTab === 'notifications' && (
-            <form onSubmit={handleSave} className={styles.formSection}>
+            <div className={styles.formSection}>
               <h3 className={styles.sectionTitle}>Notification Alerts &amp; Channels</h3>
               <p className={styles.sectionDesc}>
                 Ensure you never miss incoming RFQs, counter-offers, and delivery inspection milestones.
@@ -292,7 +279,7 @@ export default function SellerSettingsPage() {
                     <strong>Email Alerts for New RFQs &amp; Enquiries</strong>
                     <p>Instant notification when an enterprise buyer submits a quotation request.</p>
                   </div>
-                  <input
+                  <input disabled
                     type="checkbox"
                     checked={notifications.emailRfqs}
                     onChange={(e) => setNotifications({ ...notifications, emailRfqs: e.target.checked })}
@@ -305,7 +292,7 @@ export default function SellerSettingsPage() {
                     <strong>Deal Offer Acceptance &amp; Counters</strong>
                     <p>Receive notifications when buyers counter or approve your commercial terms.</p>
                   </div>
-                  <input
+                  <input disabled
                     type="checkbox"
                     checked={notifications.emailOffers}
                     onChange={(e) => setNotifications({ ...notifications, emailOffers: e.target.checked })}
@@ -318,7 +305,7 @@ export default function SellerSettingsPage() {
                     <strong>WhatsApp High-Priority Deal Alerts</strong>
                     <p>Receive WhatsApp message notifications on +91 98765 43210 for urgent updates.</p>
                   </div>
-                  <input
+                  <input disabled
                     type="checkbox"
                     checked={notifications.whatsappUpdates}
                     onChange={(e) => setNotifications({ ...notifications, whatsappUpdates: e.target.checked })}
@@ -331,7 +318,7 @@ export default function SellerSettingsPage() {
                     <strong>SMS Delivery &amp; Escrow Release OTPs</strong>
                     <p>Standard carrier tracking updates and delivery verification alerts.</p>
                   </div>
-                  <input
+                  <input disabled
                     type="checkbox"
                     checked={notifications.smsAlerts}
                     onChange={(e) => setNotifications({ ...notifications, smsAlerts: e.target.checked })}
@@ -339,16 +326,16 @@ export default function SellerSettingsPage() {
                   />
                 </label>
               </div>
-
-              <button type="submit" className={styles.saveBtn}>
-                <Save size={16} /> Update Notification Preferences
-              </button>
-            </form>
+              <p className={styles.sectionDesc} style={{ marginTop: '1rem', color: '#334155' }}>
+                <strong>These are set by the Dead2Deal platform team for every seller.</strong> They are not
+                editable from this page yet; ask your account contact if you need a different arrangement.
+              </p>
+            </div>
           )}
 
           {/* TAB 3: Security */}
           {activeTab === 'security' && (
-            <form onSubmit={handleSave} className={styles.formSection}>
+            <div className={styles.formSection}>
               <h3 className={styles.sectionTitle}>Security &amp; Corporate Access</h3>
               <p className={styles.sectionDesc}>
                 Manage your credentials and two-factor authentication safeguards.
@@ -416,12 +403,12 @@ export default function SellerSettingsPage() {
                   <LogOut size={16} /> Sign Out of All Sessions
                 </button>
               </div>
-            </form>
+            </div>
           )}
 
           {/* TAB 4: Policies */}
           {activeTab === 'policies' && (
-            <form onSubmit={handleSave} className={styles.formSection}>
+            <div className={styles.formSection}>
               <h3 className={styles.sectionTitle}>Standard Deal &amp; Liquidation Policies</h3>
               <p className={styles.sectionDesc}>
                 Default commercial assumptions applied to your listings and RFQ templates.
@@ -430,7 +417,7 @@ export default function SellerSettingsPage() {
               <div className={styles.formGrid}>
                 <div className={styles.formGroup}>
                   <label>Buyer Inspection Duration</label>
-                  <select
+                  <select disabled
                     value={policies.inspectionWindow}
                     onChange={(e) => setPolicies({ ...policies, inspectionWindow: e.target.value })}
                     className={styles.input}
@@ -443,7 +430,7 @@ export default function SellerSettingsPage() {
 
                 <div className={styles.formGroup}>
                   <label>Default Freight Arrangement</label>
-                  <select
+                  <select disabled
                     value={policies.freightPreference}
                     onChange={(e) => setPolicies({ ...policies, freightPreference: e.target.value })}
                     className={styles.input}
@@ -454,11 +441,11 @@ export default function SellerSettingsPage() {
                   </select>
                 </div>
               </div>
-
-              <button type="submit" className={styles.saveBtn}>
-                <Save size={16} /> Save Commercial Policies
-              </button>
-            </form>
+              <p className={styles.sectionDesc} style={{ marginTop: '1rem', color: '#334155' }}>
+                <strong>These are set by the Dead2Deal platform team for every seller.</strong> They are not
+                editable from this page yet; ask your account contact if you need a different arrangement.
+              </p>
+            </div>
           )}
         </div>
       </div>
