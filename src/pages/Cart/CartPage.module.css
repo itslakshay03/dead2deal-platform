@@ -26,8 +26,13 @@
 }
 
 .breadcrumbs a {
-  color: #64748b;
+  color: #475569;
   text-decoration: none;
+  /* Breadcrumb links were 16px tall; a thumb needs about 40. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 2px;
 }
 
 .breadcrumbs a:hover {
@@ -144,11 +149,14 @@
   gap: 0.35rem;
   background: none;
   border: none;
-  color: #64748b;
-  font-size: 0.75rem;
+  color: #475569;
+  font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 0;
+  /* A 12px text button is a 16px tap target; this keeps it at a thumb-sized 40px without
+     changing how it looks. */
+  min-height: 40px;
+  padding: 8px 4px;
   transition: color 0.2s;
 }
 
