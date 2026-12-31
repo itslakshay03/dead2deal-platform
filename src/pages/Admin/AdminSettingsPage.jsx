@@ -119,7 +119,7 @@ export default function AdminSettingsPage() {
               <ValueRow label="GST rate on the platform fee" value={`${data.policy?.gstRatePercent}%`} />
               {(data.policy?.missingPolicy || []).length > 0 && (
                 <p style={{ margin: '12px 0 0', fontSize: 13.5, color: '#92400e', background: '#fffbeb', borderRadius: 10, padding: '10px 12px' }}>
-                  These are configuration values only the client can supply. The payout engine refuses to compute a payout while they are missing, rather than pick a number nobody agreed to.
+                  These values can only come from the client. Until they are supplied, payouts are not calculated at all rather than estimated.
                 </p>
               )}
             </div>
@@ -127,8 +127,8 @@ export default function AdminSettingsPage() {
             <div style={{ ...card, marginTop: 14 }}>
               <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 6px' }}>GST rate on the goods, by category</h2>
               <p style={{ margin: '0 0 12px', fontSize: 13, color: '#475569' }}>
-                The client&rsquo;s rate, not ours. A category left blank cannot compute goods GST, and its
-                orders stay proforma. Rates apply to orders placed after saving.
+                These rates come from the client. An order in a category with no rate cannot work out the
+                GST on the goods, so it stays a proforma invoice. Changes apply to orders placed after saving.
               </p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
                 {(data.categories || []).map((category) => (
@@ -163,7 +163,6 @@ export default function AdminSettingsPage() {
               </div>
             </div>
 
-            <p style={{ marginTop: 14, fontSize: 12.5, color: '#94a3b8' }}>Environment: {data.environment}</p>
           </>
         )}
 

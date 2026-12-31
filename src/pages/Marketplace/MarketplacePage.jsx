@@ -459,9 +459,11 @@ export default function MarketplacePage() {
       )}
       <div
         className={`${styles.filterDrawer} ${filterDrawerOpen ? styles.drawerOpen : ''}`}
-        role="dialog"
-        aria-label="Inventory filters"
-        aria-modal="true"
+        role={filterDrawerOpen ? 'dialog' : undefined}
+        aria-label={filterDrawerOpen ? 'Inventory filters' : undefined}
+        aria-modal={filterDrawerOpen ? 'true' : undefined}
+        aria-hidden={filterDrawerOpen ? undefined : 'true'}
+        inert={!filterDrawerOpen || undefined}
       >
         <div className={styles.drawerHeader}>
           <span className={styles.drawerTitle}>Refine Listings</span>

@@ -56,7 +56,7 @@ export default function AnalyticsPage() {
             <BarChart3 size={28} style={{ color: '#9ca3af' }} />
             <h3 style={{ margin: '10px 0 4px', color: '#0f172a' }}>No activity to chart yet</h3>
             <p style={{ color: '#6b7280', margin: 0, fontSize: 14 }}>
-              Charts appear once your listings start receiving enquiries and orders. Nothing is estimated in the meantime.
+              Charts appear once your listings start receiving enquiries and orders.
             </p>
           </div>
         )}

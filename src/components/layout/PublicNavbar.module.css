@@ -485,3 +485,28 @@
     gap: var(--space-2);
   }
 }
+
+/* ── Marketplace header: secondary links ──
+   The marketplace header carries a search field as well as the menus, so the plain nav links
+   only appear once there is room for them. Below that width the For Buyers / For Sellers /
+   Resources menus cover the same destinations. */
+.navLinksMarketplace {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .navbarMarketplace .navLinksMarketplace {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .navbarMarketplace .navLinksMarketplace .navLink {
+    padding: var(--space-2);
+    white-space: nowrap;
+  }
+
+  .navbarMarketplace .searchBar {
+    min-width: 170px;
+  }
+}
