@@ -39,11 +39,19 @@ export async function raiseDispute(req, res, next) {
       description: description ? String(description).trim().slice(0, 4000) : null,
     });
 
-    // A dispute freezes the money: the order cannot move to a payout state while it is open.
-    await db.$executeRaw`
-      UPDATE "Order" SET "escrowStatus" = 'ESCROW_SECURED', "updatedAt" = (now() AT TIME ZONE 'utc')
-      WHERE "id" = ${orderId} AND "escrowStatus" IN ('ESCROW_PENDING', 'ESCROW_SECURED')
-    `;
+    // A dispute freezes money that exists. Raising one used to set ESCROW_SECURED on an order
+    // where not a rupee had been paid, which told everyone the platform was holding funds it had
+    // never received. With no captured payment the escrow state is left exactly as it was.
+    const paid = await db.payment.findFirst({
+      where: { orderId, status: { in: ['PAID', 'HELD', 'RELEASED'] } },
+      select: { id: true, status: true },
+    });
+    if (paid) {
+      await db.$executeRaw`
+        UPDATE "Order" SET "escrowStatus" = 'ESCROW_SECURED', "updatedAt" = (now() AT TIME ZONE 'utc')
+        WHERE "id" = ${orderId} AND "escrowStatus" IN ('ESCROW_PENDING', 'ESCROW_SECURED')
+      `;
+    }
 
     res.status(201).json({ success: true, message: 'Dispute raised.', dispute });
   } catch (err) {
@@ -108,6 +116,21 @@ export async function resolveDispute(req, res, next) {
     if (!existing) return res.status(404).json({ success: false, message: 'Dispute not found.' });
     if (existing.status === 'RESOLVED') {
       return res.status(409).json({ success: false, message: 'This dispute is already resolved.' });
+    }
+
+    // A release needs money the platform actually holds: on an unpaid order it would leave the
+    // platform in PAYOUT_PENDING owing a seller out of funds it never received.
+    if (outcome === 'RELEASE_TO_SELLER') {
+      const captured = await db.payment.findFirst({
+        where: { orderId: existing.orderId, status: { in: ['PAID', 'HELD'] } },
+        select: { id: true },
+      });
+      if (!captured) {
+        return res.status(409).json({
+          success: false,
+          message: 'No captured payment exists on this order, so there is nothing to release to the seller. Record the payment first, or resolve the dispute without a release.',
+        });
+      }
     }
 
     const dispute = await disputeRepository.resolve({
