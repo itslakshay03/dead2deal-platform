@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Dead2Deal">
+  <rect width="64" height="64" rx="14" fill="#059669"/>
+  <path d="M33.5 12.5a3.5 3.5 0 0 1 4.9 0l9.1 9.1a3.5 3.5 0 0 1-4.9 5L38 22v18.5a3.5 3.5 0 1 1-7 0V22l-4.6 4.6a3.5 3.5 0 0 1-4.9-5z" fill="#ffffff"/>
+  <rect x="14" y="45" width="36" height="7" rx="3.5" fill="#ffffff"/>
+</svg>
