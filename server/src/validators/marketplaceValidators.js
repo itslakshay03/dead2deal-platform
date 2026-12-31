@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { checkContactGuard } from '../utils/contactGuard.js';
+import { plainText, optionalPlainText } from './sanitize.js';
 
 // ── Shared message refine helper ──────────────────────────────────────────
 // Rejects any message that contains direct contact info (phone, email, etc.)
@@ -18,9 +19,8 @@ const LISTING_CONTACT_MSG =
   'All communication must remain within the Dead2Deal platform.';
 
 export const inventorySchema = z.object({
-  title: z
-    .string()
-    .min(3, 'Title must be at least 3 characters long')
+  title: plainText(160, 'Title')
+    .refine((v) => v.length >= 3, { message: 'Title must be at least 3 characters long' })
     .refine(noContactInfo, { message: LISTING_CONTACT_MSG }),
   category: z.string().min(2, 'Category is required'),
   quantity: z.coerce.number().int().positive('Quantity must be a positive integer'),
@@ -32,13 +32,13 @@ export const inventorySchema = z.object({
   status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD']).optional().default('ACTIVE'),
   // A seller could otherwise put a phone number in the description and take the deal
   // off-platform, which is exactly what the contact rule exists to prevent.
-  description: z.string().optional().refine(noContactInfo, { message: LISTING_CONTACT_MSG }),
-  warehouseLocation: z.string().optional(),
+  description: optionalPlainText(4000, 'Description').refine((v) => v === undefined || noContactInfo(v), { message: LISTING_CONTACT_MSG }),
+  warehouseLocation: optionalPlainText(200, 'Warehouse location'),
   locationCity: z.string().optional(),
   locationState: z.string().optional(),
   unit: z.string().optional().default('Units'),
-  brand: z.string().optional(),
-  model: z.string().optional(),
+  brand: optionalPlainText(80, 'Brand'),
+  model: optionalPlainText(80, 'Model'),
   images: z.union([z.array(z.string()), z.string()]).optional(),
   sku: z.string().optional(),
   originalPrice: z.coerce.number().optional(),

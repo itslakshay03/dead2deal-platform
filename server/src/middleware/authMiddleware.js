@@ -100,7 +100,9 @@ export function requireRole(...allowedRoles) {
     if (!allowedRoles.includes(req.user.role)) {
       return res.status(403).json({
         success: false,
-        message: `Forbidden. This resource requires one of the following roles: ${allowedRoles.join(', ')}. Your role is: ${req.user.role}.`,
+        // No role matrix in the response: the caller learns that the action is not theirs, not
+        // which roles exist on the platform.
+        message: 'You do not have access to this action.',
       });
     }
 
