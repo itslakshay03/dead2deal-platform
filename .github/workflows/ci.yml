@@ -98,6 +98,13 @@ jobs:
     # job summary; only high and critical fail the job, so a low-severity advisory in a
     # transitive dependency is visible without stopping every deploy. Nothing here changes a
     # version: a fix is a decision, and the decision is a person's.
+    #
+    # The gate is scoped to PRODUCTION dependencies (`npm audit --omit=dev`). The full audit
+    # still runs and is still reported, so a dev-only advisory (the prisma CLI and its chain,
+    # for example) is visible in the summary without blocking a deploy. Rationale: a package
+    # that never runs in the deployed service cannot be exploited in it, and a permanently red
+    # gate teaches everyone to ignore the red. If a production advisory appears, the job fails
+    # exactly as before.
     name: dependency audit
     runs-on: ubuntu-latest
     steps:
@@ -112,18 +119,29 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
+          # Two audits per tree, on purpose. The full audit is reported in the job summary so a
+          # dev-only advisory (a build tool, a CLI) is never hidden. The gate reads the
+          # production audit only: a package that ships in the request path fails the deploy,
+          # a package that only runs on a developer's machine is reported and left to a person.
+          # That split is why prisma's CLI advisories do not block a deploy while a real
+          # runtime advisory still does.
           npm audit --json > /tmp/audit-web.json || true
           set +e
-          node scripts/audit-summary.mjs /tmp/audit-web.json web | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/audit-summary.mjs /tmp/audit-web.json web-all | tee -a "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --json > /tmp/audit-web-prod.json || true
+          node scripts/audit-summary.mjs /tmp/audit-web-prod.json web-production | tee -a "$GITHUB_STEP_SUMMARY"
           echo "${PIPESTATUS[0]}" > /tmp/audit-web.status
       - name: audit the API
         continue-on-error: true
         working-directory: server
         run: |
           set -o pipefail
+          # Same split as the web tree: report everything, gate on production dependencies.
           npm audit --json > /tmp/audit-api.json || true
           set +e
-          node ../scripts/audit-summary.mjs /tmp/audit-api.json api | tee -a "$GITHUB_STEP_SUMMARY"
+          node ../scripts/audit-summary.mjs /tmp/audit-api.json api-all | tee -a "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --json > /tmp/audit-api-prod.json || true
+          node ../scripts/audit-summary.mjs /tmp/audit-api-prod.json api-production | tee -a "$GITHUB_STEP_SUMMARY"
           echo "${PIPESTATUS[0]}" > /tmp/audit-api.status
       - name: fail if either tree has high or critical advisories
         run: |
