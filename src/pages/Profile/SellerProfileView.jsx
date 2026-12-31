@@ -23,7 +23,7 @@ export default function SellerProfileView() {
     name: user?.name || 'Raj Mehta',
     email: user?.email || 'raj@ksbindia.com',
     phone: user?.phone || '+91 98765 43210',
-    company: user?.company || 'KSB India Pvt. Ltd.',
+    company: user?.company || 'Kaveri Pump Systems Pvt. Ltd.',
     category: user?.category || 'Industrial Machinery',
     location: user?.location || 'Noida, UP',
     gstin: '09AAACK1234F1Z5',

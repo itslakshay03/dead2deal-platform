@@ -6,7 +6,7 @@
 /* ── Seller Profile (mock current seller) ── */
 export const currentSeller = {
   id: 'seller_001',
-  name: 'KSB India Pvt. Ltd.',
+  name: 'Kaveri Pump Systems Pvt. Ltd.',
   contactName: 'Raj Mehta',
   logoColor: '#059669',
   initials: 'KI',
@@ -276,7 +276,7 @@ export const offersAndRFQs = [
   {
     id: 'rfq_003',
     type: 'RFQ',
-    buyer: 'BuildRight Infra Ltd.',
+    buyer: 'BuildRight Infrastructure Pvt. Ltd.',
     buyerLocation: 'Chennai, TN',
     verified: true,
     product: 'LED Panel Lights',

@@ -49,7 +49,7 @@ export default function OrderEscrowModal({
             <div className={styles.detailItem}>
               <span className={styles.detailLabel}>Fulfilling Seller</span>
               <span className={styles.detailValue}>{order.seller?.name || 'Raj Mehta'}</span>
-              <span style={{ fontSize: 11, color: '#64748b' }}>{order.seller?.company || 'KSB India Pvt. Ltd.'}</span>
+              <span style={{ fontSize: 11, color: '#64748b' }}>{order.seller?.company || 'Kaveri Pump Systems Pvt. Ltd.'}</span>
             </div>
             <div className={styles.detailItem}>
               <span className={styles.detailLabel}>Logistics Carrier</span>

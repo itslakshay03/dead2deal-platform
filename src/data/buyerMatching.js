@@ -309,7 +309,7 @@ export function getMockInventoryForDemand() {
       location: 'Noida, UP',
       ageInDays: 142,
       sellerId: 'seller_001',
-      sellerName: 'KSB India Pvt. Ltd.',
+      sellerName: 'Kaveri Pump Systems Pvt. Ltd.',
       images: ['https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=400&q=80'],
     },
     {
@@ -325,7 +325,7 @@ export function getMockInventoryForDemand() {
       location: 'Noida, UP',
       ageInDays: 98,
       sellerId: 'seller_001',
-      sellerName: 'KSB India Pvt. Ltd.',
+      sellerName: 'Kaveri Pump Systems Pvt. Ltd.',
       images: ['https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?w=400&q=80'],
     },
     {
@@ -341,7 +341,7 @@ export function getMockInventoryForDemand() {
       location: 'Noida, UP',
       ageInDays: 67,
       sellerId: 'seller_001',
-      sellerName: 'KSB India Pvt. Ltd.',
+      sellerName: 'Kaveri Pump Systems Pvt. Ltd.',
       images: ['https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?w=400&q=80'],
     },
     {
@@ -357,7 +357,7 @@ export function getMockInventoryForDemand() {
       location: 'Noida, UP',
       ageInDays: 78,
       sellerId: 'seller_001',
-      sellerName: 'KSB India Pvt. Ltd.',
+      sellerName: 'Kaveri Pump Systems Pvt. Ltd.',
       images: ['https://images.unsplash.com/photo-1497366216548-37526070297c?w=400&q=80'],
     },
     {
@@ -373,7 +373,7 @@ export function getMockInventoryForDemand() {
       location: 'Noida, UP',
       ageInDays: 34,
       sellerId: 'seller_001',
-      sellerName: 'KSB India Pvt. Ltd.',
+      sellerName: 'Kaveri Pump Systems Pvt. Ltd.',
       images: ['https://images.unsplash.com/photo-1585771724684-38269d6639fd?w=400&q=80'],
     },
     {

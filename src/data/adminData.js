@@ -18,9 +18,9 @@ const SEED_USERS = [
   {
     id: 'user_001',
     name: 'Raj Mehta',
-    company: 'KSB India Pvt. Ltd.',
+    company: 'Kaveri Pump Systems Pvt. Ltd.',
     businessType: 'Manufacturer',
-    email: 'raj@ksbindia.com',
+    email: 'raj@kaveripumps.example',
     phone: '+91 98765 43210',
     role: 'seller',
     category: 'Industrial Machinery',
@@ -40,7 +40,7 @@ const SEED_USERS = [
   {
     id: 'user_002',
     name: 'Priya Sharma',
-    company: 'BuildRight Infra Ltd.',
+    company: 'BuildRight Infrastructure Pvt. Ltd.',
     businessType: 'EPC Contractor',
     email: 'priya@buildright.in',
     phone: '+91 87654 32109',
@@ -256,9 +256,9 @@ const SEED_KYC = [
   {
     id: 'KYC-2024-003',
     userId: 'user_001',
-    companyName: 'KSB India Pvt. Ltd.',
+    companyName: 'Kaveri Pump Systems Pvt. Ltd.',
     userName: 'Raj Mehta',
-    email: 'raj@ksbindia.com',
+    email: 'raj@kaveripumps.example',
     phone: '+91 98765 43210',
     businessType: 'Manufacturer',
     gstin: '09AAACK1234F1Z5',
@@ -267,10 +267,10 @@ const SEED_KYC = [
     submittedAt: '2023-03-15T11:00:00Z',
     status: 'Verified',
     documents: [
-      { type: 'Certificate of Incorporation / Reg. Proof', status: 'Verified', filename: 'KSB_COI.pdf' },
-      { type: 'GST Registration Certificate (REG-06)', status: 'Verified', filename: 'KSB_GST_Reg.pdf' },
-      { type: 'Company PAN Card Copy', status: 'Verified', filename: 'KSB_PAN.pdf' },
-      { type: 'Cancelled Cheque for Escrow Account', status: 'Verified', filename: 'KSB_Bank_Cheque.pdf' },
+      { type: 'Certificate of Incorporation / Reg. Proof', status: 'Verified', filename: 'Kaveri_COI.pdf' },
+      { type: 'GST Registration Certificate (REG-06)', status: 'Verified', filename: 'Kaveri_GST_Reg.pdf' },
+      { type: 'Company PAN Card Copy', status: 'Verified', filename: 'Kaveri_PAN.pdf' },
+      { type: 'Cancelled Cheque for Escrow Account', status: 'Verified', filename: 'Kaveri_Bank_Cheque.pdf' },
     ],
     checklist: {
       gstinFormatValid: true,
@@ -284,7 +284,7 @@ const SEED_KYC = [
   {
     id: 'KYC-2024-004',
     userId: 'user_002',
-    companyName: 'BuildRight Infra Ltd.',
+    companyName: 'BuildRight Infrastructure Pvt. Ltd.',
     userName: 'Priya Sharma',
     email: 'priya@buildright.in',
     phone: '+91 87654 32109',
@@ -342,8 +342,8 @@ const SEED_DISPUTES = [
   {
     id: 'DSP-2024-089',
     transactionId: 'D2D-ORD-2024-8841',
-    buyer: { name: 'Priya Sharma', company: 'BuildRight Infra Ltd.', email: 'priya@buildright.in' },
-    seller: { name: 'Raj Mehta', company: 'KSB India Pvt. Ltd.', email: 'raj@ksbindia.com' },
+    buyer: { name: 'Priya Sharma', company: 'BuildRight Infrastructure Pvt. Ltd.', email: 'priya@buildright.in' },
+    seller: { name: 'Raj Mehta', company: 'Kaveri Pump Systems Pvt. Ltd.', email: 'raj@kaveripumps.example' },
     product: 'Industrial Pump (Surplus)',
     amount: 1875000,
     reason: 'Condition mismatch on delivery — minor transit flange damage noticed before site handover',
@@ -391,8 +391,8 @@ const SEED_DISPUTES = [
   {
     id: 'DSP-2024-074',
     transactionId: 'D2D-ORD-2024-7622',
-    buyer: { name: 'Priya Sharma', company: 'BuildRight Infra Ltd.', email: 'priya@buildright.in' },
-    seller: { name: 'Raj Mehta', company: 'KSB India Pvt. Ltd.', email: 'raj@ksbindia.com' },
+    buyer: { name: 'Priya Sharma', company: 'BuildRight Infrastructure Pvt. Ltd.', email: 'priya@buildright.in' },
+    seller: { name: 'Raj Mehta', company: 'Kaveri Pump Systems Pvt. Ltd.', email: 'raj@kaveripumps.example' },
     product: 'Stainless Steel Flanged Valves (Lot of 40)',
     amount: 340000,
     reason: 'Packaging breach in 4 crates resulting in seal scuffing',

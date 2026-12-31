@@ -4,8 +4,8 @@
 export const sellers = [
   {
     id: 'seller_001',
-    companyName: 'KSB India Pvt. Ltd.',
-    shortName: 'KSB',
+    companyName: 'Kaveri Pump Systems Pvt. Ltd.',
+    shortName: 'Kaveri',
     verified: true,
     location: { city: 'Noida', state: 'UP', display: 'Noida, Uttar Pradesh' },
     logoInitials: 'KI',

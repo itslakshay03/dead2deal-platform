@@ -21,7 +21,7 @@ export const orders = [
     buyerId: 'user_002',
     buyer: {
       name: 'Priya Sharma',
-      company: 'BuildRight Infra Ltd.',
+      company: 'BuildRight Infrastructure Pvt. Ltd.',
       email: 'priya@buildright.in',
       phone: '+91 87654 32109',
       gstin: '27AAACB2234M1Z2',
@@ -36,8 +36,8 @@ export const orders = [
     seller: {
       id: 'seller_001',
       name: 'Raj Mehta',
-      company: 'KSB India Pvt. Ltd.',
-      email: 'raj@ksbindia.com',
+      company: 'Kaveri Pump Systems Pvt. Ltd.',
+      email: 'raj@kaveripumps.example',
       phone: '+91 98765 43210',
       location: 'Noida, UP',
       gstin: '09AAACK1234F1Z5',
@@ -88,7 +88,7 @@ export const orders = [
     buyerId: 'user_002',
     buyer: {
       name: 'Priya Sharma',
-      company: 'BuildRight Infra Ltd.',
+      company: 'BuildRight Infrastructure Pvt. Ltd.',
       email: 'priya@buildright.in',
       phone: '+91 87654 32109',
       gstin: '27AAACB2234M1Z2',
@@ -103,8 +103,8 @@ export const orders = [
     seller: {
       id: 'seller_001',
       name: 'Raj Mehta',
-      company: 'KSB India Pvt. Ltd.',
-      email: 'raj@ksbindia.com',
+      company: 'Kaveri Pump Systems Pvt. Ltd.',
+      email: 'raj@kaveripumps.example',
       phone: '+91 98765 43210',
       location: 'Noida, UP',
       gstin: '09AAACK1234F1Z5',
@@ -170,8 +170,8 @@ export const orders = [
     seller: {
       id: 'seller_001',
       name: 'Raj Mehta',
-      company: 'KSB India Pvt. Ltd.',
-      email: 'raj@ksbindia.com',
+      company: 'Kaveri Pump Systems Pvt. Ltd.',
+      email: 'raj@kaveripumps.example',
       phone: '+91 98765 43210',
       location: 'Noida, UP',
       gstin: '09AAACK1234F1Z5',

@@ -44,7 +44,7 @@ export default function RFQDetailModal({
             <div className={styles.detailItem}>
               <span className={styles.detailLabel}>Responding Seller</span>
               <span className={styles.detailValue}>{rfq.sellerName || rfq.seller?.name || 'Raj Mehta'}</span>
-              <span style={{ fontSize: 11, color: '#64748b' }}>{rfq.sellerCompany || rfq.seller?.company || 'KSB India Pvt. Ltd.'}</span>
+              <span style={{ fontSize: 11, color: '#64748b' }}>{rfq.sellerCompany || rfq.seller?.company || 'Kaveri Pump Systems Pvt. Ltd.'}</span>
             </div>
             <div className={styles.detailItem} style={{ gridColumn: '1 / -1' }}>
               <span className={styles.detailLabel}>Inventory Product</span>

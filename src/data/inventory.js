@@ -1,5 +1,5 @@
 // Dead2Deal — Seller Inventory Data Layer (Phase 6)
-// Mock inventory for the authenticated seller (seller_001 / KSB India Pvt. Ltd.)
+// Mock inventory for the authenticated seller (seller_001 / Kaveri Pump Systems Pvt. Ltd.)
 // Compatible with src/data/products.js data model.
 // localStorage key: dead2deal_inventory
 

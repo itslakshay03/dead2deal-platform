@@ -73,7 +73,7 @@ export default function BuyerDetailPage() {
     moq: selectedInv.moq || 1,
     condition: selectedInv.condition,
     quantity: selectedInv.quantity,
-    seller: 'KSB India Pvt. Ltd.',
+    seller: 'Kaveri Pump Systems Pvt. Ltd.',
   } : null;
 
   const score = matchResult?.score ?? 0;
