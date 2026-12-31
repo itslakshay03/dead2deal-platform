@@ -559,7 +559,14 @@ export async function downloadInvoice(req, res, next) {
     // (1,05,084.75 / 2 = 52,542.375). Show enough decimals that the arithmetic on the page checks
     // out instead of printing a figure that is off by a paisa.
     const qty = Math.max(Number(order.quantity) || 1, 1);
-    const unitPrice = money(order.unitPrice) ?? (money(order.totalAmount) ?? 0) / qty;
+    const lineBase = money(order.subtotal) ?? money(order.totalAmount) ?? 0;
+    const storedUnit = money(order.unitPrice);
+    // A stored unit price rounded to paise does not always multiply back to the line total
+    // (52,542.38 x 2 = 1,05,084.76 against a subtotal of 1,05,084.75). When it does not, the
+    // exact quotient is printed so the arithmetic on the page agrees with the totals.
+    const unitPrice = storedUnit !== null && Math.abs(storedUnit * qty - lineBase) <= 0.005
+      ? storedUnit
+      : lineBase / qty;
     const unitText = Number(unitPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
     lines.push({ text: `${order.quantity} x Rs. ${unitText}`, gap: 14 });
     if (money(order.subtotal) !== null) lines.push({ text: `Subtotal: ${inr(money(order.subtotal))}`, gap: 14 });
