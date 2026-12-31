@@ -57,6 +57,23 @@ this size, keeps the copies outside both the API host and the database host, and
 in the client's own accounts. Whichever is chosen, the schedule must run under the client's
 account, not ours, so it survives the handover.
 
+## How the site answers a missing URL (Render)
+
+Unknown URLs answer with a real HTTP 404 and the branded page in `public/404.html`. That works
+because two things are in place, and both need to survive any move:
+
+1. The build writes a copy of the app shell into a folder per top-level route (`marketplace/index.html`,
+   `admin/index.html`, and so on, listed in `vite.config.js`). The host serves a file when one exists,
+   so every real route is a 200 without a catch-all.
+2. The Render static site (`srv-dcr2hdmi0phs73c8veh0`) has no `/*` rewrite. Its Redirects/Rewrites
+   page holds nine wildcard rules, one per route family that has a second path segment
+   (`/marketplace/*`, `/sellers/*`, `/orders/*`, `/offers/*`, `/inventory/*`, `/buyer-matching/*`,
+   `/analytics/*`, `/dashboard/*`, `/admin/*`), each rewriting to `/index.html` with status 200.
+
+Add a new top-level route in the app and it needs a line in `SPA_ROUTES` in `vite.config.js`. Add a
+new route family with a second segment and it also needs one rule on that Render page. Render ignores
+a `public/_redirects` file, so routing changes belong in the dashboard, not in the repo.
+
 ## Not built because it needs a decision first
 
 | # | Item | Decision needed |
@@ -69,7 +86,6 @@ account, not ours, so it survives the handover.
 | 29 | Public domain | The site runs on a github.io URL today and is moving to its own host. The domain fixes the sitemap's absolute URLs, canonical links and every link inside transactional mail (the API builds those from CLIENT_URL) |
 | 28 | Razorpay merchant account (PAN and business details) | Test keys are free, need no card and are already wired; live keys need the merchant account, which needs the client's PAN and business details |
 | 27 | What "verified" means on a badge | Today the badge says KYC-verified (platform approval) and the GSTIN check is shown separately. Whether a listing badge should require a verified GSTIN, not just KYC, is a trust decision for the client |
-| 32 | Unknown URLs answer 200 | The app renders its own Not Found page for a bad path, but the host answers with HTTP 200, so a crawler or a link checker cannot tell a missing page from a real one. Fixing the status code needs the host to route unknown paths through the app (GitHub Pages cannot) |
 | 33 | Web security headers | Content-Security-Policy, X-Frame-Options, Referrer-Policy and HSTS are set by the host, not the app. GitHub Pages does not allow custom headers; the new host should send them, and the CSP needs the API and image hosts in its allowlist |
 | 31 | Transactional email provider | Brevo's shared click-tracking domain (sendibt3.com) is broken, so some password-reset and verification links land on 404. Brevo ticket #5776257 is open. Brevo's free plan has no switch to turn click tracking off; the durable fix is a provider on our own domain (Resend, Postmark or SES) |
 | 26 | Order status notifications | The buyer sees the timeline in the app. Emails or SMS at each status change need the same mail provider or an SMS provider (row 22) |
