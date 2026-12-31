@@ -610,5 +610,7 @@
 
   .table td:nth-child(7) select {
     width: 100%;
+    font-size: 11px;
+    padding: 4px 4px;
   }
 }

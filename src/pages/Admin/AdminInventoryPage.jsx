@@ -193,8 +193,10 @@ export default function AdminInventoryPage() {
                         onChange={(e) => changeStatus(item, e.target.value)}
                         aria-label={`Change status for ${item.productName || item.title || item.id}`}
                       >
-                        <option value="" disabled>Set status</option>
-                        {STATUSES.filter((s) => s !== item.status).map((s) => (
+                        {/* The control shows the status the listing actually has. It used to
+                            leave the current status out of the list, so the browser displayed
+                            the first option instead and an ACTIVE listing read "DRAFT". */}
+                        {[...new Set([item.status, ...STATUSES].filter(Boolean))].map((s) => (
                           <option key={s} value={s}>{s}</option>
                         ))}
                       </select>
