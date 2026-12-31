@@ -282,7 +282,7 @@ export default function MarketplacePage() {
             onChange={handleFilterChange}
             onApply={handleFilterApply}
             onClear={handleClearAll}
-            resultCount={previewCount}
+            resultCount={loadingProducts ? undefined : previewCount}
             categoryCounts={categoryCounts}
           />
         </div>
@@ -454,7 +454,7 @@ export default function MarketplacePage() {
             onChange={handleFilterChange}
             onApply={(f) => { handleFilterApply(f); setFilterDrawerOpen(false); }}
             onClear={handleClearAll}
-            resultCount={previewCount}
+            resultCount={loadingProducts ? undefined : previewCount}
             categoryCounts={categoryCounts}
           />
         </div>
