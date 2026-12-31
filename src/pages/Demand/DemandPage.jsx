@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Search, MapPin, Package, Truck, CheckCircle2, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import PublicNavbar from '../../components/layout/PublicNavbar';
 import {
-  matchInventoryToDemand, getMockInventoryForDemand,
+  matchInventoryToDemand,
 } from '../../data/buyerMatching';
 import {
   saveDemandRequirement, loadDemandRequirements, DEMAND_TEMPLATE,
@@ -147,6 +147,7 @@ export default function DemandPage() {
   const [loading, setLoading] = useState(false);
   const [loadStep, setLoadStep] = useState(0);
   const [results, setResults] = useState(null);
+  const [matchError, setMatchError] = useState(null);
   const [savedMessage, setSavedMessage] = useState(false);
   const [rfqTarget, setRfqTarget] = useState(null);
 
@@ -183,11 +184,33 @@ export default function DemandPage() {
       step++;
       if (step >= LOADING_STEPS.length) {
         clearInterval(iv);
-        // Compute results
-        const inventory = getMockInventoryForDemand();
-        const matched = matchInventoryToDemand(form, inventory);
-        setResults(matched);
-        setLoading(false);
+        // Match against the platform's real listings. The page used to match a local demo
+        // catalogue, so a buyer saw matches for stock nobody was selling.
+        fetchMarketplaceProducts({ limit: 100 })
+          .then(({ products }) => {
+            const inventory = products.map((product) => ({
+              id: product.id,
+              title: product.title,
+              sku: product.sku || '',
+              category: product.category,
+              subcategory: product.subcategory || '',
+              brand: product.brand || '',
+              condition: product.condition,
+              quantity: Number(product.quantity) || 0,
+              pricePerUnit: Number(product.pricePerUnit) || 0,
+              location: product.location?.display || 'India',
+              ageInDays: product.ageInDays || 0,
+              sellerId: product.sellerId,
+              sellerName: product.seller?.company || product.seller?.name || '',
+              images: product.images || [],
+            }));
+            setResults(matchInventoryToDemand(form, inventory));
+          })
+          .catch((err) => {
+            setResults([]);
+            setMatchError(err?.message || 'Live listings could not be loaded, so no matches can be shown.');
+          })
+          .finally(() => setLoading(false));
       } else {
         setLoadStep(step);
       }
