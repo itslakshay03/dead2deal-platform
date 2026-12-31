@@ -11,6 +11,7 @@ import {
 import { getOffers } from '../../services/offerService';
 import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
 import { getRFQs } from '../../services/rfqService';
+import { sendOffer } from '../../services/offerService';
 import styles from './Offers.module.css';
 
 /* ── helpers ────────────────────────────────────────────────── */
@@ -53,7 +54,7 @@ function tabFilter(offers, tab, isSeller) {
 }
 
 /* ── OffersTable internal component ──────────────────────────── */
-function OffersTable({ offers, isSeller }) {
+function OffersTable({ offers, isSeller, onChanged }) {
   const navigate = useNavigate();
 
   if (offers.length === 0) {
@@ -82,6 +83,40 @@ function OffersTable({ offers, isSeller }) {
       </div>
     );
   }
+
+  // A seller could accept or reject an RFQ but had no way to answer with a price, which is what
+  // negotiating means. The API has always supported a quote; the screen never offered it.
+  const [quoteFor, setQuoteFor] = useState(null);
+  const [quoteForm, setQuoteForm] = useState({ amount: '', message: '' });
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [quoteError, setQuoteError] = useState(null);
+
+  const openQuote = (offer) => {
+    setQuoteFor(offer);
+    setQuoteError(null);
+    setQuoteForm({ amount: offer.targetPrice ? String(offer.targetPrice) : '', message: '' });
+  };
+
+  const submitQuote = async () => {
+    const amount = Number(quoteForm.amount);
+    if (!Number.isFinite(amount) || amount <= 0) { setQuoteError('Enter a price per unit.'); return; }
+    setQuoteBusy(true);
+    setQuoteError(null);
+    try {
+      await sendOffer({
+        rfqId: quoteFor.id,
+        amount,
+        quantity: Number(quoteFor.quantity) || 1,
+        message: quoteForm.message || undefined,
+      });
+      setQuoteFor(null);
+      if (onChanged) await onChanged();
+    } catch (err) {
+      setQuoteError(err?.message || 'The quote could not be sent.');
+    } finally {
+      setQuoteBusy(false);
+    }
+  };
 
   return (
     <div className={styles.tableWrap}>
@@ -229,6 +264,16 @@ function OffersTable({ offers, isSeller }) {
                     >
                       View
                     </Link>
+                    {isSeller && offer.type === 'RFQ' && ['Submitted', 'Under Review', 'Pending'].includes(offer.status) && (
+                      <button
+                        type="button"
+                        className={styles.respondBtn}
+                        id={`quote-rfq-${offer.id}`}
+                        onClick={() => openQuote(offer)}
+                      >
+                        Send quote
+                      </button>
+                    )}
                     {(offer.status === OFFER_STATUS.PENDING || offer.status === OFFER_STATUS.NEGOTIATING) && (
                       <Link
                         to={`/offers/${offer.id}`}
@@ -245,6 +290,55 @@ function OffersTable({ offers, isSeller }) {
           })}
         </tbody>
       </table>
+
+      {quoteFor && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Send a quote"
+          style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.5)', zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+          onClick={(e) => { if (e.target === e.currentTarget) setQuoteFor(null); }}
+        >
+          <div style={{ background: '#fff', borderRadius: 14, padding: 20, width: '100%', maxWidth: 460 }}>
+            <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Send a quote</h2>
+            <p style={{ margin: '0 0 14px', fontSize: 13, color: '#475569' }}>
+              {quoteFor.productTitle} - buyer asked for {quoteFor.quantity} units
+              {quoteFor.targetPrice ? `, target ₹${quoteFor.targetPrice}` : ''}.
+            </p>
+            <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#374151', marginBottom: 4 }} htmlFor="quote-amount">
+              Your price per unit (₹)
+            </label>
+            <input
+              id="quote-amount"
+              type="number"
+              min="1"
+              step="0.01"
+              value={quoteForm.amount}
+              onChange={(e) => setQuoteForm((f) => ({ ...f, amount: e.target.value }))}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 12 }}
+            />
+            <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#374151', marginBottom: 4 }} htmlFor="quote-note">
+              Note (optional)
+            </label>
+            <textarea
+              id="quote-note"
+              rows={3}
+              value={quoteForm.message}
+              onChange={(e) => setQuoteForm((f) => ({ ...f, message: e.target.value }))}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 12 }}
+            />
+            {quoteError && <p role="alert" style={{ margin: '0 0 10px', fontSize: 13, color: '#b91c1c' }}>{quoteError}</p>}
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setQuoteFor(null)} style={{ padding: '9px 16px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', fontWeight: 700, cursor: 'pointer' }}>
+                Cancel
+              </button>
+              <button type="button" onClick={submitQuote} disabled={quoteBusy} style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: quoteBusy ? '#94a3b8' : '#047857', color: '#fff', fontWeight: 700, cursor: quoteBusy ? 'default' : 'pointer' }}>
+                {quoteBusy ? 'Sending...' : 'Send quote'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -466,7 +560,7 @@ export default function OffersPage() {
         </div>
       )}
 
-      {!loading && !loadError && <OffersTable offers={filtered} isSeller={isSeller} />}
+      {!loading && !loadError && <OffersTable offers={filtered} isSeller={isSeller} onChanged={load} />}
     </div>
   );
 
