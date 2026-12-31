@@ -251,12 +251,39 @@ export default function AdminOrdersPage() {
             {detail.loading ? (
               <p style={{ color: '#64748b', fontSize: 13 }}>Loading...</p>
             ) : (
-              <dl style={{ margin: '14px 0 0', display: 'grid', gridTemplateColumns: '150px 1fr', rowGap: 8, fontSize: 13 }}>
-                <dt style={{ color: '#64748b' }}>Order</dt><dd style={{ margin: 0, fontFamily: 'monospace' }}>{detail.id}</dd>
-                <dt style={{ color: '#64748b' }}>Status</dt><dd style={{ margin: 0 }}>{detail.status}</dd>
+              // The desk needs the money and the goods, not just two names: subtotal, commission,
+              // both taxes, escrow, payment state, payout due, the address and the item.
+              <dl style={{ margin: '14px 0 0', display: 'grid', gridTemplateColumns: '170px 1fr', rowGap: 8, fontSize: 13 }}>
+                <dt style={{ color: '#64748b' }}>Order</dt><dd style={{ margin: 0, fontFamily: 'monospace' }}>{detail.invoiceNumber || detail.id}</dd>
+                <dt style={{ color: '#64748b' }}>Status</dt><dd style={{ margin: 0 }}>{detail.status} · escrow {detail.escrowStatus || 'not set'}</dd>
                 <dt style={{ color: '#64748b' }}>Buyer</dt><dd style={{ margin: 0 }}>{detail.buyer?.name} ({detail.buyer?.email})</dd>
                 <dt style={{ color: '#64748b' }}>Seller</dt><dd style={{ margin: 0 }}>{detail.seller?.name} ({detail.seller?.email})</dd>
-                <dt style={{ color: '#64748b' }}>Total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
+                <dt style={{ color: '#64748b' }}>Item</dt>
+                <dd style={{ margin: 0 }}>
+                  {detail.inventoryItem?.title || detail.inventoryItem?.productName || 'Listing not recorded'}
+                  {detail.quantity ? ` · ${detail.quantity} unit${detail.quantity === 1 ? '' : 's'}` : ''}
+                </dd>
+                <dt style={{ color: '#64748b' }}>Deliver to</dt><dd style={{ margin: 0 }}>{detail.shippingAddress || 'No address recorded'}</dd>
+                <dt style={{ color: '#64748b' }}>Subtotal</dt><dd style={{ margin: 0 }}>{detail.subtotal != null ? money(detail.subtotal) : 'Not recorded'}</dd>
+                <dt style={{ color: '#64748b' }}>Commission</dt>
+                <dd style={{ margin: 0 }}>{detail.commissionAmount != null ? `${money(detail.commissionAmount)}${detail.commissionPercent != null ? ` (${detail.commissionPercent}%)` : ''}` : 'Not configured'}</dd>
+                <dt style={{ color: '#64748b' }}>GST on commission</dt><dd style={{ margin: 0 }}>{detail.gstAmount != null ? money(detail.gstAmount) : 'Not recorded'}</dd>
+                <dt style={{ color: '#64748b' }}>GST on goods</dt>
+                <dd style={{ margin: 0 }}>
+                  {detail.goodsGstAmount != null
+                    ? `${money(detail.goodsGstAmount)}${detail.cgstAmount != null ? ' (CGST + SGST)' : detail.igstAmount != null ? ' (IGST)' : ''}`
+                    : 'Rate not configured'}
+                </dd>
+                <dt style={{ color: '#64748b' }}>Freight</dt><dd style={{ margin: 0 }}>{detail.freightAmount != null ? money(detail.freightAmount) : 'Quoted after review'}</dd>
+                <dt style={{ color: '#64748b' }}>Order total</dt><dd style={{ margin: 0 }}>{money(detail.totalAmount)}</dd>
+                <dt style={{ color: '#64748b' }}>Payout due</dt>
+                <dd style={{ margin: 0 }}>
+                  {detail.commissionAmount != null
+                    ? money(Number(detail.totalAmount) - Number(detail.commissionAmount) - Number(detail.gstAmount || 0))
+                    : 'Cannot compute without a commission'}
+                </dd>
+                <dt style={{ color: '#64748b' }}>Payment</dt>
+                <dd style={{ margin: 0 }}>{detail.payment ? `${detail.payment.status} · ${money(detail.payment.amount)}` : 'No payment yet'}</dd>
                 <dt style={{ color: '#64748b' }}>Placed</dt>
                 <dd style={{ margin: 0 }}>{detail.createdAt ? formatDateTime(detail.createdAt) : 'N/A'}</dd>
                 <dt style={{ color: '#64748b' }}>Carrier</dt><dd style={{ margin: 0 }}>{detail.carrier || 'Not recorded'}</dd>
