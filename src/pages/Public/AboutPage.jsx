@@ -56,7 +56,7 @@ const VALUES = [
   {
     icon: HeartHandshake,
     title: 'Verified Counterparties Only',
-    desc: 'Every seller and enterprise buyer is validated against GSTIN, active corporate filing, and physical operational facilities before trading privileges are granted.',
+    desc: 'Seller and buyer businesses submit their GSTIN and company details before trading, and the platform records what has been checked rather than assuming it.',
   },
   {
     icon: Cpu,

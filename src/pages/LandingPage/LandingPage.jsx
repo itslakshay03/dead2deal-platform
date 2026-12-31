@@ -392,7 +392,7 @@ export default function LandingPage() {
               <ShieldCheck size={28} className={styles.valueIcon} />
               <div>
                 <h3 className={styles.valueTitle}>Verified Businesses</h3>
-                <p className={styles.valueDesc}>Every seller is KYC-verified with GST validation and background check</p>
+                <p className={styles.valueDesc}>Seller details are recorded and shown as seller-declared; business verification is checked before a seller can trade</p>
               </div>
             </div>
             <div className={styles.valueDivider} />

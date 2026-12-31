@@ -95,7 +95,7 @@ export default function CartPage() {
                 Reference Number: <strong>{orderRef}</strong>
               </p>
               <p className={styles.successDesc}>
-                Your consolidated procurement request has been transmitted directly to verified sellers. No upfront payment has been deducted. Sellers will review stock availability, confirm logistics, and provide formal commercial proforma invoices in your Deals / Orders dashboard.
+                Your consolidated procurement request has been transmitted directly to the sellers on the platform. No upfront payment has been deducted. Sellers will review stock availability, confirm logistics, and provide formal commercial proforma invoices in your Deals / Orders dashboard.
               </p>
               <div className={styles.successActions}>
                 <Link to="/orders" className={styles.primaryBtn}>
