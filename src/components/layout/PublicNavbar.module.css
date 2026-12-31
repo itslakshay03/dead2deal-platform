@@ -510,3 +510,13 @@
     min-width: 170px;
   }
 }
+
+/* Between 993px and 1366px the seven nav links plus the signed-in actions were 47px wider than
+   the header, so the profile control sat half outside the bar on the landing page. Tighter link
+   padding buys the space back without dropping any destination. */
+@media (min-width: 993px) and (max-width: 1366px) {
+  .navLinks .navLink {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}
