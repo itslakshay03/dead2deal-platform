@@ -358,7 +358,7 @@ export default function DemandPage() {
 
           <div className={styles.formFooter}>
             {savedMessage && (
-              <span className={styles.savedNote}>✓ Requirement saved to your account</span>
+              <span className={styles.savedNote}>✓ Requirement saved on this device</span>
             )}
             <button type="button" className={styles.resetBtn} onClick={handleReset}>Reset</button>
             <button
