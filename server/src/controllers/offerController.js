@@ -238,11 +238,22 @@ export async function acceptOffer(req, res, next) {
   try {
     const { id } = req.params;
 
+    // An order needs somewhere to go. Accepting used to write an empty address, which nobody
+    // can dispatch against, so the address is required here and carried into the order.
+    const shippingAddress = String(req.body?.shippingAddress || '').trim();
+    if (shippingAddress.length < 10) {
+      return res.status(422).json({
+        success: false,
+        message: 'A delivery address is required to accept an offer: add the full address the goods should be delivered to.',
+      });
+    }
+
     // Use transactional offer acceptance that creates order atomically and prevents duplicates
     const { offer, order } = await offerRepository.acceptOfferWithOrderTransaction({
       offerId: id,
       userId: req.user.id,
       role: req.user.role,
+      shippingAddress,
     });
 
     res.status(200).json({

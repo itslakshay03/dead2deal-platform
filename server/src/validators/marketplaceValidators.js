@@ -94,7 +94,11 @@ export const orderSchema = z.object({
   rfqId: z.string().min(1).optional(),
   inventoryItemId: z.string().min(1, 'Inventory item ID is required'),
   quantity: z.coerce.number().int().positive('Quantity must be greater than 0'),
-  shippingAddress: z.string().max(500).optional(),
+  shippingAddress: z
+    .string()
+    .trim()
+    .min(10, 'A delivery address is required: add the full address the goods should be delivered to.')
+    .max(500, 'That address is too long: keep it under 500 characters.'),
 });
 
 export const orderStatusSchema = z.object({

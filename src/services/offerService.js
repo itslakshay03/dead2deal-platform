@@ -28,8 +28,8 @@ export async function counterOffer(id, data) {
   return res.offer;
 }
 
-export async function acceptOffer(id) {
-  const res = await apiClient.post(`/offers/${id}/accept`);
+export async function acceptOffer(id, shippingAddress) {
+  const res = await apiClient.post(`/offers/${id}/accept`, { shippingAddress });
   return res.offer;
 }
 

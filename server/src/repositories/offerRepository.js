@@ -131,7 +131,7 @@ export const offerRepository = {
    * 4. Deducts inventory quantity
    * 5. Sends notifications to buyer and seller
    */
-  async acceptOfferWithOrderTransaction({ offerId, userId, role }) {
+  async acceptOfferWithOrderTransaction({ offerId, userId, role, shippingAddress = '' }) {
     return await db.$transaction(async (tx) => {
       const offer = await tx.offer.findUnique({
         where: { id: offerId },
@@ -219,7 +219,7 @@ export const offerRepository = {
             quantity: offer.quantity,
             totalAmount: Math.round(Number(offer.amount) * Number(offer.quantity) * 100) / 100,
             status: 'PROCESSING',
-            shippingAddress: '',
+            shippingAddress,
             offerId: offer.id,
           },
         });

@@ -173,6 +173,7 @@ export default function OfferDetailPage() {
 
   const [showCounter,    setShowCounter]    = useState(false);
   const [confirmAction,  setConfirmAction]  = useState(null); // 'accept' | 'reject'
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [counterForm,    setCounterForm]    = useState({ price: '', quantity: '', message: '' });
   const [counterErrors,  setCounterErrors]  = useState({});
 
@@ -269,7 +270,10 @@ export default function OfferDetailPage() {
   /* ── Actions ── */
   const handleAccept = () => {
     if (isRFQ) return; // An RFQ is answered with an offer, not an accept.
-    runAction(() => acceptOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
+    // The order needs somewhere to be delivered: accepting without an address used to create an
+    // order with an empty one, which nobody can fulfil.
+    if (deliveryAddress.trim().length < 10) return;
+    runAction(() => acceptOffer(offer.id, deliveryAddress.trim()), { onSuccess: () => setConfirmAction(null) });
   };
 
   const handleReject = () => {
@@ -790,8 +794,30 @@ export default function OfferDetailPage() {
                 <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
                   Confirm: Accept this {offer.type} at {fmtPrice(effectivePrice)} / unit?
                 </p>
+                <label htmlFor="accept-address" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
+                  Delivery address for this order
+                </label>
+                <textarea
+                  id="accept-address"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  rows={2}
+                  placeholder="Where should the goods be delivered?"
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: '0.88rem', fontFamily: 'inherit' }}
+                />
+                {deliveryAddress.length > 0 && deliveryAddress.trim().length < 10 && (
+                  <span style={{ fontSize: '0.78rem', color: '#b91c1c' }}>
+                    Add a full address (at least 10 characters) so the seller can dispatch it.
+                  </span>
+                )}
                 <div className={styles.actionBtns}>
-                  <button className={styles.btnAccept} onClick={handleAccept} id="confirm-accept-btn">
+                  <button
+                    className={styles.btnAccept}
+                    onClick={handleAccept}
+                    id="confirm-accept-btn"
+                    disabled={deliveryAddress.trim().length < 10}
+                    style={deliveryAddress.trim().length < 10 ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                  >
                     <CheckCircle size={14} /> Yes, Accept Deal
                   </button>
                   <button className={styles.btnCounter} onClick={() => setConfirmAction(null)}>
