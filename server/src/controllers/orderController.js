@@ -371,8 +371,10 @@ export async function updateOrderStatus(req, res, next) {
     // completed, which is the buyer's confirmation to give, and either side could cancel an order
     // after dispatch with the stock and the money untouched. Cancellation goes through
     // POST /orders/:id/cancel, which returns the stock and settles the payment intent.
+    // A seller may ship and deliver in one step (a local drop needs no transit status), but never
+    // COMPLETED: confirming receipt is the buyer's act. Cancellation goes through the cancel action.
     const SELLER_TRANSITIONS = {
-      PROCESSING: ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED'],
+      PROCESSING: ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED', 'DELIVERED'],
       IN_TRANSIT: ['DELIVERED'],
       DISPATCHED: ['DELIVERED'],
       SHIPPED: ['DELIVERED'],
