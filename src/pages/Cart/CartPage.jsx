@@ -184,7 +184,7 @@ export default function CartPage() {
                           <button
                             type="button"
                             className={styles.qtyBtn}
-                            onClick={() => updateCartQuantity(product.id, Math.max(moq, quantity - 1))}
+                            onClick={() => updateCartQuantity(product.id, Math.max(moq, quantity - moq))}
                             disabled={quantity <= moq}
                             title={quantity <= moq ? `Minimum Order Quantity is ${moq}` : 'Decrease quantity'}
                           >
@@ -194,7 +194,7 @@ export default function CartPage() {
                           <button
                             type="button"
                             className={styles.qtyBtn}
-                            onClick={() => updateCartQuantity(product.id, quantity + 1)}
+                            onClick={() => updateCartQuantity(product.id, Math.min(product.quantity, quantity + moq))}
                             disabled={quantity >= product.quantity}
                             title="Increase quantity"
                           >

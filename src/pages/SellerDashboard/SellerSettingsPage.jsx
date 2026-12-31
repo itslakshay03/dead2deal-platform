@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import DashboardLayout from './DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import styles from './SellerSettingsPage.module.css';
 import { getMyCompany, saveCompany, submitGstin } from '../../services/companyService';
 
@@ -14,11 +15,12 @@ export default function SellerSettingsPage() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('payouts');
 
-  const handleLogout = () => {
-    if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
-      logout();
-      navigate('/login');
-    }
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const handleLogout = () => setSignOutOpen(true);
+  const confirmSignOut = () => {
+    setSignOutOpen(false);
+    logout();
+    navigate('/login');
   };
 
   // Form states
@@ -449,6 +451,15 @@ export default function SellerSettingsPage() {
           )}
         </div>
       </div>
+          <ConfirmDialog
+        open={signOutOpen}
+        title="Sign out of Dead2Deal?"
+        description="You will need to sign in again to manage your listings, offers and orders."
+        confirmLabel="Sign out"
+        onConfirm={confirmSignOut}
+        onCancel={() => setSignOutOpen(false)}
+      />
     </DashboardLayout>
+
   );
 }

@@ -5,6 +5,7 @@ import {
   BarChart3, Settings, ChevronLeft, ChevronRight,
   LogOut, HelpCircle, Bell, Plus, House, Target, Truck, User
 } from 'lucide-react';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { useNotifications } from '../../context/NotificationsContext';
 import { useAuth } from '../../context/AuthContext';
 import styles from './Sidebar.module.css';
@@ -47,11 +48,14 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
     .map((w) => w[0].toUpperCase())
     .join('');
 
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const handleLogout = () => {
-    if (window.confirm('Are you sure you want to sign out?')) {
-      logout();
-      navigate('/login');
-    }
+    setSignOutOpen(true);
+  };
+  const confirmSignOut = () => {
+    setSignOutOpen(false);
+    logout();
+    navigate('/login');
   };
 
   return (
@@ -151,6 +155,14 @@ export default function Sidebar({ seller, collapsed, onToggle }) {
           {!collapsed && <span>Collapse</span>}
         </button>
       </div>
-    </aside>
+          <ConfirmDialog
+        open={signOutOpen}
+        title="Sign out of Dead2Deal?"
+        description="You will need to sign in again to manage your listings, offers and orders."
+        confirmLabel="Sign out"
+        onConfirm={confirmSignOut}
+        onCancel={() => setSignOutOpen(false)}
+      />
+</aside>
   );
 }

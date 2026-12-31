@@ -44,11 +44,12 @@ export default function PublicNavbar({ variant = 'default' }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Marketplace and Sell stay in the header after sign-in too: they used to disappear, which left
+  // a signed-in visitor with no way back to the catalogue from the top of the page.
   const navLinks = [
     { label: 'Home', to: '/', end: true },
-    ...(!isAuthenticated ? [{ label: 'Buy Inventory', to: '/marketplace' }] : []),
-    ...(!isBuyer ? [{ label: 'Sell Inventory', to: isSeller ? '/dashboard' : '/signup' }] : []),
-    ...(!isAuthenticated ? [{ label: 'Categories', to: '/marketplace' }] : []),
+    { label: 'Buy Inventory', to: '/marketplace' },
+    ...(!isSeller ? [{ label: 'Sell Inventory', to: isAuthenticated ? '/inventory/add' : '/signup' }] : [{ label: 'Sell Inventory', to: '/dashboard' }]),
     { label: 'How It Works', to: '/how-it-works' },
     { label: 'Resources', to: '/resources' },
     { label: 'About Us', to: '/about' },

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { updateProfile } from '../../services/profileService';
 import styles from './Profile.module.css';
 
@@ -13,11 +14,12 @@ export default function SellerProfileView() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    if (window.confirm('Are you sure you want to sign out of Dead2Deal Seller Portal?')) {
-      logout();
-      navigate('/login');
-    }
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const handleLogout = () => setSignOutOpen(true);
+  const confirmSignOut = () => {
+    setSignOutOpen(false);
+    logout();
+    navigate('/login');
   };
 
   // Only what the account holds: this form used to open with an invented GSTIN, PAN and name.
@@ -264,6 +266,15 @@ export default function SellerProfileView() {
         </div>
 
       </div>
+          <ConfirmDialog
+        open={signOutOpen}
+        title="Sign out of Dead2Deal?"
+        description="You will need to sign in again to manage your listings, offers and orders."
+        confirmLabel="Sign out"
+        onConfirm={confirmSignOut}
+        onCancel={() => setSignOutOpen(false)}
+      />
     </DashboardLayout>
+
   );
 }

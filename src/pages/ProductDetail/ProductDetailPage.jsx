@@ -212,12 +212,14 @@ export default function ProductDetailPage() {
     product.moq && `MOQ starting from ${formatINR(product.moq)} units`,
   ].filter(Boolean).slice(0, 6);
 
+  // Only facts the listing actually carries: an attribute with no value used to render an empty
+  // "Type" card, which reads as missing data the platform forgot to fill.
   const attributes = [
     { icon: Box, value: product.brand || product.category, label: product.brand ? 'Brand' : 'Category' },
     { icon: Tag, value: product.model || product.subcategory, label: product.model ? 'Model' : 'Type' },
     { icon: Package, value: `${formatINR(product.quantity)} units`, label: 'Available' },
-    { icon: MapPin, value: product.location?.display || 'Not specified', label: 'Location' },
-  ];
+    { icon: MapPin, value: product.location?.display, label: 'Location' },
+  ].filter((attribute) => attribute.value);
 
   const specRows = [
     ['Brand', product.brand],
