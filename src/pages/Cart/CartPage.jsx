@@ -56,7 +56,9 @@ export default function CartPage() {
         requestedPrice: Number(product.pricePerUnit),
         message: 'Submitted from the Dead2Deal procurement cart.',
       })));
-      setOrderRef(rfqs.map((rfq) => rfq.id.slice(0, 8).toUpperCase()).join(', '));
+      // The seller sees the request in their list; the buyer only needs to know how many went
+      // out. A fragment of a database id is not a reference anyone can quote.
+      setOrderRef(`${rfqs.length} request${rfqs.length === 1 ? '' : 's'} sent to ${rfqs.length === 1 ? 'the seller' : 'the sellers'}`);
       await clearCart();
       setCheckoutStep('success');
     } catch (error) {
@@ -95,7 +97,7 @@ export default function CartPage() {
               </div>
               <h2>Procurement RFQ &amp; Enquiry Transmitted!</h2>
               <p className={styles.orderRef}>
-                Reference Number: <strong>{orderRef}</strong>
+                <strong>{orderRef}</strong>
               </p>
               <p className={styles.successDesc}>
                 Your consolidated procurement request has been transmitted directly to the sellers on the platform. No upfront payment has been deducted. Sellers will review stock availability, confirm logistics, and provide formal commercial proforma invoices in your Deals / Orders dashboard.
