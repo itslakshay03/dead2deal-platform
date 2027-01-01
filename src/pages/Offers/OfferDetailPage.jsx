@@ -849,7 +849,9 @@ const validateCounter = () => {
                           }}
                           placeholder="e.g. Within 15 days"
                         />
-                        {sendOfferErrors.deliveryTimeline && <span style={{ fontSize: '0.72rem', color: '#dc2626' }}>{sendOfferErrors.deliveryTimeline}</span>}
+                        {sendOfferErrors.deliveryTimeline && (
+                      <span role="alert" style={{ fontSize: '0.72rem', color: '#dc2626' }}>{sendOfferErrors.deliveryTimeline}</span>
+                    )}
                       </div>
                       <div className={styles.formGroup}>
                         <label className={styles.label} htmlFor="send-offer-validity">Offer Validity (days) *</label>

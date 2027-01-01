@@ -10,6 +10,7 @@ import ConditionBadge from '../../components/ui/ConditionBadge';
 import { useCommerce } from '../../context/CommerceContext';
 import styles from './WishlistPage.module.css';
 import { formatINR } from '../../utils/currency.js';
+import { unitLabel } from '../../utils/units.js';
 
 
 
@@ -115,14 +116,14 @@ export default function WishlistPage() {
 
                       <div className={styles.stockRow}>
                         <Package size={13} />
-                        <span>{product.quantity.toLocaleString('en-IN')} units available</span>
+                        <span>{product.quantity.toLocaleString('en-IN')} {unitLabel(product.unit, product.quantity)} available</span>
                         {product.moq && <span className={styles.moqBadge}>MOQ: {product.moq}</span>}
                       </div>
 
                       <div className={styles.priceRow}>
                         <div>
                           <span className={styles.price}>₹{formatINR(product.pricePerUnit)}</span>
-                          <span className={styles.perUnit}> / unit</span>
+                          <span className={styles.perUnit}> / {unitLabel(product.unit, 2)}</span>
                         </div>
                         <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
                           Lot: ₹{formatINR(product.pricePerUnit * product.quantity)}

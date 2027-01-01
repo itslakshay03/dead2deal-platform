@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { createRFQ } from '../../services/rfqService';
 import styles from './CartPage.module.css';
 import { formatINR } from '../../utils/currency.js';
+import { unitLabel } from '../../utils/units.js';
 
 
 
@@ -222,14 +223,14 @@ export default function CartPage() {
                           </button>
                         </div>
                         <span className={styles.moqNote}>
-                          MOQ: {moq} units | Max: {product.quantity}
+                          MOQ: {moq} {unitLabel(product.unit, moq)} | Max: {product.quantity.toLocaleString('en-IN')} {unitLabel(product.unit, product.quantity)}
                         </span>
                       </div>
 
                       {/* Price Col */}
                       <div className={styles.priceCol}>
                         <div className={styles.linePrice}>₹{formatINR(lineTotal)}</div>
-                        <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} / unit, excl. GST</div>
+                        <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} / {unitLabel(product.unit, 2)}, excl. GST</div>
                       </div>
                     </div>
                   );
@@ -255,7 +256,7 @@ export default function CartPage() {
                   <h3 className={styles.summaryTitle}>Procurement Summary</h3>
 
                   <div className={styles.summaryRow}>
-                    <span>Estimated Subtotal ({cartCount} units)</span>
+                    <span>Estimated Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</span>
                     <span>₹{formatINR(cartSubtotal)} <small style={{ color: '#6b7280', fontSize: 11 }}>excl. GST</small></span>
                   </div>
 

@@ -932,14 +932,6 @@ export const adminController = {
       const { page, limit, skip } = parsePagination(req.query);
       const { items, total } = await notificationRepository.findManyAdmin({ skip, limit });
 
-      // The filter menus are built from the log itself, so a new action type appears in them the
-      // first time it is written instead of waiting for someone to edit the page.
-      const rawFacets = await auditLogRepository.facets().catch(() => ({ actions: [], entityTypes: [] }));
-      const facets = {
-        actions: (rawFacets.actions || []).map((value) => ({ value, count: null })),
-        entityTypes: (rawFacets.entityTypes || []).map((value) => ({ value, count: null })),
-      };
-
       return res.status(200).json({
         success: true,
         items,
@@ -947,7 +939,6 @@ export const adminController = {
         limit,
         total,
         totalPages: Math.ceil(total / limit) || 1,
-        facets,
       });
     } catch (err) {
       next(err);
@@ -969,6 +960,15 @@ export const adminController = {
         limit,
       });
 
+      // The filter menus are built from the log itself, so an action that appears for the first
+      // time is filterable without editing the page. This block had been added to the
+      // notifications handler by mistake, so /admin/audit-logs never returned a facets object.
+      const rawFacets = await auditLogRepository.facets().catch(() => ({ actions: [], entityTypes: [] }));
+      const facets = {
+        actions: (rawFacets.actions || []).map((value) => ({ value, count: null })),
+        entityTypes: (rawFacets.entityTypes || []).map((value) => ({ value, count: null })),
+      };
+
       return res.status(200).json({
         success: true,
         items,
@@ -976,6 +976,7 @@ export const adminController = {
         limit,
         total,
         totalPages: Math.ceil(total / limit) || 1,
+        facets,
       });
     } catch (err) {
       next(err);
