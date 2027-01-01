@@ -382,6 +382,14 @@ export default function OrderDetailPage() {
             <div style={{ fontSize: 13, color: '#374151', marginTop: 6 }}>
               Sold by <strong>{order.seller?.company?.companyName || order.seller?.name || 'the seller'}</strong>
             </div>
+            {/* The seller ships to this buyer and had no way to see who they are on the page they
+                open from the order list: the name and the company only, no email or phone. */}
+            {isSeller && order.buyer && (
+              <div style={{ fontSize: 13, color: '#374151', marginTop: 4 }}>
+                Bought by <strong>{order.buyer.name || [order.buyer.firstName, order.buyer.lastName].filter(Boolean).join(' ') || 'the buyer'}</strong>
+                {order.buyer.company?.companyName ? ` · ${order.buyer.company.companyName}` : ''}
+              </div>
+            )}
           </div>
           <span style={{ background: badge.bg, color: badge.color, borderRadius: 999, padding: '5px 12px', fontSize: 12, fontWeight: 700 }}>
             {STATUS_LABEL[order.status] || order.status}
