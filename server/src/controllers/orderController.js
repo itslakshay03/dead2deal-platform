@@ -21,13 +21,17 @@ import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
 
 /**
- * The CGST/SGST/IGST split for an order that was stored without one.
+ * The CGST/SGST/IGST split an invoice should show for an order.
  *
- * Orders accepted from an RFQ were created without the delivery address reaching the tax
- * context, so the split was never computed and the invoice said the buyer state was not on
- * record. New orders store it; this fills the gap for the ones already in the book, from the
- * same inputs the pricing engine uses, and only when nothing was stored. A derived split is
- * flagged, so a document can say where the number came from.
+ * Two gaps are filled here, both read-time and both flagged through taxSplitDerived so a document
+ * can say where the number came from:
+ *
+ *  - Orders accepted from an RFQ were created before the delivery address reached the tax context,
+ *    so no split was stored at all. It is computed from the same inputs the pricing engine uses.
+ *  - Some of those orders stored an IGST split for a supply that is intra-state by the seller's
+ *    registered state or the listing's location. A stored IGST on an intra-state supply is the
+ *    wrong shape: the buyer loses the input credit on tax that should have been split CGST/SGST,
+ *    and the total is unaffected, so nothing else catches it. That split is re-derived.
  */
 function taxSplitFor(order) {
   const stored = {
@@ -37,20 +41,22 @@ function taxSplitFor(order) {
     placeOfSupply: order.placeOfSupply || null,
     taxSplitDerived: false,
   };
-  if (stored.cgstAmount !== null || stored.igstAmount !== null) return stored;
 
   const goodsGst = order.goodsGstAmount == null ? null : Number(order.goodsGstAmount);
-  if (goodsGst === null) return stored;
-
   const buyerState = order.placeOfSupply || stateFromAddress(order.shippingAddress) || order.buyer?.company?.state || null;
   // The seller's registered state is the right input; a seller record without one falls back to
-  // where the listing says the stock is, which is what the desk would use. Anything derived this
-  // way is flagged, so the document can say where the split came from.
+  // where the listing says the stock is, which is what the desk would use.
   const itemLocation = [order.inventoryItem?.locationCity, order.inventoryItem?.locationState].filter(Boolean).join(', ');
   const sellerState = order.seller?.company?.state || stateFromAddress(itemLocation) || null;
-  if (!buyerState || !sellerState) return stored;
+  const sameState = Boolean(buyerState && sellerState)
+    && String(buyerState).trim().toLowerCase() === String(sellerState).trim().toLowerCase();
 
-  const sameState = String(buyerState).trim().toLowerCase() === String(sellerState).trim().toLowerCase();
+  const hasStoredSplit = stored.cgstAmount !== null || stored.igstAmount !== null;
+  const storedIgstOnly = (stored.igstAmount || 0) > 0 && !(stored.cgstAmount > 0);
+  if (hasStoredSplit && !(storedIgstOnly && sameState)) return stored;
+
+  if (goodsGst === null || !buyerState || !sellerState) return stored;
+
   const cgst = sameState ? Math.round(goodsGst * 50) / 100 : null;
   return {
     cgstAmount: cgst,

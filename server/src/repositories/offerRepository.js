@@ -116,7 +116,13 @@ export const offerRepository = {
     return await db.$transaction(async (tx) => {
       const offer = await tx.offer.findUnique({
         where: { id: offerId },
-        include: { rfq: { include: { inventoryItem: { select: { category: true, hsnCode: true } } } } },
+        include: {
+          rfq: {
+            // title travels with the tax context: the acceptance notification names the listing,
+            // and without it the buyer was told an offer on "the listing" had been accepted.
+            include: { inventoryItem: { select: { title: true, category: true, hsnCode: true } } },
+          },
+        },
       });
 
       if (!offer) {
@@ -240,7 +246,7 @@ export const offerRepository = {
               userId: rfq.buyerId,
               type: 'OFFER_ACCEPTED',
               title: 'Deal Accepted!',
-              message: `Your offer on "${rfq.inventoryItem?.title || rfq.inventoryItem?.productName || 'the listing'}" has been accepted. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} generated.`,
+              message: `Your offer on "${rfq.inventoryItem?.title || 'your listing'}" has been accepted. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} generated.`,
             },
           });
 
