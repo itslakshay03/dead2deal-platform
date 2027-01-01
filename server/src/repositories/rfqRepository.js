@@ -22,7 +22,7 @@ export const rfqRepository = {
         include: {
           // The listing's own city/state travel with the row: a seller whose company record has no
           // city still has one on the listing, and the offers screen shows it.
-          inventoryItem: { select: { id: true, productName: true, title: true, category: true, locationCity: true, locationState: true } },
+          inventoryItem: { select: { id: true, productName: true, title: true, category: true, unit: true, locationCity: true, locationState: true } },
           buyer: { select: counterpartySelect(withContact) },
           seller: { select: counterpartySelect(withContact) },
         },

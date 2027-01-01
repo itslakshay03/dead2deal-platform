@@ -8,7 +8,7 @@ import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { updateProfile } from '../../services/profileService';
-import { submitGstin, getMyCompany } from '../../services/companyService';
+import { submitGstin, getMyCompany, saveCompany } from '../../services/companyService';
 import { validateGstin } from '../../utils/gstin.js';
 import styles from './Profile.module.css';
 
@@ -56,7 +56,14 @@ export default function SellerProfileView() {
       .then((row) => {
         if (cancelled || !row) return;
         setCompanyRow(row);
-        setSellerInfo((info) => ({ ...info, gstin: row.gstin || '' }));
+        setSellerInfo((info) => ({
+          ...info,
+          gstin: row.gstin || '',
+          pan: row.pan || '',
+          warehouseAddress: row.warehouseAddress || '',
+          company: row.companyName || info.company,
+          location: row.city || info.location,
+        }));
       })
       .catch(() => null);
     return () => { cancelled = true; };
@@ -90,6 +97,27 @@ export default function SellerProfileView() {
     setSaving(true);
     try {
       await updateProfile({ name: sellerInfo.name.trim(), phone: sellerInfo.phone.trim() });
+      // The PAN and the dispatch warehouse are company fields, and this form only ever sent the
+      // name and phone: the values stayed on screen until a reload and were then gone, which read
+      // as saved. They are sent now, and the company save only writes what it is given.
+      const companyPayload = {};
+      if (sellerInfo.pan !== undefined && sellerInfo.pan !== null) companyPayload.pan = String(sellerInfo.pan).trim();
+      if (sellerInfo.warehouseAddress !== undefined && sellerInfo.warehouseAddress !== null) {
+        companyPayload.warehouseAddress = String(sellerInfo.warehouseAddress).trim();
+      }
+      if (sellerInfo.company) companyPayload.companyName = String(sellerInfo.company).trim();
+      if (Object.keys(companyPayload).length) {
+        const saved = await saveCompany(companyPayload);
+        if (saved) {
+          setCompanyRow(saved);
+          setSellerInfo((info) => ({
+            ...info,
+            pan: saved.pan || '',
+            warehouseAddress: saved.warehouseAddress || '',
+            company: saved.companyName || info.company,
+          }));
+        }
+      }
       if (gstinTyped && gstinTyped !== String(companyRow?.gstin || '').toUpperCase()) {
         const submitted = await submitGstin({ gstin: gstinTyped, legalName: sellerInfo.name.trim() || undefined });
         if (submitted?.result && submitted.result.valid === false) {
@@ -247,6 +275,13 @@ export default function SellerProfileView() {
               <h3 className={styles.cardTitle} style={{ marginTop: '1.5rem' }}>
                 Bank Payout Account (Escrow Settlements)
               </h3>
+              {/* These fields had no storage behind them: typing into them and pressing save looked
+                  like a saved bank account and was not. Payout details are collected by the
+                  platform desk before the first settlement. */}
+              <p style={{ fontSize: 13, color: '#475569', margin: '0 0 10px', lineHeight: 1.5 }}>
+                Payout details are collected by the platform before your first settlement and are
+                not stored on this form. Do not enter them here: nothing typed below is saved.
+              </p>
 
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>

@@ -301,7 +301,10 @@ function OffersTable({ offers, isSeller, onChanged }) {
                         type="button"
                         className={styles.respondBtn}
                         id={`quote-rfq-${offer.id}`}
-                        onClick={() => openQuote(offer)}
+                        // The inline dialog here failed silently (no offer, no message, and then
+                        // it stopped opening at all). The RFQ page's own quote form works, so the
+                        // row sends the seller there instead of pretending to quote.
+                        onClick={() => navigate(`/offers/${offer.id}`)}
                       >
                         Send quote
                       </button>
