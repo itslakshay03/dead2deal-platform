@@ -63,12 +63,21 @@ function EmptyState({ onClear }) {
 const PAGE_SIZE = 24;
 
 // Every filter lives in the address bar, so a reload or a shared link lands on the same view.
+// The words people put in a link: ?q= is what a search box usually sends, and the platform only
+// read ?search=, so a shared search link landed on an unfiltered marketplace.
+const CONDITION_LABELS = {
+  NEW_UNUSED: 'New / Unused',
+  OPEN_BOX: 'Open Box',
+  USED: 'Used',
+  REFURBISHED: 'Refurbished',
+};
+
 function filtersFromParams(params) {
   const category = params.get('category') || '';
   const condition = params.get('condition') || '';
   return {
     ...DEFAULT_FILTERS,
-    search: params.get('search') || '',
+    search: params.get('search') || params.get('q') || '',
     categories: category ? [category] : [],
     conditions: condition ? [condition] : [],
     location: params.get('location') || DEFAULT_FILTERS.location,
@@ -239,7 +248,7 @@ export default function MarketplacePage() {
     appliedFilters.conditions.forEach(cond => {
       pills.push({
         key: `cond-${cond}`,
-        label: cond,
+        label: CONDITION_LABELS[cond] || cond,
         remove: () => {
           const f = { ...appliedFilters, conditions: appliedFilters.conditions.filter(c => c !== cond) };
           setFilters(f); setAppliedFilters(f);
@@ -325,10 +334,14 @@ export default function MarketplacePage() {
           {/* ── Results Toolbar ── */}
           <div className={styles.toolbar}>
             <div className={styles.toolbarLeft}>
+              {/* The empty state below already says nothing matched; printing "Showing 0 of 0
+                  listings" above it said the same thing twice, in two different ways. */}
               <span className={styles.resultCount}>
                 {loadingProducts && total === 0
                   ? 'Loading listings…'
-                  : <>Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> of {total.toLocaleString('en-IN')} listing{total !== 1 ? 's' : ''}</>}
+                  : displayProducts.length === 0
+                    ? ''
+                    : <>Showing <strong>{displayProducts.length.toLocaleString('en-IN')}</strong> of {total.toLocaleString('en-IN')} listing{total !== 1 ? 's' : ''}</>}
               </span>
               {/* Active filter pills */}
               {activePills.length > 0 && (

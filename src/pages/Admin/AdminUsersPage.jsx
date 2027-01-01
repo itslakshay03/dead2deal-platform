@@ -23,6 +23,9 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState('');
   const [busyId, setBusyId] = useState('');
   const [confirmId, setConfirmId] = useState('');
+  // Suspending signs someone out of their account, so it gets the same two-step as deleting: the
+  // first click asks, the second acts, and there is a way back out.
+  const [confirmStatusId, setConfirmStatusId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,6 +69,14 @@ export default function AdminUsersPage() {
 
   const toggleStatus = async (user) => {
     const next = user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    if (confirmStatusId !== user.id) {
+      setConfirmStatusId(user.id);
+      setConfirmId('');
+      setNotice('');
+      setError('');
+      return;
+    }
+    setConfirmStatusId('');
     setBusyId(user.id);
     setError('');
     setNotice('');
@@ -154,16 +165,34 @@ export default function AdminUsersPage() {
                 title={signedIn?.id === user.id && user.status === 'ACTIVE' ? 'You cannot suspend your own account' : undefined}
                 aria-disabled={signedIn?.id === user.id && user.status === 'ACTIVE'}
                 style={{
-                  border: '1px solid ' + (user.status === 'ACTIVE' ? '#e5e7eb' : '#059669'),
-                  background: user.status === 'ACTIVE' ? '#fff' : '#059669',
-                  color: user.status === 'ACTIVE' ? '#b91c1c' : '#fff',
+                  border: '1px solid ' + (user.status === 'ACTIVE' ? (confirmStatusId === user.id ? '#b91c1c' : '#e5e7eb') : '#059669'),
+                  background: user.status === 'ACTIVE' ? (confirmStatusId === user.id ? '#b91c1c' : '#fff') : '#059669',
+                  color: user.status === 'ACTIVE' ? (confirmStatusId === user.id ? '#fff' : '#b91c1c') : '#fff',
                   borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer',
                   display: 'inline-flex', alignItems: 'center', gap: 6,
                 }}
               >
-                {user.status === 'ACTIVE' ? <><UserX size={13} /> Suspend</> : <><UserCheck size={13} /> Reinstate</>}
+                {user.status === 'ACTIVE'
+                  ? (confirmStatusId === user.id ? <><UserX size={13} /> Confirm suspend</> : <><UserX size={13} /> Suspend</>)
+                  : <><UserCheck size={13} /> Reinstate</>}
               </button>
-              {/* Removing a test account for good; the API refuses when it carries trade. */}
+              {confirmStatusId === user.id && (
+                <>
+                  <span style={{ fontSize: 11.5, color: '#92400e', maxWidth: 180, lineHeight: 1.35 }}>
+                    Signing them out blocks sign-in until you reinstate them. Listings and orders stay.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmStatusId('')}
+                    style={{ border: 'none', background: 'transparent', color: '#475569', fontSize: 13, cursor: 'pointer' }}
+                  >
+                    Cancel
+                  </button>
+                </>
+              )}
+              {/* Removing an account for good. The API refuses when it carries trade (orders,
+                  offers or disputes are financial records), so a real account cannot be deleted by
+                  a stray click even if this button is pressed twice. */}
               <button
                 type="button"
                 onClick={() => removeUser(user)}
@@ -180,13 +209,18 @@ export default function AdminUsersPage() {
                 <Trash2 size={13} /> {confirmId === user.id ? 'Confirm delete' : 'Delete'}
               </button>
               {confirmId === user.id && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmId('')}
-                  style={{ border: 'none', background: 'transparent', color: '#475569', fontSize: 13, cursor: 'pointer' }}
-                >
-                  Cancel
-                </button>
+                <>
+                  <span style={{ fontSize: 11.5, color: '#b91c1c', maxWidth: 190, lineHeight: 1.35 }}>
+                    Deletes the account and its listings. There is no undo; accounts with orders, offers or disputes are refused.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmId('')}
+                    style={{ border: 'none', background: 'transparent', color: '#475569', fontSize: 13, cursor: 'pointer' }}
+                  >
+                    Cancel
+                  </button>
+                </>
               )}
               </div>
             </div>

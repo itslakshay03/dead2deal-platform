@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, AlertCircle, X, Info, Check } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { createInventoryItem, getInventoryItem, updateInventoryItem as updateInventoryItemApi } from '../../services/inventoryService';
+import { useAuth } from '../../context/AuthContext';
 import { uploadProductImages } from '../../services/assetService';
 import { LIMITS, formatLimit } from '../../constants/limits';
 import {
@@ -33,6 +34,24 @@ const CONDITION_TO_API = {
   'Open Box': 'OPEN_BOX',
   'Used': 'USED',
   'Refurbished': 'REFURBISHED',
+};
+
+// What the upload endpoint enforces (server/src/middleware/uploadMiddleware.js): five images per
+// request, 5 MB each. The form used to say 10 MB, so a seller picked a file the API then refused.
+const MAX_PHOTO_MB = 5;
+const MAX_PHOTOS = 5;
+
+const FORM_CONDITION = {
+  NEW_UNUSED: 'New / Unused',
+  OPEN_BOX: 'Open Box',
+  USED: 'Used',
+  REFURBISHED: 'Refurbished',
+};
+
+const fileNameFromUrl = (url) => {
+  const clean = String(url || '').split('?')[0];
+  const last = clean.split('/').filter(Boolean).pop() || 'Photo';
+  return decodeURIComponent(last);
 };
 
 const toApiPayload = (form, status, imageUrls = []) => ({
@@ -299,11 +318,29 @@ function EvidenceStep({ data, onChange }) {
   const fileInputRefs = {
     photos: useRef(), video: useRef(), invoice: useRef(), docs: useRef(),
   };
+  // What the browser refuses before the upload does. The API's limits are the real ones; saying
+  // them here means a seller is not told after a 5 MB file has spent a minute uploading.
+  const [fileError, setFileError] = useState('');
 
   const handleFileChange = (type, files) => {
     // The File itself is kept on the entry: the preview needs a name and a URL, but the upload
     // needs the file, and dropping it here is why every photo upload failed at submit time.
-    const fileArr = Array.from(files).map(f => ({
+    const chosen = Array.from(files);
+    if (type === 'photos') {
+      const tooBig = chosen.filter((f) => f.size > MAX_PHOTO_MB * 1024 * 1024);
+      const room = MAX_PHOTOS - (data.photos || []).length;
+      if (tooBig.length) {
+        setFileError(`${tooBig.map((f) => f.name).join(', ')} ${tooBig.length === 1 ? 'is' : 'are'} over the ${MAX_PHOTO_MB} MB limit for one photo. Remove ${tooBig.length === 1 ? 'it' : 'them'} and pick a smaller file.`);
+        return;
+      }
+      if (chosen.length > room) {
+        setFileError(`A listing takes up to ${MAX_PHOTOS} photos, and this one already has ${(data.photos || []).length}.`);
+        return;
+      }
+      setFileError('');
+    }
+
+    const fileArr = chosen.map(f => ({
       name: f.name, size: f.size, type: f.type, file: f, mockUrl: URL.createObjectURL(f),
     }));
 
@@ -367,20 +404,26 @@ function EvidenceStep({ data, onChange }) {
     const arr = Array.isArray(files) ? files : [files];
     return (
       <div className={styles.fileList}>
-        {arr.map((f, i) => (
+        {arr.map((raw, i) => {
+          // A photo already saved on the listing is a URL, not a File: it has no size, and the
+          // row used to read "undefined" and "NaN KB".
+          const stored = typeof raw === 'string';
+          const f = stored ? { name: fileNameFromUrl(raw), url: raw } : raw;
+          return (
           <div key={i} className={styles.fileItem}>
             <span className={styles.fileIcon}>
-              {f.type?.startsWith('image') ? '🖼' : f.type?.startsWith('video') ? '🎥' : '📄'}
+              {stored ? '🖼' : f.type?.startsWith('image') ? '🖼' : f.type?.startsWith('video') ? '🎥' : '📄'}
             </span>
             <div className={styles.fileInfo}>
               <div className={styles.fileName}>{f.name}</div>
-              <div className={styles.fileSize}>{fmtSize(f.size)}</div>
+              <div className={styles.fileSize}>{stored ? 'Saved on this listing' : fmtSize(f.size)}</div>
             </div>
             <button className={styles.fileRemove} onClick={() => removeFile(type, i)} aria-label="Remove file">
               <X size={14} />
             </button>
           </div>
-        ))}
+          );
+        })}
       </div>
     );
   };
@@ -395,7 +438,7 @@ function EvidenceStep({ data, onChange }) {
         </p>
       </div>
 
-      <DropZone label="Product Photos" subLabel="Upload clear photos of the inventory. JPG, PNG, WebP. Max 10MB each." type="photos" accept="image/*" multiple />
+      <DropZone label="Product Photos" subLabel={`Upload clear photos of the inventory. JPG, PNG, WebP. Max ${MAX_PHOTO_MB}MB each, up to ${MAX_PHOTOS} photos.`} type="photos" accept="image/*" multiple />
       <FileList files={data.photos} type="photos" />
 
       <DropZone label="Product Video (optional)" subLabel="Short video walkthrough of the inventory. MP4, MOV. Max 100MB." type="video" accept="video/*" multiple={false} />
@@ -406,6 +449,12 @@ function EvidenceStep({ data, onChange }) {
 
       <DropZone label="Supporting Documents (optional)" subLabel="Test reports, certificates, warranty docs, service records. PDF, JPG. Max 10MB each." type="docs" accept=".pdf,image/*" multiple />
       <FileList files={data.documents} type="docs" />
+
+      {fileError && (
+        <p role="alert" style={{ margin: '4px 0 0', fontSize: 13, color: '#b91c1c' }}>
+          {fileError}
+        </p>
+      )}
 
       <p className={styles.uploadDisclaimer}>
         All evidence is seller-provided. Dead2Deal does not independently verify authenticity of uploaded documents.
@@ -516,7 +565,10 @@ export default function AddInventoryPage() {
   const navigate = useNavigate();
   const { id: paramId } = useParams();
   const [searchParams] = useSearchParams();
-  const editId = paramId || searchParams.get('edit');
+  // "new" and "add" are the create routes, not ids: treating one as an id asked the API for a
+  // listing that cannot exist.
+  const rawEditId = paramId || searchParams.get('edit');
+  const editId = rawEditId && !['new', 'add'].includes(String(rawEditId)) ? rawEditId : null;
   const isEditing = Boolean(editId);
 
   const [step, setStep] = useState(1);
@@ -541,7 +593,11 @@ export default function AddInventoryPage() {
 
   // A draft survives a refresh, a crash or a session that expires mid-form. Photos and documents
   // are files, so only the typed fields are kept.
-  const DRAFT_KEY = 'd2d_inventory_draft';
+  //
+  // It is keyed per account: one key for the whole browser meant a new seller's form opened
+  // pre-filled with the previous account's draft. Sign-out clears the account's key too.
+  const { user: draftUser } = useAuth();
+  const DRAFT_KEY = `d2d_inventory_draft:${draftUser?.id || 'anonymous'}`;
   const [draftRestored, setDraftRestored] = useState(false);
 
   useEffect(() => {
@@ -557,7 +613,7 @@ export default function AddInventoryPage() {
     } catch {
       // A corrupt draft is ignored; the form simply starts empty.
     }
-  }, [isEditing]);
+  }, [isEditing, DRAFT_KEY]);
 
   useEffect(() => {
     if (isEditing || phase !== 'form') return;
@@ -567,7 +623,7 @@ export default function AddInventoryPage() {
     } catch {
       // Storage full or unavailable: the draft is a convenience, not the source of truth.
     }
-  }, [form, isEditing, phase]);
+  }, [form, isEditing, phase, DRAFT_KEY]);
 
   // Pre-load existing inventory data if editing, from the platform rather than the browser's
   // copy: the copy could be stale, or belong to a different device.
@@ -582,13 +638,17 @@ export default function AddInventoryPage() {
         setForm({
           title: item.title || item.productName || '',
           sku: item.sku || '',
+          // Saved at create and never loaded back, so an edit silently dropped the HSN/SAC the
+          // invoice prints.
+          hsnCode: item.hsnCode || item.hsn || item.hsnSac || '',
           category: item.category || '',
           subcategory: item.subcategory || '',
           brand: item.brand || '',
           model: item.model || '',
           location: [item.locationCity, item.locationState].filter(Boolean).join(', '),
           description: item.description || '',
-          condition: item.condition || '',
+          // The form speaks labels ("New / Unused"); the API speaks enums (NEW_UNUSED).
+          condition: FORM_CONDITION[item.condition] || item.condition || '',
           conditionNote: item.conditionNote || '',
           quantity: item.quantity != null ? String(item.quantity) : '',
           unit: item.unit || 'Units',
@@ -720,7 +780,7 @@ export default function AddInventoryPage() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async ({ skipUpload = false } = {}) => {
     // One listing per click: a second press while the first is still in flight would create a
     // duplicate listing on the server.
     if (phase === 'processing') return;
@@ -728,7 +788,10 @@ export default function AddInventoryPage() {
     setPhase('processing');
 
     try {
-      const imageUrls = await resolveImageUrls({ skipUpload: saveWithoutImages });
+      // Passed in, not read from state: the "Save without photos" button sets the flag and calls
+      // this in the same tick, so the state value was still the old one and the same bad file was
+      // uploaded again.
+      const imageUrls = await resolveImageUrls({ skipUpload: skipUpload || saveWithoutImages });
 
       if (isEditing) {
         const updated = await updateInventoryItemApi(editId, toApiPayload(form, 'ACTIVE', imageUrls));
@@ -746,15 +809,17 @@ export default function AddInventoryPage() {
       setSavedId(saved.id);
       setPhase('intelligence');
     } catch (err) {
-      // Never claim success when the API refused the listing. An image failure sends the
-      // seller back to the photos step, where the message and the files both are.
+      // Never claim success when the API refused the listing, and never take the form away: the
+      // phase used to be set to a value nothing rendered, so the fields and the submit button
+      // disappeared and only the banner was left. The seller stays on the step they were on.
       if (err?.isImageError) {
-        setPhase('review');
+        setPhase('form');
         setStep(4);
         return;
       }
       setSubmitError(err?.message || 'The listing could not be saved. Please try again.');
-      setPhase('review');
+      setPhase('form');
+      if (isEditing) setStep(5);
     }
   };
 
@@ -780,14 +845,14 @@ export default function AddInventoryPage() {
             <div style={{ marginTop: 8, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => { setImageError(''); handleSubmit(); }}
+                onClick={() => { setImageError(''); handleSubmit({ skipUpload: false }); }}
                 style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Try the upload again
               </button>
               <button
                 type="button"
-                onClick={() => { setSaveWithoutImages(true); setImageError(''); handleSubmit(); }}
+                onClick={() => { setSaveWithoutImages(true); setImageError(''); handleSubmit({ skipUpload: true }); }}
                 style={{ border: '1px solid #92400e', background: '#92400e', color: '#fff', borderRadius: 8, padding: '6px 12px', fontWeight: 600, cursor: 'pointer' }}
               >
                 Save without photos

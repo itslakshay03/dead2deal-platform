@@ -101,6 +101,11 @@ export const normalizeOffer = (offer) => {
     offerPrice: num(offer.amount),
     targetPrice: num(offer.rfq?.requestedPrice),
     message: offer.message || offer.rfq?.message || '',
+    // Who wrote the words above. An offer can come from either party, so a fixed "Buyer message"
+    // heading printed the seller's own quote note under the buyer's name.
+    messageAuthor: offer.message
+      ? (offer.rfq?.buyer?.id && sender.id === offer.rfq.buyer.id ? 'buyer' : 'seller')
+      : (offer.rfq?.message ? 'buyer' : null),
     submittedAt: offer.createdAt,
     updatedAt: offer.updatedAt,
     status: OFFER_STATUS_MAP[offer.status] || offer.status,
@@ -137,6 +142,7 @@ export const normalizeRFQ = (rfq) => {
     offerPrice: null,
     targetPrice: num(rfq.requestedPrice),
     message: rfq.message || rfq.notes || '',
+    messageAuthor: rfq.message || rfq.notes ? 'buyer' : null,
     submittedAt: rfq.createdAt,
     updatedAt: rfq.updatedAt,
     status: RFQ_STATUS_MAP[rfq.status] || rfq.status,

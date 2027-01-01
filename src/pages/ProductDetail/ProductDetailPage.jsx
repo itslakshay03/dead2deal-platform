@@ -20,6 +20,18 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { formatINR } from '../../utils/currency.js';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
+/**
+ * Units are counted, not paid for: a whole number with Indian grouping and no decimals.
+ *
+ * Quantities went through the money formatter, so the same 2000 units read "2,000.00 units" in
+ * one place, "2000" in another and "24,000.00 units" in a third. One formatter for counts.
+ */
+const formatQty = (value) => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0';
+  return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n);
+};
+
 
 
 
@@ -210,9 +222,9 @@ export default function ProductDetailPage() {
     evidence.invoiceAvailable && 'Original invoice available',
     evidence.photos > 0 && `${evidence.photos} seller-provided photos`,
     product.condition && `${product.condition} — seller-declared`,
-    product.quantity && `${formatINR(product.quantity)} units available`,
+    product.quantity && `${formatQty(product.quantity)} units available`,
     evidence.videos > 0 && `${evidence.videos} seller-provided video${evidence.videos === 1 ? '' : 's'}`,
-    product.moq && `MOQ starting from ${formatINR(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`,
+    product.moq && `MOQ starting from ${formatQty(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`,
   ].filter(Boolean).slice(0, 6);
 
   // Only facts the listing actually carries: an attribute with no value used to render an empty
@@ -220,7 +232,7 @@ export default function ProductDetailPage() {
   const attributes = [
     { icon: Box, value: product.brand || product.category, label: product.brand ? 'Brand' : 'Category' },
     { icon: Tag, value: product.model || product.subcategory, label: product.model ? 'Model' : 'Type' },
-    { icon: Package, value: `${formatINR(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`, label: 'Available' },
+    { icon: Package, value: `${formatQty(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`, label: 'Available' },
     { icon: MapPin, value: product.location?.display, label: 'Location' },
   ].filter((attribute) => attribute.value);
 
@@ -231,8 +243,8 @@ export default function ProductDetailPage() {
     ['Category', product.category],
     ['Subcategory', product.subcategory],
     ['Condition (Seller-Declared)', product.condition],
-    ['Available Quantity', `${formatINR(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`],
-    ['Minimum Order Quantity', `${formatINR(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`],
+    ['Available Quantity', `${formatQty(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`],
+    ['Minimum Order Quantity', `${formatQty(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`],
     ['Price Per Unit', `₹${formatINR(product.pricePerUnit)}`],
     ['Location', product.location?.display],
     ['Listing Date', formatDate(product.listedOn)],
@@ -303,7 +315,7 @@ export default function ProductDetailPage() {
               {/* The order adds goods GST at checkout; the price here is the seller's, before tax. */}
               <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#6b7280' }}>Excludes GST, which is added on the order at the rate for this category.</p>
               <div className={styles.lotValue}>
-                <span>Total Estimated Lot Value ({formatINR(product.quantity)} units)</span>
+                <span>Total Estimated Lot Value ({formatQty(product.quantity)} units)</span>
                 <strong>₹{formatINR(lotValue)}</strong>
               </div>
 

@@ -190,9 +190,18 @@ class ApiClient {
         else message = 'An unexpected server error occurred. Please try again.';
       }
 
+      // A 500's sentence points at "the request id below", and the id travels in the body and in
+      // the X-Request-Id header. It was being dropped here, so the banner promised a number that
+      // was never printed. The id is now part of the message the screens show, and on the error.
+      const requestId = data?.requestId || response.headers.get('x-request-id') || null;
+      if (requestId && /request id/i.test(String(message))) {
+        message = `${String(message).replace(/\s*The request id below identifies it\.?/i, '')} If you contact support, quote request id ${requestId}.`;
+      }
+
       const error = new Error(message);
       error.status = response.status;
       error.data = data;
+      error.requestId = requestId;
       throw error;
     }
 

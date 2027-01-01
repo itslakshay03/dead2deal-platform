@@ -65,6 +65,7 @@ function OffersTable({ offers, isSeller, onChanged }) {
   const [quoteForm, setQuoteForm] = useState({ amount: '', message: '' });
   const [quoteBusy, setQuoteBusy] = useState(false);
   const [quoteError, setQuoteError] = useState(null);
+  const [quoteSent, setQuoteSent] = useState('');
 
   if (offers.length === 0) {
     return (
@@ -106,13 +107,20 @@ function OffersTable({ offers, isSeller, onChanged }) {
     setQuoteBusy(true);
     setQuoteError(null);
     try {
-      await sendOffer({
+      const offer = await sendOffer({
         rfqId: quoteFor.id,
         amount,
         quantity: Number(quoteFor.quantity) || 1,
         message: quoteForm.message || undefined,
       });
+      // The panel used to close on any answer. If the API did not actually hand back an offer,
+      // the seller was left believing one existed: say what happened instead.
+      if (!offer || !offer.id) {
+        setQuoteError('The platform accepted the request but did not return an offer. Reload the page and check the RFQ before sending it again.');
+        return;
+      }
       setQuoteFor(null);
+      setQuoteSent(`Quote sent: ₹${Number(amount).toLocaleString('en-IN')} per unit for ${Number(quoteFor.quantity) || 1} unit${Number(quoteFor.quantity) === 1 ? '' : 's'}. The buyer has been notified.`);
       if (onChanged) await onChanged();
     } catch (err) {
       setQuoteError(err?.message || 'The quote could not be sent.');
@@ -123,6 +131,11 @@ function OffersTable({ offers, isSeller, onChanged }) {
 
   return (
     <div className={styles.tableWrap}>
+      {quoteSent && (
+        <div role="status" style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: 13.5 }}>
+          {quoteSent}
+        </div>
+      )}
       <table className={styles.table}>
         <thead>
           <tr>
@@ -130,7 +143,7 @@ function OffersTable({ offers, isSeller, onChanged }) {
             {isSeller ? <th>Buyer</th> : <th>Seller</th>}
             <th>Product</th>
             <th>Quantity</th>
-            <th>Buyer Message</th>
+            <th>Message</th>
             <th>{isSeller ? 'Pricing & Offers' : 'Your Price / Target'}</th>
             <th>Submitted</th>
             <th>Status</th>
@@ -213,6 +226,11 @@ function OffersTable({ offers, isSeller, onChanged }) {
                     }}
                     title={msgSnippet}
                   >
+                    {offer.messageAuthor === 'seller' ? (
+                      <span style={{ display: 'block', fontStyle: 'normal', fontSize: '0.62rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-gray-400)' }}>
+                        Seller's note
+                      </span>
+                    ) : null}
                     "{msgSnippet}"
                   </div>
                 </td>

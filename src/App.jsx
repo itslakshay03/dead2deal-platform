@@ -1,5 +1,5 @@
 import React from 'react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
@@ -76,6 +76,48 @@ const AdminNotificationsPage = React.lazy(() => import('./pages/Admin/AdminNotif
 const AdminAuditLogsPage     = React.lazy(() => import('./pages/Admin/AdminAuditLogsPage'));
 const AdminSettingsPage      = React.lazy(() => import('./pages/Admin/AdminSettingsPage'));
 
+/**
+ * What a page shows while its code is still arriving.
+ *
+ * A lazy route used to spin forever with no navigation when its chunk never came back (a cold
+ * start on the host, a dropped request). Twelve seconds in, this says so and offers a way out,
+ * instead of leaving a blank page that looks like a dead site.
+ */
+function SlowRouteNotice() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 12000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!slow) return <Spinner />;
+
+  return (
+    <div role="alert" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, textAlign: 'center', fontFamily: 'Inter, system-ui, sans-serif', background: '#f9fafb' }}>
+      <h1 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', margin: 0 }}>This page is taking longer than it should</h1>
+      <p style={{ color: '#475569', fontSize: 14, maxWidth: 420, margin: 0 }}>
+        The page has not finished loading. Your account is unaffected and nothing has been saved twice.
+        Try again, and if it keeps happening, come back in a minute.
+      </p>
+      <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          style={{ background: '#047857', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 18px', fontWeight: 700, cursor: 'pointer' }}
+        >
+          Try again
+        </button>
+        <a
+          href={`${import.meta.env.BASE_URL || '/'}marketplace`}
+          style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#0f172a', borderRadius: 8, padding: '10px 18px', fontWeight: 700, textDecoration: 'none' }}
+        >
+          Go to the marketplace
+        </a>
+      </div>
+    </div>
+  );
+}
+
 const Spinner = () => (
   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#f9fafb' }}>
     <div style={{ width: 40, height: 40, border: '3px solid #e5e7eb', borderTopColor: '#059669', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
@@ -149,7 +191,7 @@ export default function App() {
         <EmailVerificationBanner />
         <NotificationsProvider>
           <CommerceProvider>
-            <React.Suspense fallback={<Spinner />}>
+            <React.Suspense fallback={<SlowRouteNotice />}>
               {/* A target for the skip link. The pages own their <main> landmarks, so this stays a
                   plain container: wrapping them in a second main produced duplicate landmarks. */}
               <div id="main-content" tabIndex={-1}>
@@ -190,6 +232,9 @@ export default function App() {
                 {/* ── Auth Pages ── */}
                 <Route path="/login"           element={<LoginPage />} />
                 <Route path="/admin-login"     element={<AdminLoginPage />} />
+                {/* The address an administrator actually types. It used to fall through to the
+                    404 while the real desk sign-in lived at /admin-login. */}
+                <Route path="/admin/login"     element={<Navigate to="/admin-login" replace />} />
                 <Route path="/signup"          element={<SignupPage />} />
                 {/* /register is the address people guess and link to; it used to 404. */}
                 <Route path="/register"        element={<Navigate to="/signup" replace />} />

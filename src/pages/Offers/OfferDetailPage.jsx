@@ -342,6 +342,13 @@ export default function OfferDetailPage() {
       e.offerPrice = 'Enter a valid offer price.';
     if (!sendOfferForm.quantity || Number(sendOfferForm.quantity) <= 0)
       e.quantity = 'Enter a valid quantity.';
+    // These two are marked required on the form and were never checked, so a quote went out with
+    // the delivery terms silently missing.
+    if (!String(sendOfferForm.deliveryTimeline || '').trim())
+      e.deliveryTimeline = 'Say when you can deliver, so the buyer can compare quotes.';
+    const validity = Number(sendOfferForm.validFor);
+    if (!Number.isFinite(validity) || validity < 1 || validity > 30)
+      e.validFor = 'Offer validity is between 1 and 30 days.';
     // Anti-circumvention: block contact info in seller offer messages
     if (sendOfferForm.message) {
       const guard = checkContactGuard(sendOfferForm.message);
@@ -358,7 +365,12 @@ export default function OfferDetailPage() {
         rfqId: offer.id,
         amount: Number(sendOfferForm.offerPrice),
         quantity: Number(sendOfferForm.quantity),
-        message: sendOfferForm.message || undefined,
+        // The API stores one message, so the delivery terms go in it rather than being collected
+        // and thrown away.
+        message: [
+          sendOfferForm.message && sendOfferForm.message.trim(),
+          `Delivery: ${sendOfferForm.deliveryTimeline.trim()}. Offer valid ${Number(sendOfferForm.validFor)} day${Number(sendOfferForm.validFor) === 1 ? '' : 's'}.`,
+        ].filter(Boolean).join(' '),
       }),
       {
         onSuccess: () => {
@@ -493,7 +505,9 @@ export default function OfferDetailPage() {
               </div>
               {offer.message && (
                 <div className={styles.dataRow}>
-                  <span className={styles.dataLabel}>Buyer Message</span>
+                  <span className={styles.dataLabel}>
+                    {offer.messageAuthor === 'seller' ? "Seller's note" : 'Buyer message'}
+                  </span>
                   <span className={styles.dataValue} style={{ fontWeight: 'normal', color: 'var(--color-gray-600)', fontStyle: 'italic' }}>
                     "{offer.message}"
                   </span>

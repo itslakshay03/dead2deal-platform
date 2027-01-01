@@ -165,7 +165,14 @@ export default function InventoryPage() {
 
   const handleDelete = async (id) => {
     // A window.confirm is suppressed in embedded browsers, which made this button look dead.
-    if (pendingArchive !== id) { setPendingArchive(id); return; }
+    // The label says "Delete" because that is what happens to a listing with no orders: the row
+    // is removed, and there is no undo. A listing with orders is moved to Draft instead, and the
+    // notice below says so. Calling it "Archive" promised a state that does not exist.
+    if (pendingArchive !== id) {
+      setPendingArchive(id);
+      setNotice('Delete removes this listing for good; it cannot be undone. A listing with orders is moved to Draft instead, so its order history survives.');
+      return;
+    }
     setPendingArchive(null);
     setLoadError('');
     try {
@@ -403,9 +410,9 @@ export default function InventoryPage() {
                             <button
                               className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
                               onClick={() => handleDelete(item.id)}
-                              title="Confirm archive"
+                              title="Delete this listing permanently"
                             >
-                              Confirm archive
+                              Yes, delete permanently
                             </button>
                             <button
                               className={styles.actionBtn}
@@ -419,9 +426,9 @@ export default function InventoryPage() {
                           <button
                             className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
                             onClick={() => handleDelete(item.id)}
-                            title="Archive"
+                            title="Delete this listing permanently"
                           >
-                            Archive
+                            Delete
                           </button>
                         )}
                       </div>

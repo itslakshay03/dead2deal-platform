@@ -240,7 +240,7 @@ export const offerRepository = {
               userId: rfq.buyerId,
               type: 'OFFER_ACCEPTED',
               title: 'Deal Accepted!',
-              message: `Offer on RFQ #${rfq.id.slice(0, 8)} has been accepted. Order #${existingOrder.id.slice(0, 8)} generated.`,
+              message: `Offer on RFQ #${rfq.id.slice(0, 8)} has been accepted. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} generated.`,
             },
           });
 
@@ -249,7 +249,7 @@ export const offerRepository = {
               userId: rfq.sellerId,
               type: 'DEAL_ACCEPTED',
               title: 'Deal Confirmed!',
-              message: `Deal confirmed for ₹${offer.amount}/unit. Order #${existingOrder.id.slice(0, 8)} ready for processing.`,
+              message: `Deal confirmed for ₹${offer.amount}/unit. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} ready for processing.`,
             },
           });
         }

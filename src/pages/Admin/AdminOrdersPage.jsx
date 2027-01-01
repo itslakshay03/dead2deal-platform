@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
-import { downloadInvoice } from '../../services/orderService';
+import { downloadInvoice, cancelOrder } from '../../services/orderService';
 import { refundPayment } from '../../services/paymentService';
 import { sellerPayout } from '../../utils/money';
 import { formatINR } from '../../utils/currency';
@@ -33,6 +33,9 @@ export default function AdminOrdersPage() {
   const [invoiceError, setInvoiceError] = useState(null);
   const [refundState, setRefundState] = useState({ busy: false, message: '', error: '', confirm: false, reason: '' });
   const [invoiceBusy, setInvoiceBusy] = useState(false);
+  // Status control for the desk. The detail modal was read-only while Refund was live, so an
+  // operator could take money out of an order but not move the order itself.
+  const [statusState, setStatusState] = useState({ next: '', busy: false, message: '', error: '', confirmCancel: false });
 
   const fetchOrders = useCallback(async () => {
     setLoading(true);
@@ -324,6 +327,78 @@ export default function AdminOrdersPage() {
                 {' '}The commission rate shown ({detail.commissionPercent != null ? `${detail.commissionPercent}%` : 'the current rate'}) is a platform placeholder, not a rate agreed with the client — the client sets their own rate in Settings.
               </p>
             )}
+            {!detail.loading && (
+              <div style={{ marginTop: 18, padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: 12, background: '#f8fafc' }}>
+                <p style={{ margin: '0 0 8px', fontSize: 12.5, fontWeight: 700, color: '#0f172a' }}>
+                  Move this order
+                </p>
+                <p style={{ margin: '0 0 10px', fontSize: 12, color: '#64748b' }}>
+                  Every change is written to the audit log with your account as the actor.
+                </p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <select
+                    aria-label="New order status"
+                    value={statusState.next}
+                    onChange={(e) => setStatusState((st) => ({ ...st, next: e.target.value, message: '', error: '' }))}
+                    style={{ padding: '7px 9px', fontSize: 13, borderRadius: 8, border: '1px solid #cbd5e1' }}
+                  >
+                    <option value="">Choose a status…</option>
+                    {['PROCESSING', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED', 'CANCELLED']
+                      .filter((option) => option !== detail.status)
+                      .map((option) => (
+                        <option key={option} value={option}>{option.replace('_', ' ').toLowerCase()}</option>
+                      ))}
+                  </select>
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}
+                    disabled={!statusState.next || statusState.busy}
+                    onClick={async () => {
+                      setStatusState((st) => ({ ...st, busy: true, message: '', error: '' }));
+                      try {
+                        await adminService.updateOrderStatus(detail.id, { status: statusState.next });
+                        setStatusState({ next: '', busy: false, message: `Order moved to ${statusState.next.replace('_', ' ').toLowerCase()}.`, error: '', confirmCancel: false });
+                        await fetchOrders();
+                        const refreshed = await adminService.getOrder(detail.id);
+                        setDetail(refreshed?.order || detail);
+                      } catch (err) {
+                        setStatusState((st) => ({ ...st, busy: false, error: err?.message || 'The status could not be changed.' }));
+                      }
+                    }}
+                  >
+                    {statusState.busy ? 'Saving…' : 'Save status'}
+                  </button>
+                  {/* Cancelling is not just a status: the stock goes back on the listing and any
+                      unpaid payment intent is closed. It uses the same path the buyer uses. */}
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnSecondary} ${styles.btnSm}`}
+                    disabled={statusState.busy || ['CANCELLED', 'DELIVERED', 'COMPLETED'].includes(detail.status)}
+                    onClick={async () => {
+                      if (!statusState.confirmCancel) {
+                        setStatusState((st) => ({ ...st, confirmCancel: true, message: '', error: '' }));
+                        return;
+                      }
+                      setStatusState((st) => ({ ...st, busy: true, confirmCancel: false, message: '', error: '' }));
+                      try {
+                        await cancelOrder(detail.id, 'Cancelled from the admin order desk');
+                        setStatusState({ next: '', busy: false, message: 'Order cancelled; its stock is back on the listing.', error: '', confirmCancel: false });
+                        await fetchOrders();
+                        const refreshed = await adminService.getOrder(detail.id);
+                        setDetail(refreshed?.order || detail);
+                      } catch (err) {
+                        setStatusState((st) => ({ ...st, busy: false, error: err?.message || 'The order could not be cancelled.' }));
+                      }
+                    }}
+                  >
+                    {statusState.confirmCancel ? 'Yes, cancel and return the stock' : 'Cancel this order'}
+                  </button>
+                </div>
+                {statusState.message && <p role="status" style={{ margin: '8px 0 0', fontSize: 12.5, color: '#047857' }}>{statusState.message}</p>}
+                {statusState.error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 12.5, color: '#b91c1c' }}>{statusState.error}</p>}
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: 10, marginTop: 18, flexWrap: 'wrap' }}>
               {detail.invoiceNumber && (
                 <button

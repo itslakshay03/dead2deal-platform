@@ -76,10 +76,29 @@ export function saveSession(user) {
   }
 }
 
+/**
+ * Listing drafts are keyed per account (`d2d_inventory_draft:<userId>`). They are the account's
+ * own unsaved typing, so signing out removes them: the next person on this browser must not find
+ * the previous seller's half-written listing waiting for them.
+ */
+export function clearInventoryDrafts() {
+  try {
+    const doomed = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith('d2d_inventory_draft')) doomed.push(key);
+    }
+    doomed.forEach((key) => localStorage.removeItem(key));
+  } catch (err) {
+    console.warn('Failed to clear listing drafts:', err);
+  }
+}
+
 export function clearSession() {
   try {
     localStorage.removeItem(STORAGE_KEY);
     apiClient.clearTokens();
+    clearInventoryDrafts();
   } catch (err) {
     console.warn('Failed to clear session:', err);
   }

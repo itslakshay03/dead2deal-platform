@@ -328,3 +328,35 @@
     grid-template-columns: 1fr;
   }
 }
+
+/*
+ * 390px is the narrowest phone the platform is used on. A grid child defaults to min-width: auto,
+ * so a long address, a URL or an email inside a card pushed the column wider than the viewport and
+ * the page clipped on the right instead of wrapping. The columns are allowed to shrink, and the
+ * long strings inside them break.
+ */
+@media (max-width: 480px) {
+  .hero { padding: 3rem 1rem 2.5rem; }
+  .heroTitle { font-size: 2rem; }
+  .mainSection { padding: 2.5rem 1rem 3rem; }
+  .infoHeading { font-size: 1.5rem; }
+  .contactGrid { gap: 2rem; }
+  .contactGrid > *,
+  .formCol,
+  .infoCol,
+  .contactCard,
+  .formCard,
+  .trustBox { min-width: 0; }
+  .page p,
+  .page h1,
+  .page h2,
+  .page h3,
+  .page h4,
+  .page a,
+  .page span,
+  .page li,
+  .address { overflow-wrap: anywhere; word-break: break-word; }
+  .formInput,
+  .formSelect,
+  .formTextarea { min-width: 0; max-width: 100%; }
+}

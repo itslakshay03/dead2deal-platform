@@ -11,7 +11,7 @@ import { CONTACT, mailto } from '../../config/contact';
 export default function PrivacyPage() {
   usePageMeta({
     title: 'Privacy Policy | Dead2Deal',
-    description: "What Dead2Deal collects, why, and how long it keeps it. Placeholder wording until the client's own policy replaces it.",
+    description: "What Dead2Deal collects, why, and how long it keeps it. Draft wording, published for review before the platform opens to trade.",
   });
   return (
     <div className={styles.page}>

@@ -19,7 +19,7 @@ export default function PolicyPage({ slug }) {
 
   usePageMeta({
     title: policy ? `${policy.title} | Dead2Deal` : 'Dead2Deal',
-    description: policy ? `${policy.title} for the Dead2Deal platform. Placeholder wording until the client's own policy replaces it.` : undefined,
+    description: policy ? `${policy.title} for the Dead2Deal platform. Draft wording, published for review before the platform opens to trade.` : undefined,
   });
 
   if (!policy) {

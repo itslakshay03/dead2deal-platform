@@ -11,7 +11,7 @@ import { CONTACT, mailto } from '../../config/contact';
 export default function TermsPage() {
   usePageMeta({
     title: 'Terms of Service | Dead2Deal',
-    description: "The terms that govern use of the Dead2Deal platform. Placeholder wording until the client's own terms replace it.",
+    description: "The terms that govern use of the Dead2Deal platform. Draft wording, published for review before the platform opens to trade.",
   });
   return (
     <div className={styles.page}>

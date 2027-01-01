@@ -18,7 +18,7 @@ export default function RefundPolicyPage() {
   usePageMeta({
     title: 'Refund and Cancellation Policy | Dead2Deal',
     description:
-      "When an order can be cancelled, when money comes back, and how a dispute turns into a refund. Placeholder wording until the client's own policy replaces it.",
+      "When an order can be cancelled, when money comes back, and how a dispute turns into a refund. Draft wording, published for review before the platform opens to trade.",
   });
 
   return (

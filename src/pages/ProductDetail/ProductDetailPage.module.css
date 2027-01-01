@@ -113,8 +113,11 @@
   .sidebar { display: flex; }
   .productInfo h1 { font-size: 1.75rem; }
   .detailsSection { margin-top: 20px; }
-  .tabs { display: flex; overflow-x: auto; padding: 0 8px; }
-  .tabs button { flex: 0 0 auto; padding: 0 16px; }
+  /* Five tabs in a fixed grid put Reviews off the right edge at 390px, where it could not be
+     reached or tapped. They wrap now, so every tab stays visible, and the strip can still scroll
+     if a longer label is added later. */
+  .tabs { display: flex; flex-wrap: wrap; overflow-x: auto; padding: 0 8px; }
+  .tabs button { flex: 0 0 auto; padding: 0 14px; min-height: 46px; }
   .specGrid { grid-template-columns: 1fr; }
   .specGrid > div:nth-last-child(-n+2) { border-bottom: 1px solid #e2e8f0; }
   .specGrid > div:last-child { border-bottom: 0; }

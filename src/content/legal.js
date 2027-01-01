@@ -9,9 +9,9 @@
 export const PLACEHOLDER = true;
 
 export const PLACEHOLDER_NOTICE = {
-  title: 'Placeholder text, not the client\'s agreement',
+  title: 'Pre-launch draft',
   body:
-    'The wording on this page is a draft written by the build team to show the layout. It is not legal advice and it is not a contract. The client\'s own terms replace it before launch, edited in one place: src/content/legal.js.',
+    'This page is being finalised before the platform opens to trade. The wording below is a working draft and may still change; the final version will be published here before launch. If you need something settled now, write to the team through the contact page and we will confirm it in writing.',
 };
 
 export const LEGAL_PAGES = {
