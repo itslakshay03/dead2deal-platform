@@ -663,9 +663,6 @@ export async function downloadInvoice(req, res, next) {
     const seller = order.seller || {};
     const buyer = order.buyer || {};
     const item = order.inventoryItem || {};
-    // Stored split first; for an order written before it was computed, the same figures the order
-    // page shows, derived from the delivery address and the seller's state.
-    Object.assign(order, taxSplitFor(order));
 
     // The counterparty select nests the company and carries no GSTIN, and the user record's
     // companyId is not in that projection either - so the lookup key is the nested company id.
@@ -681,6 +678,10 @@ export async function downloadInvoice(req, res, next) {
     const companyById = new Map(companies.map((c) => [c.id, c]));
     seller.company = companyById.get(seller.company?.id) || seller.company || null;
     buyer.company = companyById.get(buyer.company?.id) || buyer.company || null;
+    // The split is computed AFTER the company records are reloaded. Computed before, the supplier
+    // state came from the listing fallback because the GSTIN had not been read yet, and this
+    // document then carried a different split from the order page it belongs to.
+    Object.assign(order, taxSplitFor(order));
     const money = (value) => (value === null || value === undefined ? null : Number(value));
     const inr = (value) => (value === null || value === undefined
       ? '-'
@@ -809,6 +810,9 @@ export async function downloadInvoice(req, res, next) {
 
     const pdf = simplePdf(lines);
     res.setHeader('Content-Type', 'application/pdf');
+    // A tax document must never be served from a cache with an older split on it.
+    res.setHeader('Cache-Control', 'no-store, private, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
     // Named after the invoice number the buyer quotes, not a slice of the order id. Slashes are
     // not allowed in a filename.
     const fileBase = String(order.invoiceNumber || order.id.slice(0, 8)).replace(/[^A-Za-z0-9-]+/g, '-');
