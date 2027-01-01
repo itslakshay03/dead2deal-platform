@@ -60,15 +60,18 @@ export const auditLogRepository = {
    * PlatformSetting and Company entity types could only be found by scrolling.
    */
   async facets() {
-    // Distinct values, not a groupBy: the aggregate form failed on this table and the failure was
-    // caught, so the page fell back to its hand-written list and the new action types stayed
-    // unfilterable.
-    const [actions, entityTypes] = await Promise.all([
-      db.auditLog.findMany({ distinct: ['action'], select: { action: true }, orderBy: { action: 'asc' } }),
-      db.auditLog.findMany({ distinct: ['entityType'], select: { entityType: true }, orderBy: { entityType: 'asc' } }),
+    // Distinct values straight from the table. Prisma's findMany({ distinct }) applies the
+    // distinct in memory over the rows it fetched and the orderBy on an enum column made the
+    // whole call fail, so the menu only ever showed what the current page happened to hold -
+    // ORDER_BREAKDOWN_RECONSTRUCTED sat on page 2 and could not be filtered for.
+    const [actionRows, entityRows] = await Promise.all([
+      db.$queryRaw`SELECT DISTINCT "action"::text AS value FROM "AuditLog" WHERE "action" IS NOT NULL ORDER BY 1`,
+      db.$queryRaw`SELECT DISTINCT "entityType"::text AS value FROM "AuditLog" WHERE "entityType" IS NOT NULL ORDER BY 1`,
     ]);
-    const shape = (rows, key) => rows.map((row) => row[key]).filter(Boolean);
-    return { actions: shape(actions, 'action'), entityTypes: shape(entityTypes, 'entityType') };
+    return {
+      actions: (actionRows || []).map((row) => row.value).filter(Boolean),
+      entityTypes: (entityRows || []).map((row) => row.value).filter(Boolean),
+    };
   },
 
   async findById(id) {
