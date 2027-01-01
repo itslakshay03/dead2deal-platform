@@ -10,7 +10,7 @@ export const POLICIES = {
   returns: {
     title: 'Returns Policy',
     eyebrow: 'Goods & Disputes',
-    subtitle: 'Not dated and not yet in force. This is placeholder wording, not the client\'s policy.',
+    subtitle: 'Not dated and not yet in force. The wording on this page is a pre-launch draft and will be replaced by the published policy before the platform opens to trade.',
     intro:
       'What happens when goods arrive damaged, short, or different from the listing, and how a return is recorded on the platform.',
     sections: [
@@ -51,7 +51,7 @@ export const POLICIES = {
   shipping: {
     title: 'Shipping and Delivery Policy',
     eyebrow: 'Logistics',
-    subtitle: 'Not dated and not yet in force. This is placeholder wording, not the client\'s policy.',
+    subtitle: 'Not dated and not yet in force. The wording on this page is a pre-launch draft and will be replaced by the published policy before the platform opens to trade.',
     intro:
       'How goods move from the seller to the buyer, what the platform records, and who is responsible at each step.',
     sections: [
@@ -91,7 +91,7 @@ export const POLICIES = {
   cookies: {
     title: 'Cookie Policy',
     eyebrow: 'Data Protection',
-    subtitle: 'Not dated and not yet in force. This is placeholder wording, not the client\'s policy.',
+    subtitle: 'Not dated and not yet in force. The wording on this page is a pre-launch draft and will be replaced by the published policy before the platform opens to trade.',
     intro: 'What this site stores on your device, and why.',
     sections: [
       {
@@ -123,7 +123,7 @@ export const POLICIES = {
   grievance: {
     title: 'Grievance Officer',
     eyebrow: 'Redressal',
-    subtitle: 'Not dated and not yet in force. The officer\'s name and contact are the client\'s to appoint and publish.',
+    subtitle: 'Not dated and not yet in force. The grievance officer\'s name and contact are being finalised before launch; until this page names them, write to the team through the contact page and your complaint will be routed to the officer when the appointment is published.',
     intro:
       'Who to write to when something has gone wrong and the normal support route has not resolved it.',
     sections: [

@@ -124,13 +124,34 @@ export async function getOrderById(req, res, next) {
     }
 
     // The timeline the buyer sees: every recorded status change, oldest first.
-    const statusEvents = await listStatusEvents(order.id).catch(() => []);
+    let statusEvents = await listStatusEvents(order.id).catch(() => []);
+
+    // The payment on this order, so the page can say what the money is doing without a second
+    // request that may return a different set of rows.
+    const payment = await db.payment
+      .findFirst({ where: { orderId: order.id }, orderBy: { createdAt: 'desc' } })
+      .catch(() => null);
+
+    // An order created before the status event table was written to has no rows, and the page then
+    // told the buyer nothing had ever happened to their order. The order row itself is the record
+    // of where it stands, so it supplies a single event rather than an empty story.
+    if (!statusEvents || statusEvents.length === 0) {
+      statusEvents = [{
+        id: `order-${order.id}`,
+        status: order.status,
+        note: 'Order placed',
+        actorRole: 'BUYER',
+        createdAt: order.createdAt,
+        derived: true,
+      }];
+    }
 
     res.status(200).json({
       success: true,
       order: {
         ...order,
         ...taxSplitFor(order),
+        payment,
         inventoryItem: toPublicProduct(order.inventoryItem),
         statusEvents,
       },

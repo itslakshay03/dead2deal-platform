@@ -47,11 +47,13 @@ export default function ResetPasswordPage() {
     setTimeout(() => navigate('/login', { replace: true }), 2500);
   };
 
-  if (!token) {
+  // A token that cannot be a real one (a truncated or hand-edited link) is an invalid link, not a
+  // missing field: say that instead of asking the person to retype something.
+  if (!token || token.length < 20) {
     return (
       <AuthLayout
-        title="Reset link is incomplete"
-        subtitle="This link is missing its token."
+        title="This reset link is invalid"
+        subtitle="The link is incomplete or has expired. Request a new one and use the newest email."
         altText="Need a new link?"
         altLinkText="Request another reset email"
         altLinkTo="/forgot-password"

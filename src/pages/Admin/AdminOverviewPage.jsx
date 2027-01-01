@@ -111,7 +111,7 @@ export default function AdminOverviewPage() {
               {(data?.recentOrders || []).length === 0 && <p style={{ color: '#6b7280', fontSize: 13 }}>No orders yet.</p>}
               {(data?.recentOrders || []).map((o) => (
                 <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #f3f4f6', fontSize: 13 }}>
-                  <span style={{ fontFamily: 'monospace', color: '#6b7280' }}>#{String(o.id).slice(0, 8)}</span>
+                  <span style={{ fontFamily: 'monospace', color: '#6b7280' }}>{o.invoiceNumber || 'Not numbered'}</span>
                   <span style={{ color: '#111827', fontWeight: 600 }}>{inr(o.totalAmount)}</span>
                   <span style={{ color: '#6b7280' }}>{o.status}</span>
                 </div>

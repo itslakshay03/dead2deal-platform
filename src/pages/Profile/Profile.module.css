@@ -403,3 +403,11 @@
   justify-content: space-between;
   margin-bottom: 1rem;
 }
+
+/* 390px: the stats strip is a flex row of fixed-width boxes, so "Member since" was cut off at the
+   right edge. The boxes wrap onto a second line and may shrink. */
+@media (max-width: 640px) {
+  .statsStrip { flex-wrap: wrap; gap: 0.6rem; }
+  .statBox { flex: 1 1 40%; min-width: 0; padding: 0.6rem 0.75rem; }
+  .statBox strong { font-size: 1rem; }
+}

@@ -32,7 +32,7 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(20, 'Reset token is required'),
+  token: z.string().min(20, 'This reset link is invalid or has expired. Request a new reset email.'),
   // The sign-up screen asks for 8; the API used to accept 6, so a 6-character password
   // created through the API was weaker than the product said it was.
   password: z.string().min(8, 'Password must be at least 8 characters long'),
