@@ -305,6 +305,8 @@ test('an admin refund on an unshipped order cancels it and returns the stock', a
     const p = await seedParties(api, { quantity: 10, unitPrice: 1000 });
     const before = await prisma.inventoryItem.findUnique({ where: { id: p.itemId } });
     const { order, payment } = await makePayment(api, p, 2);
+    const reserved = await prisma.inventoryItem.findUnique({ where: { id: p.itemId } });
+    assert.equal(Number(reserved.quantity), Number(before.quantity) - 2, 'placing the order reserves the stock');
     const { raw, eventId } = capturedBody(payment);
     await fetch(`${baseUrl}/payments/webhook`, {
       method: 'POST',
@@ -323,7 +325,7 @@ test('an admin refund on an unshipped order cancels it and returns the stock', a
     const storedOrder = await prisma.order.findUnique({ where: { id: order.id } });
     assert.equal(storedOrder.status, 'CANCELLED', 'a refunded order must not stay live');
     const after = await prisma.inventoryItem.findUnique({ where: { id: p.itemId } });
-    assert.equal(Number(after.quantity), Number(before.quantity) + 2, 'the stock is back on the listing');
+    assert.equal(Number(after.quantity), Number(before.quantity), 'the stock is back on the listing');
 
     const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
     const refundEvent = events.find((e) => e.type === 'PAYMENT_REFUNDED');
