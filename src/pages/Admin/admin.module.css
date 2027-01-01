@@ -639,6 +639,44 @@
   }
 }
 
+/* The audit payload is a JSON blob that can run to several hundred characters. Left on one line
+   it set the width of the whole table: the table grew past the card, the metadata column sat off
+   screen, and the row became so tall that the timestamp and actor cells read as empty beside it.
+   The blob now wraps inside a fixed measure, and every cell starts at the top of its row. */
+.auditTable td {
+  vertical-align: top;
+}
+
+.auditMeta {
+  display: block;
+  max-width: 320px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.45;
+  background: #f8fafc;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: #334155;
+}
+
+/* The orders desk has seven columns. The shared phone rules give four of them fixed percentage
+   widths, which on this table landed on the buyer, seller and total cells and drew them on top of
+   each other at 375px, with the status pill cut to "PROCESSIN". This table keeps its natural
+   width and scrolls sideways inside its wrapper instead; the Detail column stays pinned. */
+@media (max-width: 700px) {
+  .ordersTable {
+    table-layout: auto;
+    min-width: 780px;
+  }
+
+  .ordersTable th,
+  .ordersTable td {
+    white-space: nowrap;
+  }
+}
+
 /* The users row: four columns on a desk, stacked on a phone.
    The grid used to be 1.6fr 0.8fr 1fr auto with five children (the two action buttons counted as
    separate cells), so the role, status and buttons misaligned and every row doubled in height. */
@@ -661,7 +699,9 @@
 
 @media (max-width: 900px) {
   .userRow {
-    grid-template-columns: 1fr auto;
+    /* minmax(0, 1fr), not 1fr: a bare 1fr cannot shrink below the email's width, so the row grew
+       wider than its card at 375px and the role label was drawn past the card's right edge. */
+    grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
   }
   .userActions {

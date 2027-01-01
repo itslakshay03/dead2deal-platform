@@ -29,6 +29,11 @@ body {
   background-color: var(--color-gray-50);
   min-height: 100vh;
   overflow-x: hidden;
+  /* The cookie notice is fixed to the bottom of the viewport, so on a phone it sat on top of the
+     last line of the page: the footer's links and the bottom of every page were under it until it
+     was dismissed. The notice publishes its own height, and the page keeps that much space clear
+     while it is up. The email notice, when it is also on screen, adds its own height on top. */
+  padding-bottom: var(--cookie-banner-height, 0px);
 }
 
 #root {

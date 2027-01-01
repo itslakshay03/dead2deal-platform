@@ -19,6 +19,15 @@
       nav { display: flex; gap: 18px; flex-wrap: wrap; }
       nav a { color: #cbd5e1; text-decoration: none; font-size: 0.86rem; font-weight: 600; }
       nav a:hover { color: #fff; }
+      /* The account block sits at the far end of the bar, the way it does inside the app: the
+         person's name with a small avatar, and a bordered button for signing out. It used to be
+         one more grey marketing link at the end of the nav row, which read as another page. */
+      .account { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+      .who { display: inline-flex; align-items: center; gap: 8px; color: #e2e8f0; font-size: 0.82rem; font-weight: 600; max-width: 220px; }
+      .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .avatar { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: linear-gradient(135deg, #059669, #10b981); display: inline-grid; place-items: center; font-size: 0.7rem; font-weight: 800; color: #fff; letter-spacing: 0.02em; }
+      .signout { border: 1px solid rgba(255, 255, 255, 0.35); background: transparent; color: #fff; border-radius: 9px; padding: 7px 13px; font-family: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+      .signout:hover { background: rgba(255, 255, 255, 0.12); }
       main { flex: 1; display: grid; place-items: center; padding: 40px 20px; }
       .card { max-width: 520px; width: 100%; text-align: center; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 36px 28px; }
       .code { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: #059669; font-weight: 800; }
@@ -37,6 +46,10 @@
         nav a { font-size: 0.8rem; }
         .card { padding: 28px 18px; }
         h1 { font-size: 1.3rem; }
+        /* On a phone the account takes its own line: the name on the left, the button on the
+           right, instead of being squeezed in beside six nav links. */
+        .account { margin-left: 0; width: 100%; justify-content: space-between; }
+        .who { max-width: 60%; }
       }
     </style>
   </head>

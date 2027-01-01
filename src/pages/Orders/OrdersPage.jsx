@@ -368,7 +368,10 @@ export default function OrdersPage() {
                                   Cancel
                                 </button>
                               </div>
-                              <span style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.35 }}>
+                              {/* Wrapped, not one long line: the sentence is wider than the action
+                                  column, and a nowrap line pushed the table past the card so its
+                                  second half was cut off at the right edge at 1280. */}
+                              <span style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.35, whiteSpace: 'normal', maxWidth: 215 }}>
                                 Optional. The buyer sees these on the order and can track the parcel.
                               </span>
                               {dispatch.error && <span role="alert" style={{ fontSize: 11.5, color: '#b91c1c' }}>{dispatch.error}</span>}

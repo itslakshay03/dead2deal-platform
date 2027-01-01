@@ -216,9 +216,9 @@ export default function AdminAuditLogsPage() {
                     <td style={{ fontFamily: 'monospace', fontSize: 12, color: '#64748b' }}>
                       {log.entityId}
                     </td>
-                    <td style={{ fontSize: 12, color: '#334155', maxWidth: 260 }}>
+                    <td style={{ fontSize: 12, color: '#334155' }}>
                       {log.metadata ? (
-                        <code style={{ fontSize: 11, background: '#f8fafc', padding: '2px 4px', borderRadius: 3 }}>
+                        <code className={styles.auditMeta} title={JSON.stringify(log.metadata)}>
                           {JSON.stringify(log.metadata)}
                         </code>
                       ) : (
