@@ -108,10 +108,10 @@ model User {
   role         Role     @default(BUYER)
   status       Status   @default(ACTIVE)
   companyId    String?
-  // Signing out ends the access token too. A JWT is valid until it expires, so without a cutoff a
-  // signed-out session kept working for up to the access token's lifetime; every token issued
-  // before this instant is refused.
-  tokenValidFrom DateTime?
+  // Signing out ends the access token too. A JWT is valid until it expires, so without this a
+  // signed-out session kept working for up to the access token's lifetime. The number is carried in
+  // every token and raised on sign-out; a token that names an older one is refused.
+  tokenVersion Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

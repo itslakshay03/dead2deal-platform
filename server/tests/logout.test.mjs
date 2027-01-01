@@ -53,7 +53,7 @@ test('signing in again after signing out works', async () => {
   await api('POST', '/auth/logout', { token: buyer.token, body: {} });
 
   const login = await api('POST', '/auth/login', {
-    body: { email: buyer.email, password: buyer.password, portal: 'buyer' },
+    body: { email: buyer.email, password: buyer.password, portal: 'portal' },
   });
   assert.equal(login.status, 200, JSON.stringify(login.body));
 

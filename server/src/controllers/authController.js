@@ -99,6 +99,8 @@ export async function register(req, res, next) {
       role: newUser.role,
       name: newUser.name,
       companyId: newUser.companyId,
+      // The version this token belongs to. Signing out raises it, which retires this token.
+      tokenVersion: newUser.tokenVersion || 0,
     };
 
     const accessToken = generateAccessToken(tokenPayload);
@@ -220,6 +222,7 @@ export async function login(req, res, next) {
       role: user.role,
       name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       companyId: user.companyId,
+      tokenVersion: user.tokenVersion || 0,
     };
 
     const accessToken = generateAccessToken(tokenPayload);
@@ -277,7 +280,7 @@ export async function logout(req, res, next) {
         const decoded = verifyAccessToken(accessToken);
         if (decoded?.id) {
           await db.user
-            .update({ where: { id: decoded.id }, data: { tokenValidFrom: new Date() } })
+            .update({ where: { id: decoded.id }, data: { tokenVersion: { increment: 1 } } })
             .catch(() => null);
         }
       } catch {
@@ -390,6 +393,7 @@ export async function refreshToken(req, res, next) {
       role: user.role,
       name: user.name || `${user.firstName || ''} ${user.lastName || ''}`.trim(),
       companyId: user.companyId,
+      tokenVersion: user.tokenVersion || 0,
     };
 
     const newAccessToken = generateAccessToken(tokenPayload);
