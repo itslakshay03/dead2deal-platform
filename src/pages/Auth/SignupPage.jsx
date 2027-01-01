@@ -213,6 +213,7 @@ export default function SignupPage() {
                 <div className={f.inputWrap}>
                   <input id="su-password" type={showPwd ? 'text' : 'password'}
                     className={`${f.input} ${f.inputPadRight} ${errors.password ? f.inputError : ''}`}
+                    aria-invalid={Boolean(errors.password)}
                     placeholder="Min. 8 characters"
                     value={form.password} onChange={e => setField('password', e.target.value)} maxLength={128} autoComplete="new-password" />
                   <button type="button" className={f.eyeBtn} onClick={() => setShowPwd(p => !p)} aria-label="Toggle password">
@@ -226,6 +227,7 @@ export default function SignupPage() {
                 <div className={f.inputWrap}>
                   <input id="su-confirm" type={showCfm ? 'text' : 'password'}
                     className={`${f.input} ${f.inputPadRight} ${errors.confirm ? f.inputError : ''}`}
+                    aria-invalid={Boolean(errors.confirm)}
                     placeholder="Re-enter password"
                     value={form.confirm} onChange={e => setField('confirm', e.target.value)} maxLength={128} autoComplete="new-password" />
                   <button type="button" className={f.eyeBtn} onClick={() => setShowCfm(p => !p)} aria-label="Toggle confirm password">
@@ -268,6 +270,7 @@ export default function SignupPage() {
             <div className={f.fieldGroup}>
               <label className={f.checkboxRow} htmlFor="su-terms">
                 <input type="checkbox" className={f.checkbox} id="su-terms"
+                  aria-invalid={Boolean(errors.terms)}
                   checked={form.terms} onChange={e => setField('terms', e.target.checked)} />
                 <span className={f.checkboxLabel}>
                   I agree to the{' '}

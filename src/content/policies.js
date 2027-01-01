@@ -42,7 +42,7 @@ export const POLICIES = {
         id: 'return-shipping',
         heading: '4. Who Pays Return Freight',
         body: [
-          'Return freight is part of the dispute decision and is set by the client\'s policy. This draft does not fix it, and the platform does not silently charge either side.',
+          'Return freight is part of the dispute decision and is set by the platform\'s policy. This draft does not fix it, and the platform does not silently charge either side.',
         ],
       },
     ],
@@ -75,7 +75,7 @@ export const POLICIES = {
         id: 'delivery-window',
         heading: '3. Delivery Window',
         body: [
-          'The delivery window is agreed between the buyer and the seller for each deal. The client\'s policy sets any platform-wide default; this draft does not invent one.',
+          'The delivery window is agreed between the buyer and the seller for each deal. The platform\'s policy sets any platform-wide default; this draft does not invent one.',
         ],
       },
       {
@@ -131,7 +131,7 @@ export const POLICIES = {
         id: 'who',
         heading: '1. Who the Officer Is',
         body: [
-          'The client appoints a Grievance Officer and publishes their name, postal address, email and telephone number here. This draft does not name a person, because inventing one would send a real complaint to nobody.',
+          'The Grievance Officer\'s name, postal address, email and telephone number are being finalised and will be published on this page before the platform opens to trade. Until then, write to the team through the contact page and your complaint will be routed to the officer once the appointment is published. We do not name a person here before that, because a complaint sent to the wrong place is worse than one sent to the team.',
         ],
       },
       {
@@ -146,7 +146,7 @@ export const POLICIES = {
         id: 'timelines',
         heading: '3. Timelines',
         body: [
-          'The acknowledgement and resolution windows are set by the client\'s policy and by the applicable rules; this draft does not state a number it cannot stand behind.',
+          'The acknowledgement and resolution windows are set by the platform\'s policy and by the applicable rules; this draft does not state a number it cannot stand behind.',
         ],
       },
     ],
