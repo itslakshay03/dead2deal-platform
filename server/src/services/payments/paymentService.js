@@ -422,12 +422,12 @@ export async function refundPayment({ paymentId, amount, reason, actorRole, acto
         }, tx);
         orderClosed = true;
       }
-      return { row, orderClosed, order: { id: order.id, status: order.status, invoiceNumber: order.invoiceNumber, buyerId: order.buyerId, sellerId: order.sellerId, shipped } };
+      return { row, orderClosed, previousStatus: current.status, order: { id: order.id, status: order.status, invoiceNumber: order.invoiceNumber, buyerId: order.buyerId, sellerId: order.sellerId, shipped } };
     }
-    return { row, orderClosed, order: null };
+    return { row, orderClosed, previousStatus: current.status, order: null };
   });
 
-  const { row, orderClosed, order } = result;
+  const { row, orderClosed, previousStatus, order } = result;
 
   if (actorUserId) {
     await auditLogRepository
@@ -440,10 +440,10 @@ export async function refundPayment({ paymentId, amount, reason, actorRole, acto
           orderId: row.orderId,
           amount: refundAmount,
           reason: refundReason,
-          previousStatus: row.status === 'REFUNDED' ? 'HELD' : row.status,
+          previousStatus,
           providerRefundId: refundResult.id,
           orderClosed,
-          orderStatus: order?.status ?? null,
+          orderStatus: orderClosed ? 'CANCELLED' : (order?.status ?? null),
         },
       })
       .catch(() => null);
@@ -462,7 +462,7 @@ export async function refundPayment({ paymentId, amount, reason, actorRole, acto
       .catch(() => null);
   }
 
-  return { payment: row, refund: refundResult, orderClosed, orderStatus: order?.status ?? null };
+  return { payment: row, refund: refundResult, orderClosed, orderStatus: orderClosed ? 'CANCELLED' : (order?.status ?? null) };
 }
 
 /** A payment that succeeded at the gateway but never reached us by callback. */

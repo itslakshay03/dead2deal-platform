@@ -1,3 +1,5 @@
+// Refuses to run at all unless the database is a local test database. See guardTestDb.mjs.
+import './guardTestDb.mjs';
 import app from '../src/app.js';
 import { setGoodsGstRates } from '../src/services/platformSettings.js';
 import { LISTING_CATEGORIES } from '../src/constants/categories.js';
