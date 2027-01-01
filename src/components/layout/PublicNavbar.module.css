@@ -502,7 +502,8 @@
   }
 
   .navbarMarketplace .navLinksMarketplace .navLink {
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--font-size-xs);
     white-space: nowrap;
   }
 
