@@ -56,6 +56,7 @@ function SummaryCard({ label, value, valueClass }) {
 export default function InventoryPage() {
   const [inventory, setInventory] = useState([]);
   const [loadError, setLoadError] = useState('');
+  const [pendingArchive, setPendingArchive] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search,    setSearch]    = useState('');
   const [statusFilter, setStatus]    = useState('All');
@@ -162,7 +163,9 @@ export default function InventoryPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('Archive this inventory item?')) return;
+    // A window.confirm is suppressed in embedded browsers, which made this button look dead.
+    if (pendingArchive !== id) { setPendingArchive(id); return; }
+    setPendingArchive(null);
     try {
       await apiDeleteInventoryItem(id);
       await load();
@@ -371,13 +374,32 @@ export default function InventoryPage() {
                             Offers ({getOffersCount(item)})
                           </Link>
                         )}
-                        <button
-                          className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
-                          onClick={() => handleDelete(item.id)}
-                          title="Archive"
-                        >
-                          Archive
-                        </button>
+                        {pendingArchive === item.id ? (
+                          <>
+                            <button
+                              className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
+                              onClick={() => handleDelete(item.id)}
+                              title="Confirm archive"
+                            >
+                              Confirm archive
+                            </button>
+                            <button
+                              className={styles.actionBtn}
+                              onClick={() => setPendingArchive(null)}
+                              title="Keep this listing"
+                            >
+                              Keep
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            className={`${styles.actionBtn} ${styles.actionBtnDelete}`}
+                            onClick={() => handleDelete(item.id)}
+                            title="Archive"
+                          >
+                            Archive
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -149,6 +149,9 @@ export default function AdminSettingsPage() {
                         step="0.01"
                         value={rates[category] ?? ''}
                         onChange={(e) => setRates((r) => ({ ...r, [category]: e.target.value }))}
+                        aria-label={`GST rate on the goods for ${category}`}
+                        name={`gst-rate-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
+                        id={`gst-rate-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
                         placeholder="not set"
                         style={{ width: 84, padding: '6px 8px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13.5 }}
                       />

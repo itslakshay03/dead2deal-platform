@@ -38,7 +38,8 @@ export const adminController = {
       ]);
 
       const [orderValue, releasedValue, reviewRow, rfqRow, offerRow, topCategories, newUsers7d] = await Promise.all([
-        db.$queryRaw`SELECT COALESCE(SUM("totalAmount"), 0)::float AS "value", COUNT(*)::int AS "count" FROM "Order"`,
+        // Cancelled orders are not revenue: they were being added to the headline order value.
+        db.$queryRaw`SELECT COALESCE(SUM("totalAmount"), 0)::float AS "value", COUNT(*)::int AS "count" FROM "Order" WHERE "status" <> 'CANCELLED'`,
         db.$queryRaw`SELECT COALESCE(SUM("amount"), 0)::float AS "value" FROM "Payment" WHERE "status" = 'RELEASED'`,
         db.$queryRaw`SELECT COUNT(*)::int AS "count", AVG("rating")::float AS "average" FROM "Review"`,
         db.$queryRaw`SELECT COUNT(*)::int AS "count" FROM "RFQ"`,

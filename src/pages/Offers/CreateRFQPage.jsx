@@ -182,10 +182,6 @@ export default function CreateRFQPage() {
 
             <div className={styles.successMeta}>
               <div className={styles.successMetaRow}>
-                <span className={styles.successMetaLabel}>RFQ Reference</span>
-                <span className={styles.successMetaValue}>{submittedId}</span>
-              </div>
-              <div className={styles.successMetaRow}>
                 <span className={styles.successMetaLabel}>Product</span>
                 <span className={styles.successMetaValue}>{product.title || product.name}</span>
               </div>

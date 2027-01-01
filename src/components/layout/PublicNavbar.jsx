@@ -93,45 +93,25 @@ export default function PublicNavbar({ variant = 'default' }) {
           </form>
         )}
 
-        {/* Default variant: nav links */}
-        {variant !== 'marketplace' && (
-          <nav className={styles.navLinks} aria-label="Main navigation">
-            {navLinks.map(link => (
-              <NavLink
-                key={link.label}
-                to={link.to}
-                end={link.end}
-                className={({ isActive }) =>
-                  `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
-
-        {/* The marketplace header also holds a search field, so its nav links appear only
-            when the viewport is wide enough to fit them. Before this, a signed-in visitor on
-            the marketplace was left with Home and Resources while every other page showed
-            the full nav. */}
-        {variant === 'marketplace' && (
-          <nav className={`${styles.navLinks} ${styles.navLinksMarketplace}`} aria-label="Main navigation">
-            {[
-              { label: 'How It Works', to: '/how-it-works' },
-              { label: 'About Us', to: '/about' },
-              { label: 'Contact', to: '/contact' },
-            ].map(link => (
-              <NavLink
-                key={link.label}
-                to={link.to}
-                className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
+        {/* One nav for every page. The marketplace header also carries a search field, so its
+            links only appear once there is room for them; below that the role menus do the job. */}
+        <nav
+          className={`${styles.navLinks} ${variant === 'marketplace' ? styles.navLinksMarketplace : ''}`}
+          aria-label="Main navigation"
+        >
+          {navLinks.map(link => (
+            <NavLink
+              key={link.label}
+              to={link.to}
+              end={link.end}
+              className={({ isActive }) =>
+                `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
 
         {/* Right actions */}
         <div className={styles.navActions} ref={dropdownRef}>

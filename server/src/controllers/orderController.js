@@ -607,6 +607,11 @@ export async function downloadInvoice(req, res, next) {
         lines.push({ text: `  CGST: ${inr(money(order.cgstAmount))}   SGST: ${inr(money(order.sgstAmount))}`, gap: 14 });
       } else if (money(order.igstAmount) !== null) {
         lines.push({ text: `  IGST: ${inr(money(order.igstAmount))}`, gap: 14 });
+      } else {
+        // Without the buyer's state the sale cannot be placed intra- or inter-state. Say so
+        // rather than print one unexplained GST figure on a document a buyer takes to their CA.
+        lines.push({ text: '  Split not shown: the buyer state is not on record for this order.', gap: 14 });
+        lines.push({ text: '  Ask the platform desk to add it before using this as a tax invoice.', gap: 14 });
       }
     } else {
       lines.push({ text: 'GST on goods: not configured for this category, so this document cannot', gap: 14 });

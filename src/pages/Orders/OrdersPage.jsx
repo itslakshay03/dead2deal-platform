@@ -29,12 +29,12 @@ const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280',
 // result of wrapping every cell anywhere. Only the item title is allowed to wrap.
 const td = { padding: '12px 6px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
 const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 120 };
-// The row's action is the button a seller actually presses, so it stays pinned to the right edge
-// instead of scrolling out of view: at 1280 the table is wider than the window and "Mark delivered"
-// was cut to "Mark deli…". Solid background so the columns passing underneath stay hidden.
-const stickyEdge = { position: 'sticky', right: 0, background: '#fff', boxShadow: '-14px 0 14px -12px rgba(15, 23, 42, 0.45)', borderLeft: '1px solid #e5e7eb' };
-const thAction = { ...th, ...stickyEdge, zIndex: 3, paddingLeft: 12 };
-const tdAction = { ...td, ...stickyEdge, zIndex: 1, paddingLeft: 12 };
+// The action column used to be pinned to the right edge with position:sticky. Once the table was
+// wider than its card that pin sat on top of the payment and placed cells and cut their headers
+// ("P…"), so the pin is gone: the whole row scrolls together inside the card instead.
+const thAction = { ...th, paddingLeft: 10 };
+const tdAction = { ...td, paddingLeft: 10 };
+const actionStack = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 };
 
 export default function OrdersPage() {
   const { isSeller } = useAuth();
@@ -204,7 +204,7 @@ export default function OrdersPage() {
             {/* Fixed layout with a minimum width: the status and payment cells used to run into the
                 quantity and total columns on a narrow window, which read as "QTYTOTAL". */}
             <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: isSeller ? 1020 : 820, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'auto' }}>
+            <table style={{ width: '100%', minWidth: 700, borderCollapse: 'separate', borderSpacing: 0, tableLayout: 'auto' }}>
               <thead>
                 <tr>
                   <th style={th}>Order</th>
@@ -215,7 +215,6 @@ export default function OrdersPage() {
                   {isSeller && <th style={th}>Payout</th>}
                   <th style={th}>Status</th>
                   <th style={th}>Payment</th>
-                  {isSeller && <th style={th}>Placed</th>}
                   <th style={thAction}>Action</th>
                 </tr>
               </thead>
@@ -231,11 +230,9 @@ export default function OrdersPage() {
                         {/* A buyer reads one row at a time, so the placed date sits under the
                             number instead of taking a column of its own: at 1280 the extra
                             column pushed the row wider than the card. */}
-                        {!isSeller && (
-                          <div style={{ fontFamily: 'inherit', color: '#6b7280', fontSize: 11.5, marginTop: 3 }}>
-                            {formatDate(order.createdAt)}
-                          </div>
-                        )}
+                        <div style={{ fontFamily: 'inherit', color: '#6b7280', fontSize: 11.5, marginTop: 3 }}>
+                          {formatDate(order.createdAt)}
+                        </div>
                         {/* The invoice was only reachable by typing its URL. It sits with the order
                             number rather than in the action column, where a third button pushed the
                             row past the card at 1280. */}
@@ -243,7 +240,7 @@ export default function OrdersPage() {
                           type="button"
                           onClick={() => downloadInvoice(order.id, order.invoiceNumber).catch(() => null)}
                           disabled={busyId === order.id}
-                          style={{ border: 'none', background: 'none', padding: 0, marginTop: 3, fontFamily: 'inherit', fontSize: 11.5, fontWeight: 700, color: '#047857', textDecoration: 'underline', cursor: 'pointer' }}
+                          style={{ display: 'block', border: 'none', background: 'none', padding: 0, marginTop: 3, fontFamily: 'inherit', fontSize: 11.5, fontWeight: 700, color: '#047857', textDecoration: 'underline', cursor: 'pointer' }}
                         >
                           Invoice
                         </button>
@@ -292,12 +289,8 @@ export default function OrdersPage() {
                           );
                         })()}
                       </td>
-                      {isSeller && (
-                        <td style={{ ...td, color: '#6b7280' }}>
-                          {formatDate(order.createdAt)}
-                        </td>
-                      )}
                       <td style={tdAction}>
+                        <div style={actionStack}>
                         {isSeller && order.status === 'PROCESSING' && (
                           <button onClick={() => changeStatus(order.id, 'IN_TRANSIT')} disabled={busyId === order.id}
                             style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
@@ -322,19 +315,19 @@ export default function OrdersPage() {
                         )}
                         {!isSeller && !payFor(order) && order.status !== 'CANCELLED' && (
                           <button onClick={() => startPayment(order)} disabled={busyId === order.id}
-                            style={{ border: '1px solid #059669', background: '#047857', color: '#fff', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: 'pointer', marginRight: 8 }}>
+                            style={{ border: '1px solid #059669', background: '#047857', color: '#fff', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: 'pointer' }}>
                             Pay now
                           </button>
                         )}
                         {!isSeller && payFor(order)?.status === 'PENDING' && payMode === 'test' && (
                           <button onClick={() => simulate(payFor(order))} disabled={busyId === order.id}
-                            style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
+                            style={{ border: '1px solid #92400e', background: '#fff', color: '#92400e', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
                             Confirm demo payment
                           </button>
                         )}
                         {!isSeller && payFor(order)?.status === 'HELD' && ['DELIVERED', 'COMPLETED'].includes(order.status) && (
                           <button onClick={() => release(payFor(order))} disabled={busyId === order.id}
-                            style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', marginRight: 8 }}>
+                            style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
                             Release payment
                           </button>
                         )}
@@ -344,6 +337,7 @@ export default function OrdersPage() {
                             Cancel
                           </button>
                         )}
+                        </div>
                       </td>
                     </tr>
                   );

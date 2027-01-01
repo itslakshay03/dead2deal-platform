@@ -145,7 +145,8 @@ function OffersTable({ offers, isSeller, onChanged }) {
             const latestSellerOffer = sellerHistory?.length ? sellerHistory[sellerHistory.length - 1].price : null;
             const counterHistory = offer.history?.filter(h => h.action?.includes('Counter'));
             const latestCounter = counterHistory?.length ? counterHistory[counterHistory.length - 1].price : null;
-            const msgSnippet = offer.message || offer.history?.[0]?.message || 'RFQ inquiry received.';
+            // No invented text: if the buyer wrote nothing, say so instead of putting words in their mouth.
+            const msgSnippet = offer.message || offer.history?.[0]?.message || 'No message';
 
             return (
               <tr key={offer.id}>

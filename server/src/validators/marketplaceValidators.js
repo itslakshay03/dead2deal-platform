@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidGstin } from '../utils/gstin.js';
 import { LISTING_CATEGORIES } from '../constants/categories.js';
 import { LIMITS } from '../constants/limits.js';
 import { checkContactGuard } from '../utils/contactGuard.js';
@@ -137,8 +138,7 @@ export const orderSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/, 'That does not look like a 15-character GSTIN.')
-    .or(z.literal(''))
+    .refine((v) => v === '' || isValidGstin(v), 'That is not a valid GSTIN: check the 15 characters and the check digit.')
     .optional(),
 });
 
@@ -147,7 +147,7 @@ export const orderBuyerGstinSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/, 'That does not look like a 15-character GSTIN.')
+    .refine((v) => v === '' || isValidGstin(v), 'That is not a valid GSTIN: check the 15 characters and the check digit.')
     .or(z.literal('')),
 });
 

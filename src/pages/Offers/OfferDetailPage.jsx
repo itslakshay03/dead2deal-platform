@@ -273,6 +273,11 @@ export default function OfferDetailPage() {
   const canRespond = !isOfferAuthor && !isRfqAuthor;
 
   /* ── Actions ── */
+  const [acceptError, setAcceptError] = useState('');
+  // The listing's category, not the item's condition: the two were being printed in each other's
+  // place on this page.
+  const offerCategory = offer?.rfq?.inventoryItem?.category || offer?.inventoryItem?.category || offer?.category || null;
+
   const handleAccept = () => {
     // The order needs somewhere to be delivered: accepting without an address used to create an
     // order with an empty one, which nobody can fulfil.
@@ -432,7 +437,7 @@ export default function OfferDetailPage() {
                 <div className={styles.productInfo}>
                   <p className={styles.productName}>{offer.productTitle}</p>
                   <span className={styles.productCond}>
-                    <ShieldCheck size={11} /> {offer.productCondition}
+                    <ShieldCheck size={11} /> {offerCategory || offer.productCondition}
                   </span>
                   <div className={styles.productMeta}>
                     <span className={styles.productMetaRow}>
@@ -562,7 +567,7 @@ export default function OfferDetailPage() {
                         <span className={styles.profileMetaItem}><MapPin size={12} /> {offer.seller.location}</span>
                       )}
                       {offer.productCondition && (
-                        <span className={styles.profileMetaItem}><Package size={12} /> {offer.productCondition}</span>
+                        <span className={styles.profileMetaItem}><Package size={12} /> {offerCategory || offer.productCondition}</span>
                       )}
                       {offer.seller?.memberSince && (
                         <span className={styles.profileMetaItem}><Calendar size={12} /> Member since {offer.seller.memberSince}</span>
@@ -590,7 +595,7 @@ export default function OfferDetailPage() {
                       ? <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Seller business KYC-verified</div>
                       : <div className={styles.trustItem}><span className={styles.trustDot}>·</span> Seller business not verified yet</div>)}
                 {offer.productCondition && (
-                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Category: {offer.productCondition || 'Not given'}</div>
+                  <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Category: {offerCategory || 'Not given'}</div>
                 )}
                 <div className={styles.trustItem}><span className={styles.trustDot}>✓</span> Every offer, counter and acceptance is recorded on the platform</div>
               </div>
@@ -814,7 +819,7 @@ export default function OfferDetailPage() {
                     <textarea
                       id="accept-address-rfq"
                       value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      onChange={(e) => { setDeliveryAddress(e.target.value); if (acceptError) setAcceptError(''); }}
                       rows={2}
                       placeholder="Where should the goods be delivered?"
                       style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: '0.88rem', fontFamily: 'inherit' }}
@@ -884,13 +889,17 @@ export default function OfferDetailPage() {
                 >
                   <XCircle size={15} /> Reject
                 </button>
-                <button
-                  className={styles.btnCounter}
-                  onClick={() => { setShowCounter(true); setConfirmAction(null); }}
-                  id="action-counter-btn"
-                >
-                  <RefreshCw size={14} /> Counter Offer
-                </button>
+                {/* An RFQ carries no offer to counter, so the button used to dead-end on
+                    "Offer not found." Sellers quote an RFQ from their offers list instead. */}
+                {!isRFQ && (
+                  <button
+                    className={styles.btnCounter}
+                    onClick={() => { setShowCounter(true); setConfirmAction(null); }}
+                    id="action-counter-btn"
+                  >
+                    <RefreshCw size={14} /> Counter Offer
+                  </button>
+                )}
               </div>
             )}
 
@@ -906,23 +915,28 @@ export default function OfferDetailPage() {
                 <textarea
                   id="accept-address"
                   value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  onChange={(e) => { setDeliveryAddress(e.target.value); if (acceptError) setAcceptError(''); }}
                   rows={2}
                   placeholder="Where should the goods be delivered?"
                   style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: '0.88rem', fontFamily: 'inherit' }}
                 />
-                {deliveryAddress.length > 0 && deliveryAddress.trim().length < 10 && (
-                  <span style={{ fontSize: '0.78rem', color: '#b91c1c' }}>
-                    Add a full address (at least 10 characters) so the seller can dispatch it.
+                {(acceptError || (deliveryAddress.length > 0 && deliveryAddress.trim().length < 10)) && (
+                  <span role="alert" style={{ fontSize: '0.78rem', color: '#b91c1c' }}>
+                    {acceptError || 'Add a full address (at least 10 characters) so the seller can dispatch it.'}
                   </span>
                 )}
                 <div className={styles.actionBtns}>
                   <button
                     className={styles.btnAccept}
-                    onClick={handleAccept}
+                    onClick={() => {
+                      if (deliveryAddress.trim().length < 10) {
+                        setAcceptError('Add the full delivery address first: the seller cannot dispatch without it.');
+                        return;
+                      }
+                      setAcceptError('');
+                      handleAccept();
+                    }}
                     id="confirm-accept-btn"
-                    disabled={deliveryAddress.trim().length < 10}
-                    style={deliveryAddress.trim().length < 10 ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
                   >
                     <CheckCircle size={14} /> Yes, Accept Deal
                   </button>

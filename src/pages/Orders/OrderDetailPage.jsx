@@ -70,7 +70,7 @@ export default function OrderDetailPage() {
   // The buyer's GSTIN for this invoice: optional, and only the buyer can give it.
   const [gstinState, setGstinState] = useState({ value: null, busy: false, message: null, error: null });
   const [disputes, setDisputes] = useState([]);
-  const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false });
+  const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false, confirm: false });
   const [invoiceState, setInvoiceState] = useState({ busy: false, error: '' });
   const [disputeForm, setDisputeForm] = useState({ open: false, reason: '', description: '', sending: false, message: '' });
   // Whoever a dispute is raised against has to be able to answer it from the order page.
@@ -180,6 +180,12 @@ export default function OrderDetailPage() {
   const isBuyerParty = Boolean(user?.id && order?.buyerId && String(user.id) === String(order.buyerId));
 
   const saveGstin = async () => {
+    // Checked here as well as on the server: "ABC123" was accepted and printed on an invoice.
+    const candidate = (gstinState.value ?? order.buyerGstin ?? '').trim().toUpperCase();
+    if (candidate && !isValidGstin(candidate)) {
+      setGstinState((s2) => ({ ...s2, busy: false, message: null, error: 'That is not a valid GSTIN. It has 15 characters: state code, PAN, entity number, Z, and a check digit.' }));
+      return;
+    }
     setGstinState((s2) => ({ ...s2, busy: true, message: null, error: null }));
     try {
       await setOrderBuyerGstin(order.id, gstinState.value.trim().toUpperCase());
@@ -214,8 +220,13 @@ export default function OrderDetailPage() {
   };
 
   const handleCancel = async () => {
-    if (!window.confirm('Cancel this order? The stock goes back on the listing and this cannot be undone.')) return;
-    setCancelState({ busy: true, error: '', done: false });
+    // Two steps inside the page: a window.confirm is suppressed in embedded browsers, so the
+    // button looked dead there.
+    if (!cancelState.confirm) {
+      setCancelState((s2) => ({ ...s2, confirm: true, error: '' }));
+      return;
+    }
+    setCancelState({ busy: true, error: '', done: false, confirm: true });
     try {
       await cancelOrder(order.id);
       window.location.reload();
@@ -252,6 +263,9 @@ export default function OrderDetailPage() {
             )}
             {order.goodsGstAmount != null && order.cgstAmount == null && order.igstAmount != null && (
               <Row label="  IGST" value={inr(order.igstAmount)} />
+            )}
+            {order.goodsGstAmount != null && order.cgstAmount == null && order.igstAmount == null && (
+              <Row label="  GST split" value="Not shown: no buyer state on record for this order" />
             )}
             {order.placeOfSupply && (
               <Row label="Place of supply" value={order.placeOfSupply} />
@@ -379,7 +393,7 @@ export default function OrderDetailPage() {
               type="text"
               value={gstinState.value ?? order.buyerGstin ?? ''}
               maxLength={15}
-              placeholder="22AAAAA0000A1Z5"
+              placeholder="27AAPFU0939F1ZV"
               aria-label="Buyer GSTIN for this invoice"
               onChange={(e) => setGstinState((s2) => ({ ...s2, value: e.target.value.toUpperCase() }))}
               style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', width: 200, fontFamily: 'monospace' }}
@@ -408,14 +422,30 @@ export default function OrderDetailPage() {
           {cancelState.error && (
             <p role="alert" style={{ margin: '0 0 10px', fontSize: 13.5, color: '#b91c1c' }}>{cancelState.error}</p>
           )}
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={cancelState.busy}
-            style={{ padding: '9px 16px', borderRadius: 8, border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontWeight: 700, cursor: cancelState.busy ? 'default' : 'pointer' }}
-          >
-            {cancelState.busy ? 'Cancelling…' : 'Cancel order'}
-          </button>
+          {cancelState.confirm && (
+            <p role="alert" style={{ margin: '0 0 10px', fontSize: 13.5, color: '#b91c1c', fontWeight: 600 }}>
+              This cannot be undone. Press Yes, cancel this order to go ahead.
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={cancelState.busy}
+              style={{ padding: '9px 16px', borderRadius: 8, border: '1px solid #fecaca', background: cancelState.confirm ? '#b91c1c' : '#fef2f2', color: cancelState.confirm ? '#fff' : '#b91c1c', fontWeight: 700, cursor: cancelState.busy ? 'default' : 'pointer' }}
+            >
+              {cancelState.busy ? 'Cancelling…' : cancelState.confirm ? 'Yes, cancel this order' : 'Cancel order'}
+            </button>
+            {cancelState.confirm && (
+              <button
+                type="button"
+                onClick={() => setCancelState({ busy: false, error: '', done: false, confirm: false })}
+                style={{ padding: '9px 16px', borderRadius: 8, border: '1px solid #e5e7eb', background: '#fff', color: '#0f172a', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Keep the order
+              </button>
+            )}
+          </div>
         </div>
       )}
 
