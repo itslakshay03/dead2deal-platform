@@ -110,6 +110,7 @@ export const adminController = {
           gstin: platformConfig.gstin,
           legalName: platformConfig.legalName,
           gstRatePercent: platformConfig.gstRatePercent,
+          gstRatePercentSource: platformConfig.gstRatePercentSource,
           missingPolicy: missingPolicyConfig(),
         },
         goodsGstRates: await getGoodsGstRates(),

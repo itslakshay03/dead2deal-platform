@@ -32,6 +32,9 @@ export const platformConfig = {
   legalName: process.env.PLATFORM_LEGAL_NAME || null,
   // Statutory rate on the platform's own service fee, not a commercial choice.
   gstRatePercent: process.env.PLATFORM_GST_RATE_PERCENT || '18',
+  // Where that rate came from. 'default' means nobody set it: it is the platform's own figure,
+  // not one the client supplied, and the admin desk says so instead of showing a confirmed rate.
+  gstRatePercentSource: process.env.PLATFORM_GST_RATE_PERCENT ? 'config' : 'default',
   // GST on the goods themselves is the client's rate, usually per HSN/category. Unset means the
   // invoice cannot compute it and stays a proforma rather than printing a guessed rate. Accepts
   // either one rate or a JSON map of category -> rate.

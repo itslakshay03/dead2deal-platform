@@ -25,7 +25,9 @@ function neededFrom(data) {
   const rows = [];
   if (!policy.payoutHoldDays) rows.push({ item: 'Payout timing', why: 'When seller funds release after delivery is confirmed.' });
   if (!policy.gstin) rows.push({ item: 'Platform GSTIN', why: 'Needed on invoices before any order can be billed as a tax invoice.' });
-  if (!Object.keys(rates).length) {
+  // A placeholder rate is not the client's rate. The fields are filled so the demo can run, but
+  // the numbers the client has to supply are still outstanding, so this stays on the list.
+  if (!Object.keys(rates).length || data?.goodsGstRatesSource !== 'client') {
     rows.push({ item: 'GST rate on goods, per category', why: 'Without it an order cannot compute goods GST and the invoice stays a proforma. Enter it below once the client confirms the rate for each category.' });
   }
   if (!payments.gatewayConfigured) rows.push({ item: 'Payment gateway keys', why: 'Collection and payouts both depend on them.' });
@@ -48,14 +50,32 @@ function ValueRow({ label, value, missing }) {
   );
 }
 
-// A category is 'unset' when no rate is stored for it, 'zero' when 0 is stored on purpose, and
-// 'set' otherwise. The admin desk shows the three states differently so an empty field never
-// reads as a configured 0%.
-function rateState(category, rates) {
+// Where the stored rates came from. 'client' is the only value that means the client supplied
+// them. The platform seeds 'placeholder' so the demo can run, and a record with no source at all
+// has never been confirmed by anybody, so it is treated the same way.
+function rateSource(data) {
+  return data?.goodsGstRatesSource === 'client' ? 'client' : 'placeholder';
+}
+
+// A category is 'unset' when no rate is stored, 'placeholder' when a rate is stored that the
+// client has not supplied, 'zero' when the client deliberately set 0, and 'set' otherwise.
+//
+// The admin desk shows the four states differently. A seeded 18% used to read exactly like a
+// confirmed 18%, which is the one thing this screen must never do: an operator, or the client
+// looking over their shoulder, cannot tell a demo default from a rate somebody agreed to.
+function rateState(category, rates, source) {
   const raw = rates ? rates[category] : undefined;
   if (raw === undefined || raw === null || String(raw).trim() === '') return 'unset';
+  if (source !== 'client') return 'placeholder';
   return Number(raw) === 0 ? 'zero' : 'set';
 }
+
+const RATE_CHIP = {
+  unset: { label: 'Not set', style: { background: '#fffbeb', color: '#b45309' } },
+  placeholder: { label: 'Placeholder', style: { background: '#fff7ed', color: '#c2410c' } },
+  zero: { label: '0% — no GST', style: { background: '#fef2f2', color: '#b91c1c' } },
+  set: { label: 'Set', style: { background: '#ecfdf5', color: '#047857' } },
+};
 
 export default function AdminSettingsPage() {
   const [state, setState] = useState({ loading: true, data: null, error: '' });
@@ -100,6 +120,23 @@ export default function AdminSettingsPage() {
   };
 
   const { data, loading, error } = state;
+  // One source for the whole card. Per-category state follows it, so the note and every chip
+  // say the same thing.
+  const gstSource = rateSource(data);
+  const storedRates = data?.goodsGstRates || {};
+  const storedValues = (data?.categories || [])
+    .map((c) => storedRates[c])
+    .filter((v) => v !== undefined && v !== null && String(v).trim() !== '')
+    .map(Number);
+  // What the placeholders actually are, read from the record rather than assumed: the demo seed
+  // sets one rate on every category, but a partly-filled placeholder must not be described as
+  // "18% on every category".
+  const uniformPlaceholder = storedValues.length > 0 && storedValues.every((v) => v === storedValues[0])
+    ? storedValues[0]
+    : null;
+  const placeholderShape = uniformPlaceholder !== null
+    ? `${uniformPlaceholder}% on every category`
+    : 'a starting rate on each category';
 
   return (
     <AdminLayout>
@@ -138,7 +175,18 @@ export default function AdminSettingsPage() {
               <ValueRow label="Payout hold (days)" value={data.policy?.payoutHoldDays} missing={!data.policy?.payoutHoldDays} />
               <ValueRow label="Platform GSTIN" value={data.policy?.gstin} missing={!data.policy?.gstin} />
               <ValueRow label="Platform legal name" value={data.policy?.legalName} missing={!data.policy?.legalName} />
-              <ValueRow label="GST rate on the platform fee" value={`${data.policy?.gstRatePercent}%`} />
+              <ValueRow
+                label="GST rate on the platform fee"
+                value={data.policy?.gstRatePercent ? `${data.policy.gstRatePercent}%` : null}
+                missing={!data.policy?.gstRatePercent || data.policy?.gstRatePercentSource !== 'config'}
+              />
+              {data.policy?.gstRatePercent && (
+                <p style={{ margin: '4px 0 10px', fontSize: 13, color: '#475569' }}>
+                  {data.policy?.gstRatePercentSource === 'config'
+                    ? 'Set in the deployment configuration, not entered by the client.'
+                    : 'The platform\u2019s own default for the GST on its service fee, set in the deployment configuration. The client has not supplied this figure.'}
+                </p>
+              )}
               {(data.policy?.missingPolicy || []).length > 0 && (
                 <p style={{ margin: '12px 0 0', fontSize: 13.5, color: '#92400e', background: '#fffbeb', borderRadius: 10, padding: '10px 12px' }}>
                   These values can only come from the client. Until they are supplied, payouts are not calculated at all rather than estimated.
@@ -149,12 +197,15 @@ export default function AdminSettingsPage() {
             <div style={{ ...card, marginTop: 14 }}>
               <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 6px' }}>GST rate on the goods, by category</h2>
               <p style={{ margin: '0 0 12px', fontSize: 13, color: '#475569' }}>
-                These rates come from the client. An order in a category with no rate cannot work out the
-                GST on the goods, so it stays a proforma invoice. Changes apply to orders placed after saving.
+                {gstSource === 'client'
+                  ? 'These rates are recorded as the client\u2019s own.'
+                  : 'These rates are not the client\u2019s.'} An order in a category with no rate cannot
+                work out the GST on the goods, so it stays a proforma invoice. Changes apply to orders
+                placed after saving.
               </p>
-              {data.goodsGstRatesSource === 'placeholder' && (
+              {gstSource !== 'client' && (
                 <p style={{ margin: '0 0 12px', fontSize: 13, color: '#92400e', background: '#fffbeb', borderRadius: 10, padding: '10px 12px' }}>
-                  These are placeholder rates: 18% on every category, set so the demo can run end to end.
+                  These are placeholder rates: {placeholderShape}, set so the demo can run end to end.
                   They are not the client&rsquo;s confirmed rates. Before go-live the client has to confirm the
                   real rate for each category, and saving it here replaces the placeholder.
                 </p>
@@ -178,7 +229,9 @@ export default function AdminSettingsPage() {
                         placeholder="not set"
                         style={{
                           width: 84, padding: '6px 8px', borderRadius: 8, fontSize: 13.5,
-                          border: `1px solid ${rateState(category, rates) === 'unset' ? '#f59e0b' : '#d1d5db'}`,
+                          border: `1px solid ${rateState(category, rates, gstSource) === 'unset'
+                            ? '#f59e0b'
+                            : rateState(category, rates, gstSource) === 'placeholder' ? '#fdba74' : '#d1d5db'}`,
                         }}
                       />
                       <span style={{ color: '#64748b' }}>%</span>
@@ -186,13 +239,9 @@ export default function AdminSettingsPage() {
                           three states this category is actually in. */}
                       <span
                         id={`gst-rate-state-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
-                        style={{ fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: '2px 8px', ...(rateState(category, rates) === 'unset'
-                          ? { background: '#fffbeb', color: '#b45309' }
-                          : rateState(category, rates) === 'zero'
-                            ? { background: '#fef2f2', color: '#b91c1c' }
-                            : { background: '#ecfdf5', color: '#047857' }) }}
+                        style={{ fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: '2px 8px', ...RATE_CHIP[rateState(category, rates, gstSource)].style }}
                       >
-                        {rateState(category, rates) === 'unset' ? 'Not set' : rateState(category, rates) === 'zero' ? '0% — no GST' : 'Set'}
+                        {RATE_CHIP[rateState(category, rates, gstSource)].label}
                       </span>
                     </span>
                   </label>
@@ -200,9 +249,11 @@ export default function AdminSettingsPage() {
               </div>
               <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#475569' }}>
                 A category marked <strong>Not set</strong> has no rate stored, so an order in it cannot
-                work out the GST on the goods and stays a proforma invoice. <strong>0% — no GST</strong>
-                is a rate the client has deliberately set to zero. Saving with a field left blank keeps
-                that category unset.
+                work out the GST on the goods and stays a proforma invoice. <strong>Placeholder</strong>
+                is a rate the platform put there so the demo could run; the client has not confirmed it,
+                and the number shown is not theirs until they do. <strong>0% — no GST</strong> is a rate
+                the client has deliberately set to zero. Saving with a field left blank keeps that
+                category unset.
               </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
                 <button
