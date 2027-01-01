@@ -52,8 +52,14 @@ const ACCOUNT = {
 
 async function sellerWithAccount() {
   const parties = await seedParties(api, { quantity: 3, unitPrice: 1000 });
-  const saved = await api('POST', '/company', { token: parties.sellerToken, body: ACCOUNT });
-  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  // seedParties registers a seller with no business details, so this save also creates the
+  // company; a save that only carries the settlement account is refused without one.
+  const saved = await api('POST', '/company', {
+    token: parties.sellerToken,
+    body: { companyName: 'Desk Payout Traders', city: 'Noida', state: 'Uttar Pradesh', ...ACCOUNT },
+  });
+  assert.ok([200, 201].includes(saved.status), JSON.stringify(saved.body));
+  assert.equal(saved.body.company.payoutAccountNumber, ACCOUNT.payoutAccountNumber);
   return parties;
 }
 
