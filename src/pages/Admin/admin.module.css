@@ -617,6 +617,30 @@
   }
 }
 
+/* Six columns, one of them a payload. On a desk the table used to be laid out from its content,
+   which put the payload column past the card's right edge at 1280, so the one thing the row is
+   about was the one thing off screen. Fixed widths keep every column inside the card; the payload
+   shows one truncated line and opens to the whole object. */
+@media (min-width: 701px) {
+  .auditTable {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .auditTable th,
+  .auditTable td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .auditTable th:nth-child(1), .auditTable td:nth-child(1) { width: 118px; }
+  .auditTable th:nth-child(2), .auditTable td:nth-child(2) { width: 205px; }
+  .auditTable th:nth-child(3), .auditTable td:nth-child(3) { width: 190px; }
+  .auditTable th:nth-child(4), .auditTable td:nth-child(4) { width: 120px; }
+  .auditTable th:nth-child(5), .auditTable td:nth-child(5) { width: 140px; }
+  .auditTable th:nth-child(6), .auditTable td:nth-child(6) { width: auto; }
+}
+
 /* The audit log's six columns carry an action badge, an entity id and a JSON payload. The shared
    phone rules force every table into a fixed layout with percentage widths, which squeezed these
    columns into each other and left the page no wider than the screen, so nothing could be scrolled
