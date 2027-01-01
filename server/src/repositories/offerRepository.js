@@ -258,14 +258,22 @@ export const offerRepository = {
 
         // A number the buyer can quote, instead of a truncated database id.
         existingOrder = await tx.order.update({ where: { id: existingOrder.id }, data: { invoiceNumber: await nextInvoiceNumber(tx) } });
-        // Notify parties
+        // Notify parties. Each notice says who accepted what: the buyer used to be told "your
+        // offer has been accepted" when the buyer was the one doing the accepting, and the seller
+        // was told a deal was confirmed without being told by whom.
         if (rfq) {
+          const orderRef = existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`;
+          const title = rfq.inventoryItem?.title || 'your listing';
+          const buyerAccepted = userId === rfq.buyerId;
+
           await tx.notification.create({
             data: {
               userId: rfq.buyerId,
               type: 'OFFER_ACCEPTED',
-              title: 'Deal Accepted!',
-              message: `Your offer on "${rfq.inventoryItem?.title || 'your listing'}" has been accepted. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} generated.`,
+              title: buyerAccepted ? 'Deal confirmed' : 'Offer accepted',
+              message: buyerAccepted
+                ? `You accepted the seller's offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} created.`
+                : `The seller accepted your offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} created.`,
             },
           });
 
@@ -273,8 +281,10 @@ export const offerRepository = {
             data: {
               userId: rfq.sellerId,
               type: 'DEAL_ACCEPTED',
-              title: 'Deal Confirmed!',
-              message: `Deal confirmed for ₹${offer.amount}/unit. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} ready for processing.`,
+              title: 'Deal confirmed',
+              message: buyerAccepted
+                ? `The buyer accepted your offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} is ready for processing.`
+                : `You accepted the buyer's offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} is ready for processing.`,
             },
           });
         }

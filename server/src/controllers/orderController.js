@@ -185,6 +185,24 @@ export async function getOrderById(req, res, next) {
       .findFirst({ where: { orderId: order.id }, orderBy: { createdAt: 'desc' } })
       .catch(() => null);
 
+    // The money moving is part of what happened to the order, and the timeline used to leave it
+    // out: a paid order listed only "Order placed". The payment row carries its own timestamps, so
+    // the event is derived from it rather than invented.
+    const paymentAt = payment?.paidAt || payment?.heldAt || null;
+    if (payment && paymentAt) {
+      statusEvents = [
+        ...statusEvents,
+        {
+          id: `payment-${payment.id}`,
+          status: order.status,
+          note: `Payment ${String(payment.status || '').toLowerCase()} · ₹${Number(payment.amount || 0).toLocaleString('en-IN')}`,
+          actorRole: 'BUYER',
+          createdAt: paymentAt,
+          derived: true,
+        },
+      ].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    }
+
     // An order created before the status event table was written to has no rows, and the page then
     // told the buyer nothing had ever happened to their order. The order row itself is the record
     // of where it stands, so it supplies a single event rather than an empty story.
@@ -768,7 +786,10 @@ export async function downloadInvoice(req, res, next) {
       ? storedUnit
       : lineBase / qty;
     const unitText = Number(unitPrice).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-    lines.push({ text: `${order.quantity} x Rs. ${unitText}`, gap: 14 });
+    // The listing's own unit belongs on the invoice line: "500 x Rs. 45.00" is not a quantity a
+    // buyer can check against what arrived.
+    const lineUnit = String(order.inventoryItem?.unit || '').trim();
+    lines.push({ text: `${order.quantity}${lineUnit ? ` ${lineUnit}` : ''} x Rs. ${unitText}`, gap: 14 });
     if (money(order.subtotal) !== null) lines.push({ text: `Subtotal: ${inr(money(order.subtotal))}`, gap: 14 });
     if (money(order.commissionAmount) !== null) {
       lines.push({ text: `Platform commission (${money(order.commissionPercent)}%): ${inr(money(order.commissionAmount))}`, gap: 14 });

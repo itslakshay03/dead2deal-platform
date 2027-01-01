@@ -1,5 +1,5 @@
 import { sellerPayout } from '../../utils/money';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
@@ -56,6 +56,12 @@ export default function OrderDetailPage() {
 
   const { id } = useParams();
   const [state, setState] = useState({ loading: true, order: null, error: '' });
+
+  const loadOrder = useCallback(async () => {
+    const order = await getOrderById(id);
+    setState({ loading: false, order, error: '' });
+    return order;
+  }, [id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -250,6 +256,10 @@ export default function OrderDetailPage() {
       await simulatePayment(payState.payment.id);
       const rows = await listPayments().catch(() => []);
       const mine = (rows || []).find((p) => p.orderId === order.id) || null;
+      // The escrow line is read from the order, not from the payment: without re-reading the
+      // order the page said "Escrow - Not funded yet" next to "Payment - Held by the platform"
+      // until the buyer reloaded it.
+      await loadOrder().catch(() => null);
       setPayState((s2) => ({ ...s2, busy: false, payment: mine, notice: 'Payment confirmed. The platform holds the money until delivery.' }));
     } catch (err) {
       setPayState((s2) => ({ ...s2, busy: false, error: err?.message || 'The confirmation could not be sent.' }));

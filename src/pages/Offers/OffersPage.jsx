@@ -429,7 +429,13 @@ export default function OffersPage() {
   // "New RFQs 0" next to a list that had a new request in it.
   const NEW_STATUSES = [OFFER_STATUS.SUBMITTED, OFFER_STATUS.PENDING, OFFER_STATUS.UNDER_REVIEW].filter(Boolean);
   const newCount       = allOffers.filter(o => NEW_STATUSES.includes(o.status)).length;
-  const negotiateCount = allOffers.filter(o => o.status === OFFER_STATUS.NEGOTIATING).length;
+  // One definition of an open negotiation, used by both summary cards and by the tabs: a row in
+  // NEGOTIATING, a counter-offer in flight, or an offer sitting on a request the seller has
+  // answered. Counting only the literal NEGOTIATING status showed 0 next to an open quote.
+  const isNegotiating = (o) => o.status === OFFER_STATUS.NEGOTIATING
+    || o.status === OFFER_STATUS.COUNTERED
+    || (o.type === 'Offer' && String(o.rfqStatus || '').toUpperCase() === 'NEGOTIATING');
+  const negotiateCount = allOffers.filter(isNegotiating).length;
   const acceptedCount  = allOffers.filter(o => o.status === OFFER_STATUS.ACCEPTED).length;
   // "Open requests value" is the asking value of everything still open: a request that has just
   // been sent is SUBMITTED and a fresh one is UNDER_REVIEW, and counting only PENDING/NEGOTIATING
@@ -445,7 +451,7 @@ export default function OffersPage() {
   // A request that has just been sent is SUBMITTED: counting only PENDING/NEGOTIATING showed
   // "Active Requests 0" next to a list that had one waiting.
   const buyerActive   = allOffers.filter(o => [OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW, OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING].includes(o.status)).length;
-  const buyerCounters = allOffers.filter(o => o.status === OFFER_STATUS.NEGOTIATING).length;
+  const buyerCounters = negotiateCount;
 
   /* ── Content ── */
   const Content = (

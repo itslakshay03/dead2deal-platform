@@ -253,7 +253,10 @@ export default function OrdersPage() {
                       </td>
                       <td style={tdWrap}>{counterparty(order)}</td>
                       <td style={tdWrap}>{order.inventoryItem?.title || order.inventoryItem?.productName || '—'}</td>
-                      <td style={td}>{order.quantity}</td>
+                      <td style={td}>
+                        {order.quantity}
+                        {order.inventoryItem?.unit ? ` ${order.inventoryItem.unit}` : ''}
+                      </td>
                       <td style={{ ...td, fontWeight: 700 }}>{inr(order.totalAmount)}</td>
                       {isSeller && (
                         <td style={td}>

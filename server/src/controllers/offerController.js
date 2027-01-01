@@ -6,6 +6,7 @@ import { offerSchema, counterOfferSchema } from '../validators/marketplaceValida
 import { checkContactGuard } from '../utils/contactGuard.js';
 import { canRespondToOffer, offerStatusAllowsResponse } from '../utils/negotiationRules.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
+import { units } from '../utils/plural.js';
 
 
 /**
@@ -102,7 +103,8 @@ export async function getOfferById(req, res, next) {
 export async function createOffer(req, res, next) {
   try {
     const validatedData = offerSchema.parse(req.body);
-    const rfq = await rfqRepository.findById(validatedData.rfqId, { includeRelations: false });
+    // The relations travel with the RFQ so the notice can name the listing it is about.
+    const rfq = await rfqRepository.findById(validatedData.rfqId, { includeRelations: true });
 
     if (!rfq) {
       return res.status(404).json({
@@ -155,7 +157,8 @@ export async function createOffer(req, res, next) {
       userId: recipientId,
       type: 'OFFER_RECEIVED',
       title: 'New Price Offer Received',
-      message: `An offer of ${formatINR(validatedData.amount)} per unit was submitted for your RFQ.`,
+      // "for your RFQ" told the seller nothing: the bell has to say which listing and how many.
+      message: `An offer of ${formatINR(validatedData.amount)} per unit for ${units(validatedData.quantity)} of "${rfq.inventoryItem?.title || rfq.inventoryItem?.productName || 'your listing'}" was submitted.`,
     }).catch(() => null);
 
     res.status(201).json({

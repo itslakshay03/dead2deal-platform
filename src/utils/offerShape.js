@@ -115,6 +115,10 @@ export const normalizeOffer = (offer) => {
     submittedAt: offer.createdAt,
     updatedAt: offer.updatedAt,
     status: OFFER_STATUS_MAP[offer.status] || offer.status,
+    // The request this offer answers is in negotiation even while the offer itself reads
+    // "Pending": the two screens were describing the same record with different words and the
+    // NEGOTIATIONS count was 0 while a quote was open.
+    rfqStatus: offer.rfq?.status || null,
     expiresAt: null,
     history: Array.isArray(offer.history) ? offer.history : [],
     apiStatus: offer.status,

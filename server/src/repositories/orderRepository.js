@@ -43,7 +43,9 @@ export const orderRepository = {
         orderBy: { createdAt: 'desc' },
         // The orders table renders the item and the other party, so the rows carry them.
         include: {
-          inventoryItem: { select: { id: true, title: true, productName: true, category: true, images: true } },
+          // The unit travels with the row: the list prints the quantity, and "500" without the
+          // listing's own unit is a number a buyer cannot read.
+          inventoryItem: { select: { id: true, title: true, productName: true, category: true, images: true, unit: true } },
           buyer: { select: { id: true, name: true, company: { select: { companyName: true } } } },
           seller: { select: { id: true, name: true, company: { select: { companyName: true } } } },
         },

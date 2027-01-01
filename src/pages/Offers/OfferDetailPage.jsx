@@ -15,6 +15,7 @@ import {
   getOfferById, acceptOffer, rejectOffer, counterOffer, sendOffer,
 } from '../../services/offerService';
 import { getRFQById, acceptRFQ, rejectRFQ } from '../../services/rfqService';
+import { getOffers } from '../../services/offerService';
 import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
 import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './OfferDetail.module.css';
@@ -187,6 +188,10 @@ export default function OfferDetailPage() {
   // Declared with the other hooks: it used to sit below the loading and not-found returns, which
   // changed the hook order between renders and crashed the page.
   const [acceptError, setAcceptError] = useState('');
+  // An RFQ is the buyer's request; the seller answers it with an offer that lives on its own
+  // record. This page used to tell the buyer to respond to that answer and then give them no way
+  // to see it or act on it, so the terms and a way through are shown here.
+  const [sellerQuote, setSellerQuote] = useState(null);
 
   // Everything on this screen comes from the API. An id can be an offer or a bare RFQ
   // that has no offer on it yet, so a 404 from one is answered by asking for the other.
@@ -213,6 +218,23 @@ export default function OfferDetailPage() {
   }, [id]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!offer || offer.type !== 'RFQ') { setSellerQuote(null); return; }
+    let cancelled = false;
+    getOffers({ rfqId: offer.id, limit: 20 })
+      .then((res) => {
+        if (cancelled) return;
+        const rows = (res?.offers || []).map(normalizeOffer).filter(Boolean);
+        // The seller's answer, not the buyer's own message on the same thread.
+        const fromSeller = rows
+          .filter((row) => row.senderId && row.senderId !== offer.buyerId)
+          .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+        setSellerQuote(fromSeller[0] || null);
+      })
+      .catch(() => { if (!cancelled) setSellerQuote(null); });
+    return () => { cancelled = true; };
+  }, [offer]);
 
   const runAction = async (fn, { onSuccess } = {}) => {
     if (busy) return;
@@ -695,11 +717,40 @@ const validateCounter = () => {
               </div>
             )}
 
+            {/* The seller's answer to this request, with its terms and the way to answer it. */}
+            {isRFQ && sellerQuote && (
+              <div style={{ margin: '0 0 14px', padding: '14px 16px', borderRadius: 12, border: '1px solid #bbf7d0', background: '#f0fdf4' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
+                  <strong style={{ fontSize: '0.95rem', color: '#065f46' }}>The seller's quote</strong>
+                  <span style={{ fontSize: '0.8rem', color: '#047857' }}>{sellerQuote.status}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', margin: '8px 0 0', fontSize: '0.9rem', color: '#0f172a' }}>
+                  <span><strong>{fmtINR(Number(sellerQuote.offerPrice) || 0)}</strong> per unit</span>
+                  <span>for <strong>{sellerQuote.quantity}</strong> {sellerQuote.quantity === 1 ? 'unit' : 'units'}</span>
+                  {sellerQuote.offerPrice && sellerQuote.quantity ? (
+                    <span>total <strong>{fmtINR(Number(sellerQuote.offerPrice) * Number(sellerQuote.quantity))}</strong> before GST</span>
+                  ) : null}
+                </div>
+                {sellerQuote.message && (
+                  <p style={{ margin: '8px 0 0', fontSize: '0.87rem', color: '#334155' }}>{sellerQuote.message}</p>
+                )}
+                <Link
+                  to={`/offers/${sellerQuote.id}`}
+                  id="open-seller-quote-btn"
+                  style={{ display: 'inline-block', marginTop: 10, padding: '8px 14px', borderRadius: 8, background: '#047857', color: '#fff', fontWeight: 700, fontSize: '0.86rem', textDecoration: 'none' }}
+                >
+                  Open the quote to accept, reject or counter
+                </Link>
+              </div>
+            )}
+
             {/* The author has nothing to press here: the other party answers. Saying so beats a
                 panel that silently disappears. */}
             {!canRespond && !offerSent && (
               <p style={{ margin: '0 0 12px', padding: '10px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', color: '#475569', fontSize: '0.86rem', lineHeight: 1.5 }}>
-                You sent this {isRFQ ? 'request' : 'offer'}. The other party accepts, rejects or counters it.
+                {isRFQ && sellerQuote
+                  ? 'The seller has answered this request. Open the quote above to accept, reject or counter it.'
+                  : `You sent this ${isRFQ ? 'request' : 'offer'}. The other party accepts, rejects or counters it.`}
               </p>
             )}
 
