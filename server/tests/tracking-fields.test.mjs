@@ -145,6 +145,8 @@ test('saving the same dispatch details again writes no second timeline entry', a
   const order = await placeOrder(parties, 1);
   assert.equal(order.status, 201, JSON.stringify(order.body));
   const orderId = order.body.order.id;
+  // Placing the order already writes its "Order placed" row; the correction is counted against it.
+  const baseline = await prisma.orderStatusEvent.count({ where: { orderId } });
 
   const first = await api('PATCH', `/orders/${orderId}/status`, {
     token: parties.sellerToken,
@@ -152,7 +154,7 @@ test('saving the same dispatch details again writes no second timeline entry', a
   });
   assert.equal(first.status, 200, JSON.stringify(first.body));
   const afterFirst = await prisma.orderStatusEvent.count({ where: { orderId } });
-  assert.equal(afterFirst, 1, 'the correction itself is recorded once');
+  assert.equal(afterFirst, baseline + 1, 'the correction itself is recorded once');
 
   // The panel is saved without touching either field. Nothing changed, so the history must not
   // claim a correction happened.
