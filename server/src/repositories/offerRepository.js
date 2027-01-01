@@ -222,6 +222,7 @@ export const offerRepository = {
                 sellerId,
                 category: rfq?.inventoryItem?.category || null,
                 hsnCode: rfq?.inventoryItem?.hsnCode || null,
+                shippingAddress: shippingAddress || null,
               })),
             }),
             status: 'PROCESSING',

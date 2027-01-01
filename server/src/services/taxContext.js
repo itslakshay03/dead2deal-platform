@@ -1,17 +1,6 @@
 import { platformConfig } from '../config/payments.js';
 import { getGoodsGstRates } from './platformSettings.js';
-
-/** The state each GSTIN prefix belongs to, for the cross-check above. */
-const GSTIN_STATE_CODES = {
-  '01': 'Jammu & Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh',
-  '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh',
-  '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur',
-  '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal',
-  '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat',
-  '26': 'Dadra & Nagar Haveli and Daman & Diu', '27': 'Maharashtra', '29': 'Karnataka',
-  '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry',
-  '35': 'Andaman & Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh',
-};
+import { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress } from '../utils/gstStates.js';
 
 
 /**
@@ -22,7 +11,7 @@ const GSTIN_STATE_CODES = {
  * state. When the rate or a state is missing the fields come back null and the invoice stays a
  * proforma, which is the honest answer: the platform cannot compute a tax it was never told.
  */
-export async function taxContextFor(tx, { buyerId, sellerId, category = null, hsnCode = null }) {
+export async function taxContextFor(tx, { buyerId, sellerId, category = null, hsnCode = null, buyerGstin = null, shippingAddress = null }) {
   const [buyer, seller] = await Promise.all([
     tx.user.findUnique({ where: { id: buyerId }, select: { company: { select: { state: true, gstin: true, gstinStatus: true, companyName: true } } } }),
     tx.user.findUnique({ where: { id: sellerId }, select: { company: { select: { state: true, gstin: true, gstinStatus: true, companyName: true } } } }),
@@ -44,8 +33,7 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
   // A GSTIN's first two digits are the state code. The company's own state field is typed by hand
   // and can be wrong, which turns an inter-state sale into a CGST+SGST one and prints the wrong
   // tax. When the two disagree the GSTIN wins and the disagreement is logged for the desk.
-  const stateFromGstin = (gstin) => GSTIN_STATE_CODES[String(gstin || '').slice(0, 2)] || null;
-  const buyerStateFromGstin = stateFromGstin(buyer?.company?.gstin);
+  const buyerStateFromGstin = stateFromGstin(buyer?.company?.gstin) || stateFromGstin(buyerGstin);
   const sellerStateFromGstin = stateFromGstin(seller?.company?.gstin);
   if (buyerStateFromGstin && buyer?.company?.state && buyerStateFromGstin.toLowerCase() !== String(buyer.company.state).trim().toLowerCase()) {
     console.warn(`GST state mismatch: buyer company ${buyer.company.companyName} says "${buyer.company.state}" but GSTIN ${buyer.company.gstin} is ${buyerStateFromGstin}. Using the GSTIN.`);
@@ -54,9 +42,18 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
     console.warn(`GST state mismatch: seller company ${seller.company.companyName} says "${seller.company.state}" but GSTIN ${seller.company.gstin} is ${sellerStateFromGstin}. Using the GSTIN.`);
   }
 
+  // The buyer's state, best source first: the GSTIN (company's, then the one given on this order),
+  // then the company record, then the state named in the delivery address. Without any of them the
+  // split stays null and the invoice says so, rather than guessing.
+  const buyerState =
+    buyerStateFromGstin
+    || buyer?.company?.state
+    || stateFromAddress(shippingAddress)
+    || null;
+
   return {
     goodsGstRatePercent: rateForCategory === null ? null : Number(rateForCategory),
-    buyerState: buyerStateFromGstin || buyer?.company?.state || null,
+    buyerState,
     sellerState: sellerStateFromGstin || seller?.company?.state || null,
     hsnCode: hsnCode || null,
     buyerGstin: buyer?.company?.gstin || null,

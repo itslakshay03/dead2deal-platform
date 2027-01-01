@@ -677,8 +677,9 @@ export default function OfferDetailPage() {
               </div>
             )}
 
-            {/* Seller: Send Offer panel (visible when seller sees a Pending RFQ) */}
-            {isSeller && offer.type === 'RFQ' && offer.status === OFFER_STATUS.PENDING && canRespond && !offerSent && (
+            {/* Seller: quote panel. A new RFQ arrives as "Submitted", so a condition that only
+                accepted "Pending" hid this panel and the seller had to go back to the list. */}
+            {isSeller && offer.type === 'RFQ' && [OFFER_STATUS.PENDING, OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW, OFFER_STATUS.NEGOTIATING].includes(offer.status) && canRespond && !offerSent && (
               <>
                 {!showSendOffer ? (
                   <div className={styles.actionBtns}>
@@ -694,7 +695,7 @@ export default function OfferDetailPage() {
                       onClick={() => setShowSendOffer(true)}
                       id="seller-send-offer-btn"
                     >
-                      <DollarSign size={15} /> Send Offer
+                      <DollarSign size={15} /> Send quote
                     </button>
                     <button
                       className={styles.btnReject}
@@ -871,7 +872,7 @@ export default function OfferDetailPage() {
             {/* confirmAction is deliberately not part of this condition: it used to unmount the whole
                 panel the moment Accept was clicked, so the address form the accept needs never appeared
                 and the click looked like it did nothing. */}
-            {canRespond && (!isSeller || offer.type !== 'RFQ' || offer.status !== OFFER_STATUS.PENDING) && !offerSent && !showSendOffer && (
+            {canRespond && !(isSeller && offer.type === 'RFQ') && !offerSent && !showSendOffer && (
             <>{!showCounter && confirmAction === null && (
 
               <div className={styles.actionBtns}>

@@ -210,6 +210,10 @@ export async function createOrder(req, res, next) {
           sellerId: item.sellerId,
           category: item.category,
           hsnCode: item.hsnCode,
+          // The buyer's state decides CGST+SGST vs IGST. If the company record has none, the
+          // GSTIN given on this order and the delivery address both name it.
+          buyerGstin: validatedData.buyerGstin || null,
+          shippingAddress: validatedData.shippingAddress || null,
         })),
       });
       if (breakdown.commissionAmount === null) {
