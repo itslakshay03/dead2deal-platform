@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Building2, ShieldCheck, MapPin, Mail, Phone,
@@ -47,6 +47,20 @@ export default function SellerProfileView() {
   const [saveError, setSaveError] = useState(null);
   const [gstinError, setGstinError] = useState('');
   const [companyRow, setCompanyRow] = useState(company);
+
+  // The company row is read on mount: the session's user carries a summary without the GSTIN,
+  // so reading the number from there made a stored GSTIN look deleted.
+  useEffect(() => {
+    let cancelled = false;
+    getMyCompany()
+      .then((row) => {
+        if (cancelled || !row) return;
+        setCompanyRow(row);
+        setSellerInfo((info) => ({ ...info, gstin: row.gstin || '' }));
+      })
+      .catch(() => null);
+    return () => { cancelled = true; };
+  }, []);
 
   const gstin = String(companyRow?.gstin || '').trim();
   const gstinStatus = String(companyRow?.gstinStatus || '').toUpperCase();

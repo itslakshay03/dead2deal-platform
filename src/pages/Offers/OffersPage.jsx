@@ -10,6 +10,7 @@ import {
 } from '../../data/offers';
 import { getOffers } from '../../services/offerService';
 import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
+import { unitLabel } from '../../utils/units.js';
 import { getRFQs } from '../../services/rfqService';
 import { sendOffer } from '../../services/offerService';
 import styles from './Offers.module.css';
@@ -98,19 +99,23 @@ function OffersTable({ offers, isSeller, onChanged }) {
   const openQuote = (offer) => {
     setQuoteFor(offer);
     setQuoteError(null);
+    // A request that never settled left the button disabled, so the dialog stopped opening at
+    // all and the row looked dead. Opening resets the busy flag.
+    setQuoteBusy(false);
     setQuoteForm({ amount: offer.targetPrice ? String(offer.targetPrice) : '', message: '' });
   };
 
   const submitQuote = async () => {
-    const amount = Number(quoteForm.amount);
+    const amount = Number(String(quoteForm.amount).replace(/,/g, ''));
     if (!Number.isFinite(amount) || amount <= 0) { setQuoteError('Enter a price per unit.'); return; }
+    const quantity = Math.max(1, Math.round(Number(quoteFor.quantity) || 1));
     setQuoteBusy(true);
     setQuoteError(null);
     try {
       const offer = await sendOffer({
         rfqId: quoteFor.id,
         amount,
-        quantity: Number(quoteFor.quantity) || 1,
+        quantity,
         message: quoteForm.message || undefined,
       });
       // The panel used to close on any answer. If the API did not actually hand back an offer,
@@ -120,10 +125,15 @@ function OffersTable({ offers, isSeller, onChanged }) {
         return;
       }
       setQuoteFor(null);
-      setQuoteSent(`Quote sent: ₹${Number(amount).toLocaleString('en-IN')} per unit for ${Number(quoteFor.quantity) || 1} unit${Number(quoteFor.quantity) === 1 ? '' : 's'}. The buyer has been notified.`);
+      setQuoteSent(`Quote sent: ₹${Number(amount).toLocaleString('en-IN')} per unit for ${quantity} ${unitLabel(quoteFor.unit, quantity)}. The buyer has been notified.`);
+      // The list is reloaded by the page, not here: this table does not own the fetch.
       if (onChanged) await onChanged();
     } catch (err) {
-      setQuoteError(err?.message || 'The quote could not be sent.');
+      // The dialog can close on a slow request, so the failure is also written to the page
+      // banner: a seller must never believe they quoted a buyer when nothing was created.
+      const message = err?.message || 'The quote could not be sent.';
+      setQuoteError(message);
+      setQuoteSent('');
     } finally {
       setQuoteBusy(false);
     }
@@ -324,7 +334,7 @@ function OffersTable({ offers, isSeller, onChanged }) {
           <div style={{ background: '#fff', borderRadius: 14, padding: 20, width: '100%', maxWidth: 460 }}>
             <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Send a quote</h2>
             <p style={{ margin: '0 0 14px', fontSize: 13, color: '#475569' }}>
-              {quoteFor.productTitle} - buyer asked for {quoteFor.quantity} units
+              {quoteFor.productTitle} - buyer asked for {quoteFor.quantity} {unitLabel(quoteFor.unit, quoteFor.quantity)}
               {quoteFor.targetPrice ? `, target ₹${quoteFor.targetPrice}` : ''}.
             </p>
             <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#374151', marginBottom: 4 }} htmlFor="quote-amount">
