@@ -23,17 +23,6 @@ export default function SellerSettingsPage() {
     navigate('/login');
   };
 
-  // Form states
-  // Nothing pre-filled: a bank account nobody entered must not look entered.
-  const [bankSettings, setBankSettings] = useState({
-    accountNumber: '',
-    confirmAccountNumber: '',
-    ifsc: '',
-    beneficiaryName: '',
-    bankName: '',
-    payoutCycle: '',
-  });
-
   const [company, setCompany] = useState(null);
   const [companyForm, setCompanyForm] = useState({ companyName: '', city: '', state: '', gstin: '', legalName: '' });
   const [verificationMsg, setVerificationMsg] = useState('');
@@ -228,73 +217,34 @@ export default function SellerSettingsPage() {
             <div className={styles.formSection}>
               <h3 className={styles.sectionTitle}>Escrow Settlement Bank Account</h3>
               <p className={styles.sectionDesc}>
-                All buyer escrow payments are transferred to the verified commercial bank account on file once delivery is confirmed. The platform team sets that account up and keeps it verified.
+                All buyer escrow payments are transferred to the bank account on file once delivery is confirmed.
               </p>
-              {/* These fields are read-only. A disabled input with no explanation reads as a bug,
-                  so the reason sits above them. */}
+              {/* The seller now keeps this account themselves, on their profile. This tab used to say
+                  the platform team changed it, which stopped being true. */}
               <p style={{ margin: '0 0 14px', padding: '10px 12px', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12.5, color: '#475569' }}>
-                These details are shown for reference and cannot be edited here: the account is
-                verified against the business before it is used for payouts, so a change goes
-                through the platform team. Write to them from the contact page to change it.
+                The account is kept on your profile, where you can add or change it at any time. Only
+                the last four digits are shown here.
               </p>
 
-              <div className={styles.formGrid}>
-                <div className={styles.formGroup}>
-                  <label>Beneficiary Account Name</label>
-                  <input disabled
-                    type="text"
-                    value={bankSettings.beneficiaryName}
-                    onChange={(e) => setBankSettings({ ...bankSettings, beneficiaryName: e.target.value })}
-                    className={styles.input}
-                  />
+              {company?.payoutAccountNumber ? (
+                <div style={{ margin: '0 0 14px', padding: '12px 14px', borderRadius: 10, border: '1px solid #bbf7d0', background: '#f0fdf4', fontSize: 13.5, color: '#065f46', lineHeight: 1.6 }}>
+                  <div><strong>{company.payoutAccountHolder}</strong></div>
+                  <div>•••• {String(company.payoutAccountNumber).slice(-4)} · IFSC {company.payoutIfsc}</div>
+                  {company.payoutUpiId ? <div>UPI {company.payoutUpiId}</div> : null}
                 </div>
+              ) : (
+                <p style={{ margin: '0 0 14px', fontSize: 13, color: '#b45309' }}>
+                  No payout account on file yet. Add one on your profile so settlements can be paid.
+                </p>
+              )}
 
-                <div className={styles.formGroup}>
-                  <label>Bank Name &amp; Branch</label>
-                  <input disabled
-                    type="text"
-                    value={bankSettings.bankName}
-                    onChange={(e) => setBankSettings({ ...bankSettings, bankName: e.target.value })}
-                    className={styles.input}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label>Current Account Number</label>
-                  <input disabled
-                    type="text"
-                    value={bankSettings.accountNumber}
-                    onChange={(e) => setBankSettings({ ...bankSettings, accountNumber: e.target.value })}
-                    className={styles.input}
-                  />
-                </div>
-
-                <div className={styles.formGroup}>
-                  <label>IFSC Code</label>
-                  <input disabled
-                    type="text"
-                    value={bankSettings.ifsc}
-                    onChange={(e) => setBankSettings({ ...bankSettings, ifsc: e.target.value })}
-                    className={styles.input}
-                  />
-                </div>
-              </div>
-
-              <div className={styles.infoBanner}>
-                <ShieldCheck size={20} className={styles.infoIcon} />
-                <div>
-                  <strong>Not verified yet</strong>
-                  <p>
-                    Payout details are not verified. A penny-drop check against the seller's bank account
-                    runs once an admin has the account details; until then this account cannot receive payouts.
-                  </p>
-                </div>
-              </div>
-              <p className={styles.sectionDesc} style={{ marginTop: '1rem', color: '#334155' }}>
-                <strong>Payout accounts are set up and verified by the Dead2Deal platform team.</strong> The
-                account your settlements are paid into is changed by them, not from this page, so the details
-                above cannot be edited here. Ask your account contact to change them.
-              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/profile')}
+                className={styles.saveBtn}
+              >
+                <Landmark size={16} /> Open payout details on my profile
+              </button>
             </div>
           )}
 

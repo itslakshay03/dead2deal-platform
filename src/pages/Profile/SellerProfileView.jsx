@@ -34,6 +34,12 @@ export default function SellerProfileView() {
     location: user?.company?.city || '',
     gstin: user?.company?.gstin || '',
     pan: '',
+    // Typed fresh on each save. The saved values are shown as a summary above the fields, never
+    // filled back in, so the full account number never reaches the page.
+    payoutHolder: '',
+    payoutAccount: '',
+    payoutIfsc: '',
+    payoutUpi: '',
   });
 
   // Everything the profile claims has to come from the account. The page used to print a
@@ -47,6 +53,10 @@ export default function SellerProfileView() {
   const [saveError, setSaveError] = useState(null);
   const [gstinError, setGstinError] = useState('');
   const [companyRow, setCompanyRow] = useState(company);
+  const [payoutError, setPayoutError] = useState('');
+  // The saved account is summarised, never rendered back in full: a bank account number on screen
+  // is a number in a screenshot, a shared screen and a browser history.
+  const [payoutSaved, setPayoutSaved] = useState(false);
 
   // The company row is read on mount: the session's user carries a summary without the GSTIN,
   // so reading the number from there made a stored GSTIN look deleted.
@@ -74,6 +84,14 @@ export default function SellerProfileView() {
   const gstinVerified = Boolean(gstin) && gstinStatus === 'VERIFIED';
   const kycVerified = Boolean(company?.isVerified);
   const verificationLabel = kycVerified ? 'KYC verified' : 'Not verified yet';
+
+  // What the seller has on file, as much of it as is safe to print.
+  const savedAccount = String(companyRow?.payoutAccountNumber || '');
+  const maskedAccount = savedAccount ? `•••• ${savedAccount.slice(-4)}` : '';
+  const savedHolder = String(companyRow?.payoutAccountHolder || '');
+  const savedIfsc = String(companyRow?.payoutIfsc || '');
+  const savedUpi = String(companyRow?.payoutUpiId || '');
+  const hasPayoutAccount = Boolean(savedAccount && savedHolder && savedIfsc);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -106,6 +124,36 @@ export default function SellerProfileView() {
         companyPayload.warehouseAddress = String(sellerInfo.warehouseAddress).trim();
       }
       if (sellerInfo.company) companyPayload.companyName = String(sellerInfo.company).trim();
+
+      // The settlement account. Filled fields are saved; all four empty means the seller is not
+      // changing the account, so nothing is sent.
+      const payout = {
+        payoutAccountHolder: String(sellerInfo.payoutHolder || '').trim(),
+        payoutAccountNumber: String(sellerInfo.payoutAccount || '').trim(),
+        payoutIfsc: String(sellerInfo.payoutIfsc || '').trim().toUpperCase(),
+        payoutUpiId: String(sellerInfo.payoutUpi || '').trim(),
+      };
+      const payoutTouched = Object.values(payout).some(Boolean);
+      if (payoutTouched) {
+        if (!payout.payoutAccountHolder) { setPayoutError('Enter the name on the bank account.'); setSaving(false); return; }
+        if (!/^\d{9,18}$/.test(payout.payoutAccountNumber.replace(/[\s-]+/g, ''))) {
+          setPayoutError('The account number must be 9 to 18 digits.');
+          setSaving(false);
+          return;
+        }
+        if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(payout.payoutIfsc)) {
+          setPayoutError('The IFSC must be 11 characters: four letters, a zero, then six letters or digits.');
+          setSaving(false);
+          return;
+        }
+        if (payout.payoutUpiId && !/^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/.test(payout.payoutUpiId)) {
+          setPayoutError('That UPI ID does not look right. It looks like name@bank.');
+          setSaving(false);
+          return;
+        }
+        Object.assign(companyPayload, payout);
+      }
+      setPayoutError('');
       if (Object.keys(companyPayload).length) {
         const saved = await saveCompany(companyPayload);
         if (saved) {
@@ -115,7 +163,16 @@ export default function SellerProfileView() {
             pan: saved.pan || '',
             warehouseAddress: saved.warehouseAddress || '',
             company: saved.companyName || info.company,
+            // The typed bank details are cleared and replaced by the masked summary.
+            payoutHolder: '',
+            payoutAccount: '',
+            payoutIfsc: '',
+            payoutUpi: '',
           }));
+          if (payoutTouched) {
+            setPayoutSaved(true);
+            setTimeout(() => setPayoutSaved(false), 5000);
+          }
         }
       }
       if (gstinTyped && gstinTyped !== String(companyRow?.gstin || '').toUpperCase()) {
@@ -275,44 +332,89 @@ export default function SellerProfileView() {
               <h3 className={styles.cardTitle} style={{ marginTop: '1.5rem' }}>
                 Bank Payout Account (Escrow Settlements)
               </h3>
-              {/* These fields had no storage behind them: typing into them and pressing save looked
-                  like a saved bank account and was not. Payout details are collected by the
-                  platform desk before the first settlement. */}
-              <p style={{ fontSize: 13, color: '#475569', margin: '0 0 10px', lineHeight: 1.5 }}>
-                Payout details are collected by the platform before your first settlement and are
-                not stored on this form. Do not enter them here: nothing typed below is saved.
-              </p>
+              {/* The saved account is summarised here and the fields below start empty: a seller
+                  changes the account by typing the new details, and the old number is never sent
+                  back to the browser. */}
+              {hasPayoutAccount ? (
+                <div
+                  style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '10px 12px', margin: '0 0 12px', fontSize: 13, color: '#065f46', lineHeight: 1.5 }}
+                  role="status"
+                >
+                  <strong>Saved payout account</strong>
+                  <div>
+                    {savedHolder} · {maskedAccount} · IFSC {savedIfsc}
+                    {savedUpi ? ` · UPI ${savedUpi}` : ''}
+                  </div>
+                  <div style={{ color: '#047857' }}>
+                    Settlements go to this account. To change it, enter the new details below and save.
+                  </div>
+                </div>
+              ) : (
+                <p style={{ fontSize: 13, color: '#475569', margin: '0 0 12px', lineHeight: 1.5 }}>
+                  Add the account your settlements should be paid into. The platform uses it before
+                  the first payout; you can change it here at any time.
+                </p>
+              )}
 
               <div className={styles.formRow}>
+                <div className={styles.formGroup}>
+                  <label>Account Holder Name</label>
+                  <input aria-label="Account Holder Name"
+                    type="text"
+                    autoComplete="off"
+                    placeholder={savedHolder || 'As printed on the bank account'}
+                    value={sellerInfo.payoutHolder}
+                    onChange={(e) => { setPayoutError(''); setSellerInfo({ ...sellerInfo, payoutHolder: e.target.value }); }}
+                    className={styles.input}
+                  />
+                </div>
                 <div className={styles.formGroup}>
                   <label>Current Account Number</label>
                   <input aria-label="Current Account Number"
                     type="text"
-                    value={sellerInfo.bankAccount}
-                    onChange={(e) => setSellerInfo({ ...sellerInfo, bankAccount: e.target.value })}
-                    className={styles.input}
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>IFSC Code</label>
-                  <input aria-label="IFSC Code"
-                    type="text"
-                    value={sellerInfo.ifsc}
-                    onChange={(e) => setSellerInfo({ ...sellerInfo, ifsc: e.target.value })}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder={maskedAccount || '9 to 18 digits'}
+                    value={sellerInfo.payoutAccount}
+                    onChange={(e) => { setPayoutError(''); setSellerInfo({ ...sellerInfo, payoutAccount: e.target.value }); }}
                     className={styles.input}
                   />
                 </div>
               </div>
 
-              <div className={styles.formGroup}>
-                <label>Bank Name &amp; Branch</label>
-                <input aria-label="Bank Name &amp; Branch"
-                  type="text"
-                  value={sellerInfo.bankName}
-                  onChange={(e) => setSellerInfo({ ...sellerInfo, bankName: e.target.value })}
-                  className={styles.input}
-                />
+              <div className={styles.formRow}>
+                <div className={styles.formGroup}>
+                  <label>IFSC Code</label>
+                  <input aria-label="IFSC Code"
+                    type="text"
+                    autoComplete="off"
+                    placeholder={savedIfsc || 'HDFC0001234'}
+                    value={sellerInfo.payoutIfsc}
+                    onChange={(e) => { setPayoutError(''); setSellerInfo({ ...sellerInfo, payoutIfsc: e.target.value.toUpperCase() }); }}
+                    className={styles.input}
+                  />
+                </div>
+                <div className={styles.formGroup}>
+                  <label>UPI ID (optional)</label>
+                  <input aria-label="UPI ID (optional)"
+                    type="text"
+                    autoComplete="off"
+                    placeholder={savedUpi || 'name@bank'}
+                    value={sellerInfo.payoutUpi}
+                    onChange={(e) => { setPayoutError(''); setSellerInfo({ ...sellerInfo, payoutUpi: e.target.value }); }}
+                    className={styles.input}
+                  />
+                </div>
               </div>
+
+              {payoutError && (
+                <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 8px' }}>{payoutError}</p>
+              )}
+              {payoutSaved && (
+                <p role="status" style={{ color: '#047857', fontSize: 13, margin: '0 0 8px', fontWeight: 600 }}>
+                  Payout details saved. Settlements will be paid to the account ending {String(companyRow?.payoutAccountNumber || '').slice(-4)}.
+                </p>
+              )}
 
               {saveError && (
   <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 8px' }}>{saveError}</p>

@@ -145,6 +145,13 @@ model Company {
   gstinLegalName   String?
   gstinCheckedAt   DateTime?
   gstinRawResult   Json?
+  // The account a seller's settlement is paid into. Stored in full so the platform can pay it; the
+  // portal only ever shows the last four digits of the number.
+  payoutAccountHolder String?
+  payoutAccountNumber String?
+  payoutIfsc          String?
+  payoutUpiId         String?
+  payoutUpdatedAt     DateTime?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
