@@ -267,7 +267,7 @@ export default function CartPage() {
 
                   <div className={styles.summaryRow}>
                     <span>GST</span>
-                    <span>As per the seller&apos;s invoice</span>
+                    <span>Added on the order, at the category rate</span>
                   </div>
 
                   <div className={styles.divider} />
@@ -278,8 +278,10 @@ export default function CartPage() {
                   </div>
 
                   <p className={styles.taxNotice}>
-                    Freight and GST are confirmed by the seller in their quotation. Nothing is charged here:
-                    the order is placed after you accept the seller&rsquo;s quote.
+                    Freight is quoted by the seller in their quotation. GST on the goods is added when the
+                    order is placed, at the rate configured for the category, and the order page shows the
+                    amount with its CGST/SGST split. Nothing is charged here: the order is placed after you
+                    accept the seller&rsquo;s quote.
                   </p>
 
                   <button

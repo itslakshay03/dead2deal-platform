@@ -681,3 +681,30 @@
     padding: 10px 12px;
   }
 }
+
+/* Loading skeletons: the admin desk answers in a few seconds on the free tier, and an empty
+   table with only its filters showing reads as a broken page. */
+.skeletonRow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 4px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.skeletonBar {
+  display: inline-block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 37%, #eef2f7 63%);
+  background-size: 400% 100%;
+  animation: skeletonShimmer 1.4s ease infinite;
+}
+
+@keyframes skeletonShimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonBar { animation: none; }
+}

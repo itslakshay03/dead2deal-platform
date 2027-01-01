@@ -1,3 +1,4 @@
+import { CardsSkeleton } from './AdminSkeleton';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
@@ -45,6 +46,15 @@ function ValueRow({ label, value, missing }) {
       </span>
     </div>
   );
+}
+
+// A category is 'unset' when no rate is stored for it, 'zero' when 0 is stored on purpose, and
+// 'set' otherwise. The admin desk shows the three states differently so an empty field never
+// reads as a configured 0%.
+function rateState(category, rates) {
+  const raw = rates ? rates[category] : undefined;
+  if (raw === undefined || raw === null || String(raw).trim() === '') return 'unset';
+  return Number(raw) === 0 ? 'zero' : 'set';
 }
 
 export default function AdminSettingsPage() {
@@ -95,7 +105,7 @@ export default function AdminSettingsPage() {
     <AdminLayout>
       <div style={{ padding: '24px 28px', maxWidth: 900 }}>
         <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Platform settings</h1>
-        {loading && <div style={{ ...card, marginTop: 18 }}>Loading settings…</div>}
+        {loading && <CardsSkeleton cards={3} />}
         {error && <div style={{ ...card, marginTop: 18, color: '#b91c1c' }}>{error}</div>}
 
         {data && (
@@ -119,9 +129,10 @@ export default function AdminSettingsPage() {
               <h2 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 8px' }}>Commercial terms</h2>
               <ValueRow label="Commission percentage" value={data.policy?.commissionPercent ? `${data.policy.commissionPercent}%` : null} missing={!data.policy?.commissionPercent} />
               {data.policy?.commissionPercent && (
-                <p style={{ margin: '4px 0 10px', fontSize: 12.5, color: '#92400e' }}>
-                  Set in the deployment configuration. It is in force for every order priced now, and
-                  it is still the client&rsquo;s number to confirm in writing.
+                <p style={{ margin: '4px 0 10px', fontSize: 13, color: '#92400e', background: '#fffbeb', borderRadius: 10, padding: '10px 12px' }}>
+                  Working figure, not a confirmed rate: {data.policy.commissionPercent}% is set in the
+                  deployment configuration so the platform can price orders. The client has not confirmed
+                  a commission in writing, and this figure is charged on every order until they do.
                 </p>
               )}
               <ValueRow label="Payout hold (days)" value={data.policy?.payoutHoldDays} missing={!data.policy?.payoutHoldDays} />
@@ -161,16 +172,38 @@ export default function AdminSettingsPage() {
                         value={rates[category] ?? ''}
                         onChange={(e) => setRates((r) => ({ ...r, [category]: e.target.value }))}
                         aria-label={`GST rate on the goods for ${category}`}
+                        aria-describedby={`gst-rate-state-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
                         name={`gst-rate-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
                         id={`gst-rate-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
                         placeholder="not set"
-                        style={{ width: 84, padding: '6px 8px', borderRadius: 8, border: '1px solid #d1d5db', fontSize: 13.5 }}
+                        style={{
+                          width: 84, padding: '6px 8px', borderRadius: 8, fontSize: 13.5,
+                          border: `1px solid ${rateState(category, rates) === 'unset' ? '#f59e0b' : '#d1d5db'}`,
+                        }}
                       />
                       <span style={{ color: '#64748b' }}>%</span>
+                      {/* An empty field used to look like a 0% rate. The chip says which of the
+                          three states this category is actually in. */}
+                      <span
+                        id={`gst-rate-state-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
+                        style={{ fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: '2px 8px', ...(rateState(category, rates) === 'unset'
+                          ? { background: '#fffbeb', color: '#b45309' }
+                          : rateState(category, rates) === 'zero'
+                            ? { background: '#fef2f2', color: '#b91c1c' }
+                            : { background: '#ecfdf5', color: '#047857' }) }}
+                      >
+                        {rateState(category, rates) === 'unset' ? 'Not set' : rateState(category, rates) === 'zero' ? '0% — no GST' : 'Set'}
+                      </span>
                     </span>
                   </label>
                 ))}
               </div>
+              <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#475569' }}>
+                A category marked <strong>Not set</strong> has no rate stored, so an order in it cannot
+                work out the GST on the goods and stays a proforma invoice. <strong>0% — no GST</strong>
+                is a rate the client has deliberately set to zero. Saving with a field left blank keeps
+                that category unset.
+              </p>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 14 }}>
                 <button
                   type="button"

@@ -6,6 +6,7 @@ import { refundPayment } from '../../services/paymentService';
 import { sellerPayout } from '../../utils/money';
 import { formatINR } from '../../utils/currency';
 import adminService from '../../services/adminService';
+import { TableSkeleton } from './AdminSkeleton';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
@@ -169,8 +170,8 @@ export default function AdminOrdersPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
-                    Loading orders...
+                  <td colSpan={7}>
+                    <TableSkeleton rows={6} columns={7} />
                   </td>
                 </tr>
               ) : visibleOrders.length === 0 ? (
@@ -358,8 +359,24 @@ export default function AdminOrdersPage() {
                         value={refundState.reason}
                         onChange={(e) => setRefundState((s) => ({ ...s, reason: e.target.value }))}
                         placeholder="Reason for the refund"
-                        style={{ display: 'block', width: '100%', marginTop: 4, padding: '7px 9px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13 }}
+                        aria-describedby="refund-reason-hint"
+                        aria-invalid={!refundState.reason.trim()}
+                        style={{
+                          display: 'block', width: '100%', marginTop: 4, padding: '7px 9px', fontSize: 13,
+                          borderRadius: 8, border: `1px solid ${refundState.reason.trim() ? '#cbd5e1' : '#f59e0b'}`,
+                        }}
                       />
+                      {/* A disabled button with no explanation reads as a broken page: the refund
+                          is refused until a reason is written, and the screen says so. */}
+                      <span
+                        id="refund-reason-hint"
+                        role="status"
+                        style={{ display: 'block', marginTop: 4, fontSize: 12.5, color: refundState.reason.trim() ? '#64748b' : '#b45309' }}
+                      >
+                        {refundState.reason.trim()
+                          ? 'This is written on the payment record and in the audit trail.'
+                          : 'A reason is required before the refund can be sent. The button stays disabled until you write one.'}
+                      </span>
                     </label>
                   )}
                   <button

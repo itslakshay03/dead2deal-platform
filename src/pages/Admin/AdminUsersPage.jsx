@@ -1,3 +1,4 @@
+import { ListSkeleton } from './AdminSkeleton';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, ShieldCheck, UserX, UserCheck, Trash2 } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
@@ -128,7 +129,7 @@ export default function AdminUsersPage() {
         </div>
 
         <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: '6px 20px 16px' }}>
-          {loading && <p style={{ color: '#6b7280', fontSize: 14 }}>Loading accounts…</p>}
+          {loading && <ListSkeleton rows={5} />}
           {!loading && rows.length === 0 && <p style={{ color: '#6b7280', fontSize: 14, padding: '20px 0' }}>No accounts match that.</p>}
           {!loading && rows.map((user) => (
             <div key={user.id} className={styles.userRow}>
