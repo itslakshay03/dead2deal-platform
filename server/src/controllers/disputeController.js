@@ -254,6 +254,7 @@ export async function resolveDispute(req, res, next) {
         outcome,
         previousStatus: existing.status,
         resolution: String(resolution).trim().slice(0, 500),
+        refund: refundResult,
       },
     });
 

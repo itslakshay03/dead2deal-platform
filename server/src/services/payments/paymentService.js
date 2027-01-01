@@ -353,6 +353,15 @@ export async function refundPayment({ paymentId, amount, reason, actorRole }) {
     throw err;
   }
   if (!payment.providerPaymentId) throw new PaymentStateError('This payment was never captured, so it cannot be refunded.');
+  // Check the state before the gateway is called: a second refund must not move money
+  // at the provider and only then fail here.
+  if (!canTransition(payment.status, 'REFUNDED')) {
+    const message =
+      payment.status === 'REFUNDED'
+        ? 'This payment has already been refunded.'
+        : `A payment in ${payment.status} cannot be refunded.`;
+    throw new PaymentStateError(message);
+  }
   const refundAmount = amount ? Number(amount) : Number(payment.amount);
   if (toPaise(refundAmount) > toPaise(payment.amount)) {
     throw new PaymentStateError('A refund cannot be larger than the payment.');

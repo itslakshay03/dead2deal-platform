@@ -15,6 +15,18 @@ function sanitizeUser(user) {
   return safe;
 }
 
+// Why a refund happened lives on the payment event, not on the payment row. The order desk
+// shows it beside the refunded status so the record explains itself.
+async function latestRefundReason(paymentId) {
+  const event = await db.paymentEvent.findFirst({
+    where: { paymentId, type: 'PAYMENT_REFUNDED' },
+    orderBy: { createdAt: 'desc' },
+    select: { detail: true },
+  });
+  const reason = event?.detail?.reason;
+  return typeof reason === 'string' && reason.trim() ? reason.trim() : null;
+}
+
 function parsePagination(query) {
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
@@ -791,6 +803,20 @@ export const adminController = {
       }
       if (order.buyer) order.buyer = sanitizeUser(order.buyer);
       if (order.seller) order.seller = sanitizeUser(order.seller);
+      // The order desk needs the payment, not only the order: the refund control and the refund
+      // outcome both live on the payment record, and without it the drawer showed "No payment
+      // yet" on an order whose money was held or refunded.
+      const payment = await db.payment.findFirst({
+        where: { orderId: id },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true, provider: true, status: true, amount: true,
+          paidAt: true, heldAt: true, releasedAt: true, refundedAt: true,
+        },
+      });
+      order.payment = payment
+        ? { ...payment, refundReason: payment.status === 'REFUNDED' ? await latestRefundReason(payment.id) : null }
+        : null;
       return res.status(200).json({ success: true, order });
     } catch (err) {
       next(err);

@@ -302,7 +302,15 @@ export default function AdminOrdersPage() {
                   })()}
                 </dd>
                 <dt style={{ color: '#64748b' }}>Payment</dt>
-                <dd style={{ margin: 0 }}>{detail.payment ? `${detail.payment.status} · ${money(detail.payment.amount)}` : 'No payment yet'}</dd>
+                <dd style={{ margin: 0 }}>
+                  {detail.payment ? `${detail.payment.status} · ${money(detail.payment.amount)}` : 'No payment yet'}
+                  {detail.payment?.status === 'REFUNDED' && (
+                    <span style={{ display: 'block', fontSize: 12.5, color: '#64748b' }}>
+                      Refunded{detail.payment.refundedAt ? ` on ${formatDateTime(detail.payment.refundedAt)}` : ''}
+                      {detail.payment.refundReason ? ` — ${detail.payment.refundReason}` : ''}
+                    </span>
+                  )}
+                </dd>
                 <dt style={{ color: '#64748b' }}>Placed</dt>
                 <dd style={{ margin: 0 }}>{detail.createdAt ? formatDateTime(detail.createdAt) : 'N/A'}</dd>
                 <dt style={{ color: '#64748b' }}>Carrier</dt><dd style={{ margin: 0 }}>{detail.carrier || 'Not recorded'}</dd>
