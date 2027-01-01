@@ -24,7 +24,10 @@ const TRANSITIONS = {
   HELD: ['RELEASED', 'REFUNDED'],
   RELEASED: ['REFUNDED'],
   REFUNDED: [],
-  FAILED: [],
+  // A failed attempt is not the end of the order: the buyer tries again with a new gateway order
+  // on the same payment row. Without this the only way out of a failed payment was to cancel the
+  // order and place a new one.
+  FAILED: ['PENDING'],
 };
 
 const toPaise = (value) => Math.round(Number(value) * 100);
@@ -117,7 +120,42 @@ export async function createIntent({ orderId, userId, idempotencyKey, gateway = 
   }
 
   const existing = await db.payment.findUnique({ where: { orderId } });
-  if (existing) return { payment: existing, reused: true };
+  if (existing) {
+    if (existing.status !== 'FAILED') return { payment: existing, reused: true };
+
+    // The first attempt failed at the gateway. Paying again means a fresh gateway order (the old
+    // one cannot be captured), back to PENDING on the same payment row, with a new idempotency
+    // key so a client retrying the intent does not collide with the dead one.
+    const retryOrder = await gateway.createOrder({
+      amount: Number(order.totalAmount),
+      currency: 'INR',
+      receipt: order.id,
+    });
+    const reopened = await db.$transaction(async (tx) => {
+      const current = await tx.payment.findUnique({ where: { id: existing.id } });
+      // Two taps on "pay again" must not open two gateway orders.
+      if (current.status !== 'FAILED') return current;
+      const row = await applyTransition(tx, current, 'PENDING', {
+        type: 'PAYMENT_RETRY_STARTED',
+        source: 'API',
+        amount: Number(current.amount),
+        detail: {
+          providerOrderId: retryOrder.id,
+          previousProviderOrderId: current.providerOrderId,
+          previousFailureReason: current.failureReason || null,
+        },
+      });
+      return tx.payment.update({
+        where: { id: row.id },
+        data: {
+          providerOrderId: retryOrder.id,
+          providerPaymentId: null,
+          failureReason: null,
+        },
+      });
+    });
+    return { payment: reopened, reused: false };
+  }
 
   const key = idempotencyKey || crypto.randomUUID();
   const keyClash = await db.payment.findUnique({ where: { idempotencyKey: key } });
@@ -244,10 +282,39 @@ export async function handleWebhook({ rawBody, signature, eventId, gateway = def
       if (entity.id) {
         await tx.payment.update({ where: { id: row.id }, data: { providerPaymentId: entity.id } });
       }
-      await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
-      return row;
+
+      // Escrow follows the money this platform actually recorded, not the arrival of a callback.
+      // A capture that lands on a payment which can no longer become PAID (it already failed, or
+      // was refunded) used to secure the escrow anyway: the order then read "held in escrow" with
+      // no funds behind it, and the dispatch guard - which reads this flag - let the goods leave.
+      const moneyRecorded = ['PAID', 'HELD', 'RELEASED'].includes(String(row.status));
+      if (moneyRecorded) {
+        await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
+      } else {
+        // Still written down: the desk has to be able to see that the gateway reported a capture
+        // this order could not take.
+        await tx.paymentEvent.create({
+          data: {
+            paymentId: row.id,
+            type: 'CAPTURE_IGNORED',
+            fromStatus: row.status,
+            toStatus: row.status,
+            source: 'WEBHOOK',
+            signatureOk: true,
+            providerEventId,
+            amount: Number(row.amount),
+            detail: { reason: `payment is ${row.status}, so this capture moves nothing` },
+          },
+        });
+      }
+      return { row, moneyRecorded };
     });
-    return { handled: true, paymentId: result.id, status: result.status };
+    return {
+      handled: true,
+      paymentId: result.row.id,
+      status: result.row.status,
+      escrowSecured: result.moneyRecorded,
+    };
   }
 
   if (failed) {
