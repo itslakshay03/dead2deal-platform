@@ -24,7 +24,10 @@ const TRANSITIONS = {
   HELD: ['RELEASED', 'REFUNDED'],
   RELEASED: ['REFUNDED'],
   REFUNDED: [],
-  FAILED: [],
+  // A failed attempt is not the end of the order: the buyer tries again with a new gateway order
+  // on the same payment row. Without this the only way out of a failed payment was to cancel the
+  // order and place a new one.
+  FAILED: ['PENDING'],
 };
 
 const toPaise = (value) => Math.round(Number(value) * 100);
@@ -117,7 +120,42 @@ export async function createIntent({ orderId, userId, idempotencyKey, gateway = 
   }
 
   const existing = await db.payment.findUnique({ where: { orderId } });
-  if (existing) return { payment: existing, reused: true };
+  if (existing) {
+    if (existing.status !== 'FAILED') return { payment: existing, reused: true };
+
+    // The first attempt failed at the gateway. Paying again means a fresh gateway order (the old
+    // one cannot be captured), back to PENDING on the same payment row, with a new idempotency
+    // key so a client retrying the intent does not collide with the dead one.
+    const retryOrder = await gateway.createOrder({
+      amount: Number(order.totalAmount),
+      currency: 'INR',
+      receipt: order.id,
+    });
+    const reopened = await db.$transaction(async (tx) => {
+      const current = await tx.payment.findUnique({ where: { id: existing.id } });
+      // Two taps on "pay again" must not open two gateway orders.
+      if (current.status !== 'FAILED') return current;
+      const row = await applyTransition(tx, current, 'PENDING', {
+        type: 'PAYMENT_RETRY_STARTED',
+        source: 'API',
+        amount: Number(current.amount),
+        detail: {
+          providerOrderId: retryOrder.id,
+          previousProviderOrderId: current.providerOrderId,
+          previousFailureReason: current.failureReason || null,
+        },
+      });
+      return tx.payment.update({
+        where: { id: row.id },
+        data: {
+          providerOrderId: retryOrder.id,
+          providerPaymentId: null,
+          failureReason: null,
+        },
+      });
+    });
+    return { payment: reopened, reused: false };
+  }
 
   const key = idempotencyKey || crypto.randomUUID();
   const keyClash = await db.payment.findUnique({ where: { idempotencyKey: key } });
