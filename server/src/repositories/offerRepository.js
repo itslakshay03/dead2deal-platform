@@ -120,7 +120,7 @@ export const offerRepository = {
           rfq: {
             // title travels with the tax context: the acceptance notification names the listing,
             // and without it the buyer was told an offer on "the listing" had been accepted.
-            include: { inventoryItem: { select: { title: true, category: true, hsnCode: true } } },
+            include: { inventoryItem: { select: { title: true, category: true, hsnCode: true, locationCity: true, locationState: true } } },
           },
         },
       });
@@ -228,6 +228,7 @@ export const offerRepository = {
                 sellerId,
                 category: rfq?.inventoryItem?.category || null,
                 hsnCode: rfq?.inventoryItem?.hsnCode || null,
+                listingLocation: [rfq?.inventoryItem?.locationCity, rfq?.inventoryItem?.locationState].filter(Boolean).join(', ') || null,
                 shippingAddress: shippingAddress || null,
               })),
             }),

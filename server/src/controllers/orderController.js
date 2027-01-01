@@ -16,7 +16,7 @@ import { orderSchema, orderStatusSchema, orderBuyerGstinSchema } from '../valida
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
 import { taxContextFor } from '../services/taxContext.js';
-import { supplierStateFrom, placeOfSupplyFrom, stateFromGstin } from '../utils/gstStates.js';
+import { resolveSupplierState, resolvePlaceOfSupply } from '../utils/gstStates.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
 
@@ -24,17 +24,19 @@ import { platformConfig } from '../config/payments.js';
  * The CGST/SGST/IGST split an invoice should show for an order.
  *
  * Which tax applies is decided by two states and nothing else: the SUPPLIER's state against the
- * PLACE OF SUPPLY. The place of supply for goods is the delivery address state; the supplier's
- * state is the state code on their GSTIN, with the company record's typed state only as a fallback
- * when there is no GSTIN. The listing's location is not an input - where stock sits is not where
- * the supplier is registered, and leaning on it turned a Delhi supplier's sale to a UP buyer into
- * an intra-state one and printed CGST/SGST on a supply that is inter-state.
+ * PLACE OF SUPPLY. The place of supply for goods is the delivery address state. The supplier's
+ * state comes from the first of these that resolves: the GSTIN's state code, the company's typed
+ * state, the state of the seller's own listing on the order, or a stored supplier state. A seller
+ * with no GSTIN is normal here while KYC is pending, and dropping their tax line off an invoice is
+ * worse than showing one whose basis is unverified, so a split that was charged is never removed.
  *
- * Two gaps are filled here, both read-time and both flagged through taxSplitDerived:
- *  - an order written before the delivery address reached the tax context has no split at all;
- *  - a stored split whose shape contradicts the two states (IGST on an intra-state supply takes
- *    the buyer's input credit away; CGST+SGST on an inter-state one is not a split) is re-derived.
- * The rate and the total never change: the same GST is split differently.
+ * Three cases:
+ *  - the two states resolve and agree with the stored split (or there is no stored split): the
+ *    split is computed, and flagged derived when it did not come from the order;
+ *  - the two states resolve and contradict the stored split (IGST on an intra-state supply, or
+ *    CGST+SGST on an inter-state one): it is re-derived, because the stored shape is wrong;
+ *  - the states cannot be resolved: the stored figures stand exactly as charged, labelled as not
+ *    independently derived, and the basis says which side is missing.
  */
 function taxSplitFor(order) {
   const stored = {
@@ -45,27 +47,44 @@ function taxSplitFor(order) {
     taxSplitDerived: false,
   };
 
-  const supplierState = supplierStateFrom(order.seller?.company);
-  const placeOfSupply = placeOfSupplyFrom({
+  const listingLocation = [order.inventoryItem?.locationCity, order.inventoryItem?.locationState].filter(Boolean).join(', ');
+  const supplier = resolveSupplierState({
+    company: order.seller?.company,
+    listingLocation,
+    storedSupplierState: order.supplierState || null,
+  });
+  const place = resolvePlaceOfSupply({
     shippingAddress: order.shippingAddress,
     storedPlaceOfSupply: order.placeOfSupply,
     buyerCompanyState: order.buyer?.company?.state,
   });
+  const supplierState = supplier.state;
+  const placeOfSupply = place.state;
   const sameState = Boolean(supplierState && placeOfSupply)
     && supplierState.toLowerCase() === placeOfSupply.toLowerCase();
-  // Said on the invoice and in the payload, so the split can be checked against the two states
-  // that produced it - including when the stored figures were already right.
-  const basis = supplierState && placeOfSupply ? { supplierState, placeOfSupply, sameState } : null;
+  const basis = {
+    supplierState,
+    supplierSource: supplier.source,
+    placeOfSupply,
+    placeOfSupplySource: place.source,
+    sameState,
+    // False when a side is missing: the figures then stand as charged, not as checked.
+    verified: Boolean(supplierState && placeOfSupply),
+    missing: [
+      !supplierState ? 'supplier state' : null,
+      !placeOfSupply ? 'buyer state / place of supply' : null,
+    ].filter(Boolean),
+  };
 
   const goodsGst = order.goodsGstAmount == null ? null : Number(order.goodsGstAmount);
   const hasStoredSplit = stored.cgstAmount !== null || stored.igstAmount !== null;
   const storedIsIntra = (stored.cgstAmount || 0) > 0 && !(stored.igstAmount > 0);
   const storedIsInter = (stored.igstAmount || 0) > 0 && !(stored.cgstAmount > 0);
-  const contradicts = Boolean(supplierState && placeOfSupply)
+  const contradicts = basis.verified
     && ((storedIsIntra && !sameState) || (storedIsInter && sameState));
 
   if (hasStoredSplit && !contradicts) return { ...stored, taxSplitBasis: basis };
-  if (goodsGst === null || !supplierState || !placeOfSupply) return { ...stored, taxSplitBasis: basis };
+  if (!basis.verified || goodsGst === null) return { ...stored, taxSplitBasis: basis };
 
   const cgst = sameState ? Math.round(goodsGst * 50) / 100 : null;
   return {
@@ -311,6 +330,7 @@ export async function createOrder(req, res, next) {
           sellerId: item.sellerId,
           category: item.category,
           hsnCode: item.hsnCode,
+          listingLocation: [item.locationCity, item.locationState].filter(Boolean).join(', ') || null,
           // The buyer's state decides CGST+SGST vs IGST. If the company record has none, the
           // GSTIN given on this order and the delivery address both name it.
           buyerGstin: validatedData.buyerGstin || null,
@@ -696,10 +716,16 @@ export async function downloadInvoice(req, res, next) {
     // The split is decided by the supplier's state against the place of supply, so the document
     // says which supplier state was used and where it came from, beside the GSTIN it printed.
     // Read here, after the company record was reloaded: the counterparty projection has no GSTIN.
-    const invoiceSupplierState = supplierStateFrom(seller.company);
-    if (invoiceSupplierState) {
-      const source = stateFromGstin(seller.company?.gstin) ? `GSTIN ${seller.company.gstin}` : 'company record';
-      lines.push({ text: `Supplier state: ${invoiceSupplierState} (from ${source})`, gap: 14 });
+    const supplier = resolveSupplierState({
+      company: seller.company,
+      listingLocation: [item.locationCity, item.locationState].filter(Boolean).join(', '),
+    });
+    if (supplier.state) {
+      const source = supplier.source === 'gstin' ? `GSTIN ${seller.company?.gstin}`
+        : supplier.source === 'company' ? 'company record'
+          : supplier.source === 'listing' ? 'the listing location'
+            : 'stored supplier state';
+      lines.push({ text: `Supplier state: ${supplier.state} (from ${source})`, gap: 14 });
     }
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Buyer GSTIN', bold: true, gap: 16 });
@@ -740,14 +766,21 @@ export async function downloadInvoice(req, res, next) {
       } else if (money(order.igstAmount) !== null) {
         lines.push({ text: `  IGST: ${inr(money(order.igstAmount))}`, gap: 14 });
       } else {
-        // Without the buyer's state the sale cannot be placed intra- or inter-state. Say so
-        // rather than print one unexplained GST figure on a document a buyer takes to their CA.
-        lines.push({ text: '  Split not shown: the buyer state is not on record for this order.', gap: 14 });
+        // Without both states the sale cannot be placed intra- or inter-state. Name the side that
+        // is actually missing - it was reported as the buyer's state even when the supplier's was
+        // the one nobody knew - and say what to do about it.
+        const missing = order.taxSplitBasis?.missing || ['buyer state / place of supply'];
+        lines.push({ text: `  Split not shown: the ${missing.join(' and the ')} is not on record for this order.`, gap: 14 });
         lines.push({ text: '  Ask the platform desk to add it before using this as a tax invoice.', gap: 14 });
       }
     } else {
       lines.push({ text: 'GST on goods: not configured for this category, so this document cannot', gap: 14 });
       lines.push({ text: 'be used to claim input credit. It stays a proforma.', gap: 14 });
+    }
+    if (money(order.goodsGstAmount) !== null && (money(order.cgstAmount) !== null || money(order.igstAmount) !== null)
+      && order.taxSplitBasis && order.taxSplitBasis.verified === false) {
+      // The tax that was charged stands; what could not be checked is the state behind it.
+      lines.push({ text: `  Split as charged on the order: the ${order.taxSplitBasis.missing.join(' and the ')} could not be established.`, gap: 14 });
     }
     lines.push({ text: `Freight: ${money(order.freightAmount) === null ? 'quoted separately after review' : inr(money(order.freightAmount))}`, gap: 14 });
     lines.push({ text: '', gap: 6 });

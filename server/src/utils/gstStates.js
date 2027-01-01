@@ -113,4 +113,39 @@ export function placeOfSupplyFrom({ shippingAddress = null, storedPlaceOfSupply 
   return buyerState || null;
 }
 
-export default { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, supplierStateFrom, placeOfSupplyFrom };
+/**
+ * The supplier's state, with the source that produced it.
+ *
+ * The chain stops at the first that resolves: the GSTIN's state code, then the company's typed
+ * state, then the state of the seller's own listing on that order, then a state already stored for
+ * the supplier. A seller with no GSTIN is normal here (KYC pending), and a seller whose record has
+ * no state at all is not a reason to leave an invoice without its tax line - so the listing is a
+ * real fallback, and the caller says which rung was used.
+ */
+export function resolveSupplierState({ company = null, listingLocation = null, storedSupplierState = null } = {}) {
+  const fromGstin = stateFromGstin(company?.gstin);
+  if (fromGstin) return { state: fromGstin, source: 'gstin' };
+  const typed = company?.state ? String(company.state).trim() : '';
+  if (typed) return { state: typed, source: 'company' };
+  const fromListing = stateFromAddress(listingLocation);
+  if (fromListing) return { state: fromListing, source: 'listing' };
+  const stored = storedSupplierState ? String(storedSupplierState).trim() : '';
+  if (stored) return { state: stored, source: 'stored' };
+  return { state: null, source: null };
+}
+
+/** The place of supply, with the source that produced it: delivery address, stored, buyer record. */
+export function resolvePlaceOfSupply({ shippingAddress = null, storedPlaceOfSupply = null, buyerCompanyState = null } = {}) {
+  const fromAddress = stateFromAddress(shippingAddress);
+  if (fromAddress) return { state: fromAddress, source: 'delivery address' };
+  const stored = storedPlaceOfSupply ? String(storedPlaceOfSupply).trim() : '';
+  if (stored) return { state: stored, source: 'stored place of supply' };
+  const buyer = buyerCompanyState ? String(buyerCompanyState).trim() : '';
+  if (buyer) return { state: buyer, source: 'buyer company record' };
+  return { state: null, source: null };
+}
+
+export default {
+  GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, supplierStateFrom, placeOfSupplyFrom,
+  resolveSupplierState, resolvePlaceOfSupply,
+};

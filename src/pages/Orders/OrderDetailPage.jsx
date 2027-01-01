@@ -302,12 +302,26 @@ export default function OrderDetailPage() {
               <Row label="  IGST" value={inr(order.igstAmount)} />
             )}
             {order.goodsGstAmount != null && order.cgstAmount == null && order.igstAmount == null && (
-              <Row label="  GST split" value="Not shown: no buyer state on record for this order" />
+              <Row
+                label="  GST split"
+                value={`Not shown: ${(order.taxSplitBasis?.missing || ['buyer state / place of supply']).join(' and the ')} not on record for this order`}
+              />
+            )}
+            {/* A split that was charged is never dropped: if its basis could not be checked, say
+                that instead of letting the reader assume it was verified. */}
+            {order.taxSplitBasis && order.taxSplitBasis.verified === false
+              && (order.cgstAmount != null || order.igstAmount != null) && (
+              <Row
+                label="  GST split basis"
+                value={`As charged on the order: the ${order.taxSplitBasis.missing.join(' and the ')} could not be established`}
+              />
             )}
             {order.placeOfSupply && (
               <Row
                 label="Place of supply"
-                value={order.taxSplitDerived ? `${order.placeOfSupply} (split derived from the delivery address and the listing's location)` : order.placeOfSupply}
+                value={order.taxSplitDerived && order.taxSplitBasis
+                  ? `${order.placeOfSupply} (split derived: ${order.taxSplitBasis.supplierState} against ${order.taxSplitBasis.placeOfSupply})`
+                  : order.placeOfSupply}
               />
             )}
             <Row label="Order total" value={inr(order.totalAmount)} />

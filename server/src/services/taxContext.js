@@ -1,6 +1,6 @@
 import { platformConfig } from '../config/payments.js';
 import { getGoodsGstRates } from './platformSettings.js';
-import { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, supplierStateFrom, placeOfSupplyFrom } from '../utils/gstStates.js';
+import { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, resolveSupplierState, resolvePlaceOfSupply } from '../utils/gstStates.js';
 
 
 /**
@@ -11,7 +11,7 @@ import { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, supplierStateFrom,
  * state. When the rate or a state is missing the fields come back null and the invoice stays a
  * proforma, which is the honest answer: the platform cannot compute a tax it was never told.
  */
-export async function taxContextFor(tx, { buyerId, sellerId, category = null, hsnCode = null, buyerGstin = null, shippingAddress = null }) {
+export async function taxContextFor(tx, { buyerId, sellerId, category = null, hsnCode = null, buyerGstin = null, shippingAddress = null, listingLocation = null }) {
   const [buyer, seller] = await Promise.all([
     tx.user.findUnique({ where: { id: buyerId }, select: { company: { select: { state: true, gstin: true, gstinStatus: true, companyName: true } } } }),
     tx.user.findUnique({ where: { id: sellerId }, select: { company: { select: { state: true, gstin: true, gstinStatus: true, companyName: true } } } }),
@@ -45,16 +45,17 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
   // The place of supply for goods is where they are delivered, so the delivery address leads. The
   // buyer's GSTIN and company record only fill in for an address that names no state. Without one
   // the split stays null and the invoice says so, rather than guessing.
-  const buyerState = placeOfSupplyFrom({
+  const buyerState = resolvePlaceOfSupply({
     shippingAddress,
     buyerCompanyState: buyer?.company?.state || buyerStateFromGstin,
-  });
+  }).state;
 
   return {
     goodsGstRatePercent: rateForCategory === null ? null : Number(rateForCategory),
     buyerState,
-    // The supplier's registered state, from the GSTIN; the typed company state only without one.
-    sellerState: supplierStateFrom(seller?.company),
+    // The supplier's state through the same chain the invoice uses: GSTIN, typed company state,
+    // then the listing's location. A seller with no GSTIN still gets a split at order time.
+    sellerState: resolveSupplierState({ company: seller?.company, listingLocation }).state,
     hsnCode: hsnCode || null,
     buyerGstin: buyer?.company?.gstin || null,
     buyerGstinVerified: buyer?.company?.gstinStatus === 'VERIFIED',

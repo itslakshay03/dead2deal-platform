@@ -195,6 +195,7 @@ export const rfqRepository = {
               sellerId: rfq.sellerId,
               category: item?.category || null,
               hsnCode: item?.hsnCode || null,
+              listingLocation: [item?.locationCity, item?.locationState].filter(Boolean).join(', ') || null,
               // The delivery address is the last place the place of supply can be read from, and
               // this path used to drop it: an intra-state order came out with no CGST/SGST split
               // and an invoice that said the buyer state was not on record.
