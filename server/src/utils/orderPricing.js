@@ -31,8 +31,11 @@ export function priceBreakdownFor({ unitPrice, quantity, goodsGstRatePercent = n
     buyerState && sellerState
       ? String(buyerState).trim().toLowerCase() === String(sellerState).trim().toLowerCase()
       : null;
+  // Both halves are rounded, but only one of them is: rounding each half separately can add a
+  // paisa to the invoice (3 x 250.50 gives GST 135.27, and 67.64 + 67.64 = 135.28). The second
+  // half is the remainder, so the two lines always add up to the GST on the goods.
   const cgstAmount = goodsGstAmount === null || sameState === null ? null : sameState ? Math.round(goodsGstAmount * 50) / 100 : null;
-  const sgstAmount = cgstAmount;
+  const sgstAmount = cgstAmount === null ? null : Math.round((goodsGstAmount - cgstAmount) * 100) / 100;
   const igstAmount = goodsGstAmount === null || sameState === null ? null : sameState ? null : goodsGstAmount;
 
   // What the buyer is asked to pay. Goods GST and freight are part of it: printing a tax line on

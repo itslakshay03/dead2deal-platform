@@ -148,3 +148,29 @@ test('accepting an offer for more stock than exists is rejected and creates no o
   const orders = await prisma.order.count({ where: { inventoryItemId: parties.itemId } });
   assert.equal(orders, 0);
 });
+
+test('the two GST halves add up to the GST on the goods, to the paisa', async () => {
+  // 3 x 250.50 at 18% gives 135.27 of GST. Rounding each half separately printed 67.64 + 67.64,
+  // which is a paisa more than the tax the order was priced with.
+  const { priceBreakdownFor } = await import('../src/utils/orderPricing.js');
+  const intra = priceBreakdownFor({
+    unitPrice: 250.5,
+    quantity: 3,
+    goodsGstRatePercent: 18,
+    buyerState: 'Uttar Pradesh',
+    sellerState: 'Uttar Pradesh',
+  });
+  assert.equal(intra.goodsGstAmount, 135.27);
+  assert.equal(Math.round((intra.cgstAmount + intra.sgstAmount) * 100) / 100, intra.goodsGstAmount);
+  assert.equal(Math.round((intra.subtotal + intra.goodsGstAmount) * 100) / 100, intra.totalAmount);
+
+  const inter = priceBreakdownFor({
+    unitPrice: 250.5,
+    quantity: 3,
+    goodsGstRatePercent: 18,
+    buyerState: 'Karnataka',
+    sellerState: 'Uttar Pradesh',
+  });
+  assert.equal(inter.igstAmount, inter.goodsGstAmount);
+  assert.equal(inter.cgstAmount, null);
+});
