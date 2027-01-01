@@ -646,10 +646,6 @@ export async function downloadInvoice(req, res, next) {
     // Stored split first; for an order written before it was computed, the same figures the order
     // page shows, derived from the delivery address and the seller's state.
     Object.assign(order, taxSplitFor(order));
-    // The split is decided by the supplier's state against the place of supply, so the document
-    // says which supplier state was used and where it came from, beside the GSTIN it printed.
-    const supplierState = supplierStateFrom(seller.company);
-    const supplierStateSource = stateFromGstin(seller.company?.gstin) ? `GSTIN ${seller.company.gstin}` : 'company record';
 
     // The counterparty select nests the company and carries no GSTIN, and the user record's
     // companyId is not in that projection either - so the lookup key is the nested company id.
@@ -697,7 +693,14 @@ export async function downloadInvoice(req, res, next) {
     lines.push({ text: 'Seller', bold: true, gap: 16 });
     lines.push({ text: `${seller.company?.companyName || seller.name || 'Seller'}${seller.company?.city ? `, ${seller.company.city}` : ''}`, gap: 14 });
     lines.push({ text: `GSTIN: ${gstinLine(seller.company, 'seller')}`, gap: 14 });
-    if (supplierState) lines.push({ text: `Supplier state: ${supplierState} (from ${supplierStateSource})`, gap: 14 });
+    // The split is decided by the supplier's state against the place of supply, so the document
+    // says which supplier state was used and where it came from, beside the GSTIN it printed.
+    // Read here, after the company record was reloaded: the counterparty projection has no GSTIN.
+    const invoiceSupplierState = supplierStateFrom(seller.company);
+    if (invoiceSupplierState) {
+      const source = stateFromGstin(seller.company?.gstin) ? `GSTIN ${seller.company.gstin}` : 'company record';
+      lines.push({ text: `Supplier state: ${invoiceSupplierState} (from ${source})`, gap: 14 });
+    }
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Buyer GSTIN', bold: true, gap: 16 });
     // The buyer can put the GSTIN they want on the document against the order itself, which wins
