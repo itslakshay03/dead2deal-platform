@@ -278,7 +278,8 @@ export default function CartPage() {
                   </div>
 
                   <p className={styles.taxNotice}>
-                    Freight and GST are confirmed by the seller in their quotation. Nothing is charged here.
+                    Freight and GST are confirmed by the seller in their quotation. Nothing is charged here:
+                    the order is placed after you accept the seller&rsquo;s quote.
                   </p>
 
                   <button

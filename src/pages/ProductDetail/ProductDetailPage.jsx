@@ -345,10 +345,17 @@ export default function ProductDetailPage() {
                 </div>
               ) : (
                 <>
+                  {/* The label says what the button does: it puts the lot in the cart as a quote
+                      request, and an order is only placed once the seller quotes and the buyer
+                      accepts. "Buy Now" promised a checkout that does not exist. */}
                   <button type="button" className={styles.buyButton} onClick={handleBuyNow} id="buy-now-primary-btn">
                     <Zap size={18} fill="currentColor" />
-                    <span>Buy Now (₹{formatINR(selectedTotal)} + GST)<small>{formatINR(selectedQty)} Units</small></span>
+                    <span>Request Quote (₹{formatINR(selectedTotal)} + GST)<small>{formatINR(selectedQty)} Units</small></span>
                   </button>
+                  <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                    Goes to your cart as a quote request. The seller confirms price, GST and freight,
+                    and the order is placed after you accept their quote.
+                  </p>
                   <button type="button" className={`${styles.cartButton} ${inCart ? styles.activeButton : ''}`} onClick={() => requireBuyer(() => toggleCart(product, selectedQty))} id="add-to-cart-btn">
                     {inCart ? <Check size={18} /> : <ShoppingCart size={18} />}
                     {inCart ? 'Remove from Cart' : 'Add to Cart'}
@@ -492,7 +499,7 @@ export default function ProductDetailPage() {
       <div className={styles.mobileBar}>
         <div><strong>₹{formatINR(product.pricePerUnit)}</strong><small>/ unit</small></div>
         <button type="button" onClick={() => setRfqOpen(true)}>Send RFQ</button>
-        <button type="button" onClick={handleBuyNow}>Buy Now</button>
+        <button type="button" onClick={handleBuyNow}>Request Quote</button>
       </div>
 
       <Footer />
