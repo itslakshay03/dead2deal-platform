@@ -137,12 +137,12 @@ export const adminController = {
       // A rate saved from this screen is the client's number, so the placeholder notice goes away.
       const saved = await setGoodsGstRates(rates, undefined, 'client');
       await auditLogRepository.create({
-        actorId: req.user.id,
+        adminUserId: req.user.id,
         action: 'GOODS_GST_RATES_UPDATED',
-        entity: 'PlatformSetting',
+        entityType: 'PlatformSetting',
         entityId: 'goods_gst_rates',
-        details: saved,
-      }).catch(() => null);
+        metadata: { rates: saved, confirmZeroAll: req.body?.confirmZeroAll === true },
+      }).catch((err) => console.warn('Could not write the GST rate audit row:', err?.message));
       res.status(200).json({ success: true, message: 'Goods GST rates saved.', goodsGstRates: saved });
     } catch (err) {
       next(err);
@@ -364,7 +364,7 @@ export const adminController = {
         action: 'USER_DELETED',
         entityType: 'USER',
         entityId: id,
-        details: { email: user.email, role: user.role },
+        metadata: { email: user.email, role: user.role },
       }).catch(() => null);
 
       res.status(200).json({ success: true, message: 'Account deleted.' });
