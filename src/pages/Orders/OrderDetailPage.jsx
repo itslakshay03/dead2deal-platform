@@ -9,6 +9,7 @@ import { getOrderReviewState, submitReview } from '../../services/reviewService'
 import { listDisputes, raiseDispute, addDisputeNote } from '../../services/disputeService';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 import { useAuth } from '../../context/AuthContext';
+import { isValidGstin } from '../../utils/gstin';
 
 // Two decimals: an order total and its GST lines have to agree to the paisa.
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
