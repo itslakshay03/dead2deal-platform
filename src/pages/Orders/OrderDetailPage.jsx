@@ -271,7 +271,10 @@ export default function OrderDetailPage() {
               <Row label="  GST split" value="Not shown: no buyer state on record for this order" />
             )}
             {order.placeOfSupply && (
-              <Row label="Place of supply" value={order.placeOfSupply} />
+              <Row
+                label="Place of supply"
+                value={order.taxSplitDerived ? `${order.placeOfSupply} (split derived from the delivery address and the listing's location)` : order.placeOfSupply}
+              />
             )}
             <Row label="Order total" value={inr(order.totalAmount)} />
             {/* The seller's side of the money - commission, the GST on it and the payout - is the

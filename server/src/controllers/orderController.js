@@ -43,7 +43,11 @@ function taxSplitFor(order) {
   if (goodsGst === null) return stored;
 
   const buyerState = order.placeOfSupply || stateFromAddress(order.shippingAddress) || order.buyer?.company?.state || null;
-  const sellerState = order.seller?.company?.state || null;
+  // The seller's registered state is the right input; a seller record without one falls back to
+  // where the listing says the stock is, which is what the desk would use. Anything derived this
+  // way is flagged, so the document can say where the split came from.
+  const itemLocation = [order.inventoryItem?.locationCity, order.inventoryItem?.locationState].filter(Boolean).join(', ');
+  const sellerState = order.seller?.company?.state || stateFromAddress(itemLocation) || null;
   if (!buyerState || !sellerState) return stored;
 
   const sameState = String(buyerState).trim().toLowerCase() === String(sellerState).trim().toLowerCase();
