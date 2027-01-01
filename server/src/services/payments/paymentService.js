@@ -244,10 +244,39 @@ export async function handleWebhook({ rawBody, signature, eventId, gateway = def
       if (entity.id) {
         await tx.payment.update({ where: { id: row.id }, data: { providerPaymentId: entity.id } });
       }
-      await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
-      return row;
+
+      // Escrow follows the money this platform actually recorded, not the arrival of a callback.
+      // A capture that lands on a payment which can no longer become PAID (it already failed, or
+      // was refunded) used to secure the escrow anyway: the order then read "held in escrow" with
+      // no funds behind it, and the dispatch guard - which reads this flag - let the goods leave.
+      const moneyRecorded = ['PAID', 'HELD', 'RELEASED'].includes(String(row.status));
+      if (moneyRecorded) {
+        await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
+      } else {
+        // Still written down: the desk has to be able to see that the gateway reported a capture
+        // this order could not take.
+        await tx.paymentEvent.create({
+          data: {
+            paymentId: row.id,
+            type: 'CAPTURE_IGNORED',
+            fromStatus: row.status,
+            toStatus: row.status,
+            source: 'WEBHOOK',
+            signatureOk: true,
+            providerEventId,
+            amount: Number(row.amount),
+            detail: { reason: `payment is ${row.status}, so this capture moves nothing` },
+          },
+        });
+      }
+      return { row, moneyRecorded };
     });
-    return { handled: true, paymentId: result.id, status: result.status };
+    return {
+      handled: true,
+      paymentId: result.row.id,
+      status: result.row.status,
+      escrowSecured: result.moneyRecorded,
+    };
   }
 
   if (failed) {
