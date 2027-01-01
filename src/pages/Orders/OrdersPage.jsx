@@ -80,6 +80,12 @@ export default function OrdersPage() {
 
   const payFor = (order) => payments[order.id] || null;
 
+  // A buyer is not offered Cancel on an order whose money has been captured. The detail page
+  // already hides it; the list row still rendered it, so the list invited a cancel the API refuses.
+  const capturedPaymentStatuses = ['PAID', 'HELD', 'RELEASED', 'REFUNDED'];
+  const moneyCaptured = (order) => capturedPaymentStatuses.includes(String(payFor(order)?.status || '').toUpperCase())
+    || ['ESCROW_SECURED', 'PAYOUT_PENDING', 'PAYOUT_RELEASED'].includes(String(order?.escrowStatus || ''));
+
   const startPayment = async (order) => {
     setBusyId(order.id);
     setError('');
@@ -331,7 +337,7 @@ export default function OrdersPage() {
                             Release payment
                           </button>
                         )}
-                        {!isSeller && order.status === 'PROCESSING' && (
+                        {!isSeller && order.status === 'PROCESSING' && !moneyCaptured(order) && (
                           <button onClick={() => cancelOrder(order.id)} disabled={busyId === order.id}
                             style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#b91c1c', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
                             Cancel
