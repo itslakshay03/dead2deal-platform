@@ -9,16 +9,16 @@ export default function KYCReviewModal({
   onApprove,
   onReject,
 }) {
-  if (!isOpen || !kyc) return null;
-
-  const [notes, setNotes] = useState(kyc.adminNotes || '');
-  const [checklist, setChecklist] = useState(kyc.checklist || {
+  const [notes, setNotes] = useState(kyc?.adminNotes || '');
+  const [checklist, setChecklist] = useState(kyc?.checklist || {
     gstinFormatValid: true,
     legalNameMatchesPan: true,
     activeTaxpayerOnPortal: true,
     addressProofMatchesGst: true,
     bankAccountMatchesLegalName: true,
   });
+
+  if (!isOpen || !kyc) return null;
 
   const handleCheckToggle = (key) => {
     setChecklist(prev => ({ ...prev, [key]: !prev[key] }));

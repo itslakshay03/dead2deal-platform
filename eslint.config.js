@@ -5,8 +5,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
  *
  * A `useState` added below an early return crashed the offer detail page for every user
  * (React error #310) and no build step noticed, because a build does not run the component.
- * Both rules are warnings for now, so a violation is printed on every build without stopping a
- * deploy; they are tightened to errors once the existing ones are fixed.
+ * rules-of-hooks is an error so a build stops on it; exhaustive-deps is a warning, because it is
+ * advice about closures rather than a broken page.
  */
 export default [
   {
@@ -18,7 +18,7 @@ export default [
     },
     plugins: { 'react-hooks': reactHooks },
     rules: {
-      'react-hooks/rules-of-hooks': 'warn',
+      'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
     },
   },

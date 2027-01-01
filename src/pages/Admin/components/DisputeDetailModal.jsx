@@ -9,10 +9,12 @@ export default function DisputeDetailModal({
   onUpdateStatus,
   onAddNote,
 }) {
-  if (!isOpen || !dispute) return null;
-
+  // The hooks sit above the early return: called after it, React saw a different hook order when
+  // the modal opened and threw.
   const [newNote, setNewNote] = useState('');
   const [resolutionChoice, setResolutionChoice] = useState('Release Escrow to Seller');
+
+  if (!isOpen || !dispute) return null;
 
   const handleAddNote = (e) => {
     e.preventDefault();

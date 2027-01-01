@@ -57,6 +57,15 @@ function tabFilter(offers, tab, isSeller) {
 function OffersTable({ offers, isSeller, onChanged }) {
   const navigate = useNavigate();
 
+  // A seller could accept or reject an RFQ but had no way to answer with a price, which is what
+  // negotiating means. The API has always supported a quote; the screen never offered it. These
+  // hooks sit above the empty-state return: below it, the hook order changed as soon as the first
+  // RFQ arrived and the page threw.
+  const [quoteFor, setQuoteFor] = useState(null);
+  const [quoteForm, setQuoteForm] = useState({ amount: '', message: '' });
+  const [quoteBusy, setQuoteBusy] = useState(false);
+  const [quoteError, setQuoteError] = useState(null);
+
   if (offers.length === 0) {
     return (
       <div className={styles.tableWrap}>
@@ -84,12 +93,6 @@ function OffersTable({ offers, isSeller, onChanged }) {
     );
   }
 
-  // A seller could accept or reject an RFQ but had no way to answer with a price, which is what
-  // negotiating means. The API has always supported a quote; the screen never offered it.
-  const [quoteFor, setQuoteFor] = useState(null);
-  const [quoteForm, setQuoteForm] = useState({ amount: '', message: '' });
-  const [quoteBusy, setQuoteBusy] = useState(false);
-  const [quoteError, setQuoteError] = useState(null);
 
   const openQuote = (offer) => {
     setQuoteFor(offer);
