@@ -278,7 +278,7 @@ export default function OfferDetailPage() {
   /* ── Actions ── */
   // The listing's category, not the item's condition: the two were being printed in each other's
   // place on this page.
-  const offerCategory = offer?.rfq?.inventoryItem?.category || offer?.inventoryItem?.category || offer?.category || null;
+  const offerCategory = offer?.productCategory || offer?.rfq?.inventoryItem?.category || null;
 
   const handleAccept = () => {
     // The order needs somewhere to be delivered: accepting without an address used to create an
@@ -382,7 +382,7 @@ export default function OfferDetailPage() {
       {/* Header */}
       <div className={styles.detailHeader}>
         <div className={styles.detailTitleRow}>
-          <span className={styles.detailId}>{offer.id}</span>
+          {/* The database id used to sit here in capitals; it is not a reference anyone quotes. */}
           <h1 className={styles.detailTitle}>
             <span className={`${styles.typeBadge} ${offer.type === 'RFQ' ? styles.typeRFQ : styles.typeOffer}`} style={{ fontSize: '0.75rem', marginRight: 8 }}>
               {offer.type}
@@ -439,7 +439,7 @@ export default function OfferDetailPage() {
                 <div className={styles.productInfo}>
                   <p className={styles.productName}>{offer.productTitle}</p>
                   <span className={styles.productCond}>
-                    <ShieldCheck size={11} /> {offerCategory || offer.productCondition}
+                    <ShieldCheck size={11} /> {offer.productCondition || 'Condition not given'}
                   </span>
                   <div className={styles.productMeta}>
                     <span className={styles.productMetaRow}>

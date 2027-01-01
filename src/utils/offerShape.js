@@ -126,7 +126,10 @@ export const normalizeRFQ = (rfq) => {
     sellerName: companyOf(rfq.seller),
     seller: profileOf(rfq.seller),
     productTitle: item.title || item.productName || 'Inventory item',
-    productCondition: item.category || '',
+    // The condition, not the category: the two were swapped here, which is why an RFQ printed
+    // "Condition declared: Metals & Raw Materials".
+    productCondition: CONDITION_LABELS[item.condition] || item.condition || '',
+    productCategory: item.category || '',
     productImage: firstImage(item.images),
     availableQty: num(item.quantity),
     listedPrice: num(item.unitPrice),
