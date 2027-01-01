@@ -185,9 +185,23 @@ export async function getOrderById(req, res, next) {
       .findFirst({ where: { orderId: order.id }, orderBy: { createdAt: 'desc' } })
       .catch(() => null);
 
+    // An order created before the status event table was written to has no rows, and the page then
+    // told the buyer nothing had ever happened to their order. The order row itself is the record
+    // of where it stands, so it supplies a single event rather than an empty story.
+    if (!statusEvents || statusEvents.length === 0) {
+      statusEvents = [{
+        id: `order-${order.id}`,
+        status: order.status,
+        note: 'Order placed',
+        actorRole: 'BUYER',
+        createdAt: order.createdAt,
+        derived: true,
+      }];
+    }
+
     // The money moving is part of what happened to the order, and the timeline used to leave it
-    // out: a paid order listed only "Order placed". The payment row carries its own timestamps, so
-    // the event is derived from it rather than invented.
+    // out: a paid order listed only "Order placed". Appended after the fallback above, so an
+    // order with no recorded status changes still starts with the fact that it was placed.
     const paymentAt = payment?.paidAt || payment?.heldAt || null;
     if (payment && paymentAt) {
       statusEvents = [
@@ -201,20 +215,6 @@ export async function getOrderById(req, res, next) {
           derived: true,
         },
       ].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-    }
-
-    // An order created before the status event table was written to has no rows, and the page then
-    // told the buyer nothing had ever happened to their order. The order row itself is the record
-    // of where it stands, so it supplies a single event rather than an empty story.
-    if (!statusEvents || statusEvents.length === 0) {
-      statusEvents = [{
-        id: `order-${order.id}`,
-        status: order.status,
-        note: 'Order placed',
-        actorRole: 'BUYER',
-        createdAt: order.createdAt,
-        derived: true,
-      }];
     }
 
     res.status(200).json({
