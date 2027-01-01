@@ -53,6 +53,9 @@ function taxSplitFor(order) {
   });
   const sameState = Boolean(supplierState && placeOfSupply)
     && supplierState.toLowerCase() === placeOfSupply.toLowerCase();
+  // Said on the invoice and in the payload, so the split can be checked against the two states
+  // that produced it - including when the stored figures were already right.
+  const basis = supplierState && placeOfSupply ? { supplierState, placeOfSupply, sameState } : null;
 
   const goodsGst = order.goodsGstAmount == null ? null : Number(order.goodsGstAmount);
   const hasStoredSplit = stored.cgstAmount !== null || stored.igstAmount !== null;
@@ -61,8 +64,8 @@ function taxSplitFor(order) {
   const contradicts = Boolean(supplierState && placeOfSupply)
     && ((storedIsIntra && !sameState) || (storedIsInter && sameState));
 
-  if (hasStoredSplit && !contradicts) return stored;
-  if (goodsGst === null || !supplierState || !placeOfSupply) return stored;
+  if (hasStoredSplit && !contradicts) return { ...stored, taxSplitBasis: basis };
+  if (goodsGst === null || !supplierState || !placeOfSupply) return { ...stored, taxSplitBasis: basis };
 
   const cgst = sameState ? Math.round(goodsGst * 50) / 100 : null;
   return {
@@ -71,8 +74,7 @@ function taxSplitFor(order) {
     igstAmount: sameState ? null : goodsGst,
     placeOfSupply,
     taxSplitDerived: true,
-    // Said on the invoice, so the split can be checked against the two states that produced it.
-    taxSplitBasis: { supplierState, placeOfSupply, sameState },
+    taxSplitBasis: basis,
   };
 }
 
@@ -136,6 +138,22 @@ export async function getOrderById(req, res, next) {
         success: false,
         message: 'Forbidden. You do not have permission to view this order.',
       });
+    }
+
+    // The GSTIN's state code decides the supplier's state, and the counterparty projection does
+    // not carry a GSTIN. Without it the split cannot be checked and the stored figures are taken
+    // on trust, which is how an inter-state sale ended up printed as CGST+SGST.
+    const companyIds = [order.seller?.company?.id, order.buyer?.company?.id].filter(Boolean);
+    if (companyIds.length) {
+      const companies = await db.company
+        .findMany({
+          where: { id: { in: companyIds } },
+          select: { id: true, companyName: true, city: true, state: true, gstin: true, gstinStatus: true },
+        })
+        .catch(() => []);
+      const byId = new Map(companies.map((c) => [c.id, c]));
+      if (order.seller?.company?.id && byId.has(order.seller.company.id)) order.seller.company = byId.get(order.seller.company.id);
+      if (order.buyer?.company?.id && byId.has(order.buyer.company.id)) order.buyer.company = byId.get(order.buyer.company.id);
     }
 
     // The timeline the buyer sees: every recorded status change, oldest first.
