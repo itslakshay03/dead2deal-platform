@@ -170,13 +170,47 @@ export const adminController = {
     try {
       const rates = req.body?.rates && typeof req.body.rates === 'object' ? req.body.rates : {};
 
+      // Only the platform's own categories can carry a rate. An unknown key used to be accepted,
+      // and because a save replaced the whole map, one request carrying a single misspelt category
+      // deleted all thirteen real rates - after which every new order refused to price with
+      // "the GST rate for <category> is not configured".
+      const unknown = Object.keys(rates).filter((category) => !LISTING_CATEGORIES.includes(category));
+      if (unknown.length) {
+        return res.status(400).json({
+          success: false,
+          message: `These are not categories the platform prices: ${unknown.join(', ')}. Use one of: ${LISTING_CATEGORIES.join(', ')}.`,
+          unknownCategories: unknown,
+          categories: LISTING_CATEGORIES,
+        });
+      }
+
+      // A rate outside the statutory band is a typo, and the store would drop it silently while
+      // the desk was told "saved". Say so instead, and change nothing.
+      const outOfRange = Object.entries(rates)
+        .filter(([, value]) => {
+          const rate = Number(value);
+          return !Number.isFinite(rate) || rate < 0 || rate > 28;
+        })
+        .map(([category]) => category);
+      if (outOfRange.length) {
+        return res.status(400).json({
+          success: false,
+          message: `These rates are not between 0 and 28: ${outOfRange.join(', ')}. Nothing was saved.`,
+          invalidCategories: outOfRange,
+        });
+      }
+
+      // Additive, not a replacement: the screen that saves one category must not erase the others.
+      const current = await getGoodsGstRates();
+      const merged = { ...current };
+      for (const [category, value] of Object.entries(rates)) merged[category] = Number(value);
+
       // A save that turns every category to 0% wipes the rates an invoice is priced with, and the
       // screen that sends it shows the numbers in a form: one bad edit there is a whole catalogue
       // billed at no tax. It has to be asked for explicitly.
-      const values = Object.values(rates).map(Number).filter((n) => Number.isFinite(n));
+      const values = Object.values(merged).map(Number).filter((n) => Number.isFinite(n));
       const allZero = values.length > 0 && values.every((n) => n === 0);
       if (allZero && req.body?.confirmZeroAll !== true) {
-        const current = await getGoodsGstRates();
         const hadRates = Object.values(current).some((n) => Number(n) > 0);
         if (hadRates) {
           return res.status(409).json({
@@ -188,7 +222,7 @@ export const adminController = {
       }
 
       // A rate saved from this screen is the client's number, so the placeholder notice goes away.
-      const saved = await setGoodsGstRates(rates, undefined, 'client');
+      const saved = await setGoodsGstRates(merged, undefined, 'client');
       await auditLogRepository.create({
         adminUserId: req.user.id,
         action: 'GOODS_GST_RATES_UPDATED',
