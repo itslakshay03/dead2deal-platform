@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Search, RefreshCw, Eye } from 'lucide-react';
 import AdminLayout from './layout/AdminLayout';
 import { downloadInvoice } from '../../services/orderService';
+import { refundPayment } from '../../services/paymentService';
 import { sellerPayout } from '../../utils/money';
 import { formatINR } from '../../utils/currency';
 import adminService from '../../services/adminService';
@@ -29,6 +30,7 @@ export default function AdminOrdersPage() {
   const [detail, setDetail] = useState(null);
   const [detailError, setDetailError] = useState(null);
   const [invoiceError, setInvoiceError] = useState(null);
+  const [refundState, setRefundState] = useState({ busy: false, message: '', error: '', confirm: false });
   const [invoiceBusy, setInvoiceBusy] = useState(false);
 
   const fetchOrders = useCallback(async () => {
@@ -336,14 +338,45 @@ export default function AdminOrdersPage() {
                   {invoiceBusy ? 'Preparing invoice...' : 'Download invoice'}
                 </button>
               )}
+              {/* The desk could resolve a dispute as "refund the buyer" but had no way to send the
+                  money back. This is the same refund path the payment API uses. */}
+              {detail.payment && ['PAID', 'HELD'].includes(detail.payment.status) && (
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnSecondary}`}
+                  disabled={refundState.busy}
+                  onClick={async () => {
+                    if (!refundState.confirm) {
+                      setRefundState({ busy: false, message: '', error: '', confirm: true });
+                      return;
+                    }
+                    setRefundState({ busy: true, message: '', error: '', confirm: true });
+                    try {
+                      await refundPayment(detail.payment.id, `Refund from the admin order desk for ${detail.invoiceNumber || detail.id}`);
+                      setRefundState({ busy: false, message: `Refunded ${money(detail.payment.amount)} to the buyer.`, error: '', confirm: false });
+                      await fetchOrders();
+                    } catch (err) {
+                      setRefundState({ busy: false, message: '', error: err?.message || 'The refund could not be processed.', confirm: true });
+                    }
+                  }}
+                >
+                  {refundState.busy ? 'Refunding…' : refundState.confirm ? 'Yes, refund the buyer' : 'Refund the buyer'}
+                </button>
+              )}
               <button
                 type="button"
                 className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={() => { setDetail(null); setInvoiceError(null); }}
+                onClick={() => { setDetail(null); setInvoiceError(null); setRefundState({ busy: false, message: '', error: '', confirm: false }); }}
               >
                 Close
               </button>
             </div>
+            {refundState.message && (
+              <p role="status" style={{ margin: '10px 0 0', fontSize: 12.5, color: '#047857' }}>{refundState.message}</p>
+            )}
+            {refundState.error && (
+              <p role="alert" style={{ margin: '10px 0 0', fontSize: 12.5, color: '#b91c1c' }}>{refundState.error}</p>
+            )}
             {invoiceError && (
               <p role="alert" style={{ margin: '10px 0 0', fontSize: 12.5, color: '#b91c1c' }}>
                 {invoiceError}

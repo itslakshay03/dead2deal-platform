@@ -2,6 +2,7 @@ import { orderRepository } from '../repositories/orderRepository.js';
 import { disputeRepository } from '../repositories/disputeRepository.js';
 import { db } from '../config/db.js';
 import auditLogRepository from '../repositories/auditLogRepository.js';
+import { refundPayment } from '../services/payments/paymentService.js';
 
 const OUTCOMES = ['REFUND_BUYER', 'RELEASE_TO_SELLER', 'NO_ACTION'];
 
@@ -179,6 +180,8 @@ export async function resolveDispute(req, res, next) {
       }
     }
 
+    let refundResult = null;
+
     const dispute = await disputeRepository.resolve({
       id: req.params.id,
       status: 'RESOLVED',
@@ -194,14 +197,35 @@ export async function resolveDispute(req, res, next) {
         WHERE "id" = ${existing.orderId}
       `;
     } else if (outcome === 'REFUND_BUYER') {
-      await db.$executeRaw`
-        UPDATE "Order" SET "escrowStatus" = 'ESCROW_PENDING', "updatedAt" = (now() AT TIME ZONE 'utc')
-        WHERE "id" = ${existing.orderId}
-      `;
-      await db.$executeRaw`
-        UPDATE "Payment" SET "status" = 'HELD', "updatedAt" = (now() AT TIME ZONE 'utc')
-        WHERE "orderId" = ${existing.orderId} AND "status" IN ('PAID', 'HELD')
-      `;
+      // "Refund the buyer" used to move nothing: the payment stayed HELD and the desk had no way
+      // to send the money back, so the record said resolved while the buyer's money sat there.
+      // The refund now goes through the same payment path as an admin refund (the gateway in test
+      // mode), and the order closes when nothing has been dispatched yet.
+      const payment = await db.payment.findFirst({
+        where: { orderId: existing.orderId, status: { in: ['PAID', 'HELD'] } },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (!payment) {
+        refundResult = { refunded: false, reason: 'No captured payment on this order, so there was nothing to refund.' };
+      } else {
+        try {
+          await refundPayment({ paymentId: payment.id, reason: `Dispute resolved: ${String(resolution).trim().slice(0, 200)}`, actorRole: 'ADMIN' });
+          refundResult = { refunded: true, amount: Number(payment.amount), paymentId: payment.id };
+          const order = await db.order.findUnique({ where: { id: existing.orderId }, select: { status: true } });
+          if (order && order.status === 'PROCESSING') {
+            await db.$executeRaw`
+              UPDATE "Order" SET "status" = 'CANCELLED', "escrowStatus" = 'ESCROW_PENDING', "updatedAt" = (now() AT TIME ZONE 'utc')
+              WHERE "id" = ${existing.orderId}
+            `;
+          }
+        } catch (err) {
+          refundResult = { refunded: false, reason: err?.message || 'The refund could not be processed.' };
+          await db.$executeRaw`
+            UPDATE "Order" SET "escrowStatus" = 'ESCROW_PENDING', "updatedAt" = (now() AT TIME ZONE 'utc')
+            WHERE "id" = ${existing.orderId}
+          `;
+        }
+      }
     }
 
     const resolvedOrder = await db.order.findUnique({ where: { id: existing.orderId }, select: { buyerId: true, sellerId: true, invoiceNumber: true } });
@@ -233,7 +257,14 @@ export async function resolveDispute(req, res, next) {
       },
     });
 
-    res.status(200).json({ success: true, message: 'Dispute resolved.', dispute });
+    res.status(200).json({
+      success: true,
+      message: refundResult?.refunded
+        ? 'Dispute resolved and the payment refunded.'
+        : 'Dispute resolved.',
+      dispute,
+      ...(refundResult ? { refund: refundResult } : {}),
+    });
   } catch (err) {
     next(err);
   }
