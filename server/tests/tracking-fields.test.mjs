@@ -139,3 +139,104 @@ test('the desk cannot store markup in the tracking fields either', async () => {
   const stored = await prisma.order.findUnique({ where: { id: order.body.order.id } });
   assert.equal(stored.trackingNumber, null);
 });
+
+test('saving the same dispatch details again writes no second timeline entry', async () => {
+  const parties = await seedParties(api, { quantity: 4, unitPrice: 500 });
+  const order = await placeOrder(parties, 1);
+  assert.equal(order.status, 201, JSON.stringify(order.body));
+  const orderId = order.body.order.id;
+
+  const first = await api('PATCH', `/orders/${orderId}/status`, {
+    token: parties.sellerToken,
+    body: { trackingNumber: 'AWB-SAME-001', carrier: 'Delhivery' },
+  });
+  assert.equal(first.status, 200, JSON.stringify(first.body));
+  const afterFirst = await prisma.orderStatusEvent.count({ where: { orderId } });
+  assert.equal(afterFirst, 1, 'the correction itself is recorded once');
+
+  // The panel is saved without touching either field. Nothing changed, so the history must not
+  // claim a correction happened.
+  const again = await api('PATCH', `/orders/${orderId}/status`, {
+    token: parties.sellerToken,
+    body: { trackingNumber: 'AWB-SAME-001', carrier: 'Delhivery' },
+  });
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  assert.equal(again.body.unchanged, true);
+  const afterSecond = await prisma.orderStatusEvent.count({ where: { orderId } });
+  assert.equal(afterSecond, afterFirst, 'an unchanged save appends nothing');
+});
+
+test('a move with no tracking writes a readable note, not the status code', async () => {
+  const parties = await seedParties(api, { quantity: 4, unitPrice: 500 });
+  const order = await placeOrder(parties, 1);
+  assert.equal(order.status, 201, JSON.stringify(order.body));
+  const orderId = order.body.order.id;
+
+  // A seller may only dispatch against money in escrow. Funding it through the gateway is another
+  // suite's subject, so the order is put in that state directly.
+  await prisma.order.update({ where: { id: orderId }, data: { escrowStatus: 'ESCROW_SECURED' } });
+
+  const moved = await api('PATCH', `/orders/${orderId}/status`, {
+    token: parties.sellerToken,
+    body: { status: 'IN_TRANSIT' },
+  });
+  assert.equal(moved.status, 200, JSON.stringify(moved.body));
+
+  const events = await prisma.orderStatusEvent.findMany({ where: { orderId }, orderBy: { createdAt: 'asc' } });
+  const last = events[events.length - 1];
+  assert.equal(last.status, 'IN_TRANSIT');
+  assert.equal(last.note, 'Marked in transit');
+  assert.ok(!String(last.note).includes('IN_TRANSIT'), 'the note is words, not the enum');
+});
+
+test('dispatch details can be added to an order that was delivered with none', async () => {
+  const parties = await seedParties(api, { quantity: 4, unitPrice: 500 });
+  const order = await placeOrder(parties, 1);
+  assert.equal(order.status, 201, JSON.stringify(order.body));
+  const orderId = order.body.order.id;
+
+  const adminToken = await makeAdmin();
+  const delivered = await api('PATCH', `/admin/orders/${orderId}/status`, {
+    token: adminToken,
+    body: { status: 'DELIVERED' },
+  });
+  assert.equal(delivered.status, 200, JSON.stringify(delivered.body));
+  assert.equal(delivered.body.order.trackingNumber, null, 'delivered with nothing recorded');
+
+  const added = await api('PATCH', `/orders/${orderId}/status`, {
+    token: parties.sellerToken,
+    body: { trackingNumber: 'API-ADD-001', carrier: 'Delhivery' },
+  });
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  assert.equal(added.body.order.trackingNumber, 'API-ADD-001');
+  assert.equal(added.body.order.carrier, 'Delhivery');
+  assert.equal(added.body.order.status, 'DELIVERED', 'the correction does not move the order');
+});
+
+test('a completed order still takes a tracking correction', async () => {
+  const parties = await seedParties(api, { quantity: 4, unitPrice: 500 });
+  const order = await placeOrder(parties, 1);
+  assert.equal(order.status, 201, JSON.stringify(order.body));
+  const orderId = order.body.order.id;
+
+  const adminToken = await makeAdmin();
+  const delivered = await api('PATCH', `/admin/orders/${orderId}/status`, {
+    token: adminToken,
+    body: { status: 'DELIVERED', trackingNumber: 'AWB-OLD-000', carrier: 'Blue Dart' },
+  });
+  assert.equal(delivered.status, 200, JSON.stringify(delivered.body));
+
+  const completed = await api('PATCH', `/orders/${orderId}/status`, {
+    token: parties.buyerToken,
+    body: { status: 'COMPLETED' },
+  });
+  assert.equal(completed.status, 200, JSON.stringify(completed.body));
+
+  const corrected = await api('PATCH', `/orders/${orderId}/status`, {
+    token: parties.sellerToken,
+    body: { trackingNumber: 'AWB-NEW-001', carrier: 'Delhivery' },
+  });
+  assert.equal(corrected.status, 200, JSON.stringify(corrected.body));
+  assert.equal(corrected.body.order.trackingNumber, 'AWB-NEW-001');
+  assert.equal(corrected.body.order.status, 'COMPLETED');
+});

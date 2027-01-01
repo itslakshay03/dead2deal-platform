@@ -12,6 +12,18 @@ const ORDER_STATUS_LABEL = {
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
 };
+
+// What a timeline entry says for a move that carried no tracking. The raw enum was written into the
+// note, so the history under "In transit" read "IN_TRANSIT" - a code, not something a person says.
+const STATUS_NOTE = {
+  PROCESSING: 'Marked processing',
+  CONFIRMED: 'Marked confirmed',
+  SHIPPED: 'Marked shipped',
+  IN_TRANSIT: 'Marked in transit',
+  DELIVERED: 'Marked delivered',
+  COMPLETED: 'Marked completed',
+  CANCELLED: 'Marked cancelled',
+};
 import { orderSchema, orderStatusSchema, orderBuyerGstinSchema } from '../validators/marketplaceValidators.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
@@ -631,9 +643,15 @@ export async function updateOrderStatus(req, res, next) {
       updateData.status = validatedData.status;
     }
 
-    const note = updateData.trackingNumber
+    // One entry for the whole request. A move and a tracking number given together used to lose the
+    // move and read only as the number; a move with no number fell back to the raw fulfillment enum.
+    const trackingPhrase = updateData.trackingNumber
       ? `Tracking ${updateData.trackingNumber}${updateData.carrier ? ` via ${updateData.carrier}` : ''}`
-      : updateData.fulfillmentStatus || null;
+      : null;
+    const note = [
+      updateData.status ? STATUS_NOTE[updateData.status] || null : null,
+      trackingPhrase,
+    ].filter(Boolean).join(' · ') || null;
 
     const updated = await orderRepository.updateStatus(id, updateData, {
       actorRole: req.user.role,
@@ -641,9 +659,14 @@ export async function updateOrderStatus(req, res, next) {
     });
 
     // A tracking correction changes no status, so the status-event writer above never saw it.
-    // It is still a change to the record a buyer reads, so it gets its own row.
+    // It is still a change to the record a buyer reads, so it gets its own row - but only when
+    // something actually changed: saving the dispatch panel untouched appended a
+    // "Tracking corrected to X" entry for a correction that never happened.
     const trackingTouched = validatedData.trackingNumber !== undefined || validatedData.carrier !== undefined;
-    if (!statusChanges && trackingTouched) {
+    const trackingChanged = trackingTouched
+      && ((updated.trackingNumber || null) !== (order.trackingNumber || null)
+        || (updated.carrier || null) !== (order.carrier || null));
+    if (!statusChanges && trackingChanged) {
       const correctionNote = updated.trackingNumber
         ? `Tracking corrected to ${updated.trackingNumber}${updated.carrier ? ` via ${updated.carrier}` : ''}`
         : 'Tracking number and carrier cleared';
@@ -676,8 +699,11 @@ export async function updateOrderStatus(req, res, next) {
 
     res.status(200).json({
       success: true,
-      message: 'Order updated successfully.',
+      message: trackingTouched && !statusChanges && !trackingChanged
+        ? 'Nothing changed, so nothing was saved.'
+        : 'Order updated successfully.',
       order: updated,
+      ...(trackingTouched && !statusChanges && !trackingChanged ? { unchanged: true } : {}),
     });
   } catch (err) {
     next(err);
