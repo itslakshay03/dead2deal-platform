@@ -188,8 +188,10 @@ export default function OrderDetailPage() {
     }
     setGstinState((s2) => ({ ...s2, busy: true, message: null, error: null }));
     try {
-      await setOrderBuyerGstin(order.id, gstinState.value.trim().toUpperCase());
-      setGstinState((s2) => ({ ...s2, busy: false, message: 'Saved. The invoice will carry this GSTIN.' }));
+      const saved = await setOrderBuyerGstin(order.id, candidate);
+      // Show what the server stored, not what was typed: the field and the invoice then agree.
+      const stored = saved?.buyerGstin ?? candidate;
+      setGstinState({ value: stored || '', busy: false, message: stored ? `Saved. The invoice will carry ${stored}.` : 'GSTIN cleared from this invoice.', error: null });
     } catch (err) {
       setGstinState((s2) => ({ ...s2, busy: false, error: err?.message || 'The GSTIN could not be saved.' }));
     }

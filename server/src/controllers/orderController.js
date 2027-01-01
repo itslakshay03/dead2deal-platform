@@ -12,7 +12,7 @@ const ORDER_STATUS_LABEL = {
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
 };
-import { orderSchema, orderStatusSchema } from '../validators/marketplaceValidators.js';
+import { orderSchema, orderStatusSchema, orderBuyerGstinSchema } from '../validators/marketplaceValidators.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
 import { taxContextFor } from '../services/taxContext.js';
@@ -670,7 +670,15 @@ export async function setBuyerGstin(req, res, next) {
     if (['CANCELLED', 'COMPLETED', 'DELIVERED'].includes(order.status) || ['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''))) {
       return res.status(409).json({ success: false, message: 'This order has already been dispatched, so its invoice details are fixed. Ask the platform team to correct it.' });
     }
-    const value = String(req.body?.buyerGstin || '').trim().toUpperCase();
+    // The route used to store whatever arrived: "ABC123" went onto an invoice. Validate first.
+    const parsed = orderBuyerGstinSchema.safeParse({ buyerGstin: req.body?.buyerGstin ?? '' });
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: parsed.error.issues?.[0]?.message || 'That is not a valid GSTIN.',
+      });
+    }
+    const value = String(parsed.data.buyerGstin || '').trim().toUpperCase();
     await db.$executeRawUnsafe(`UPDATE "Order" SET "buyerGstin" = $1 WHERE "id" = $2`, value || null, order.id);
     const updated = await orderRepository.findById(order.id, { includeRelations: false });
     return res.status(200).json({ success: true, order: updated });

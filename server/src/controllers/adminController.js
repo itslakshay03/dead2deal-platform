@@ -208,7 +208,8 @@ export const adminController = {
         } else if (ord.status === 'COMPLETED' || ord.status === 'DELIVERED') {
           completedOrders++;
         }
-        transactionValue += Number(ord.totalAmount) || 0;
+        // A cancelled order was never revenue: it is not part of the headline order value.
+        if (ord.status !== 'CANCELLED') transactionValue += Number(ord.totalAmount) || 0;
       }
 
       // Open RFQs & Active Negotiations
