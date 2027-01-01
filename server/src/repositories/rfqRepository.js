@@ -2,6 +2,7 @@ import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { counterpartySelect } from '../utils/userSelect.js';
 import { taxContextFor, nextInvoiceNumber } from '../services/taxContext.js';
+import { units } from '../utils/plural.js';
 
 export const rfqRepository = {
   async findMany({ buyerId, sellerId, status, inventoryItemId, withContact = false, skip = 0, limit = 20 } = {}) {
@@ -19,7 +20,9 @@ export const rfqRepository = {
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
-          inventoryItem: { select: { id: true, productName: true, title: true, category: true } },
+          // The listing's own city/state travel with the row: a seller whose company record has no
+          // city still has one on the listing, and the offers screen shows it.
+          inventoryItem: { select: { id: true, productName: true, title: true, category: true, locationCity: true, locationState: true } },
           buyer: { select: counterpartySelect(withContact) },
           seller: { select: counterpartySelect(withContact) },
         },
@@ -88,7 +91,7 @@ export const rfqRepository = {
     return await db.$transaction(async (tx) => {
       const rfq = await tx.rfq.findUnique({
         where: { id: rfqId },
-        include: { inventoryItem: { select: { id: true, title: true, productName: true, unitPrice: true, quantity: true, category: true, hsnCode: true } } },
+        include: { inventoryItem: { select: { id: true, title: true, productName: true, unitPrice: true, quantity: true, category: true, hsnCode: true, status: true, locationCity: true, locationState: true } } },
       });
 
       if (!rfq) {
@@ -135,6 +138,15 @@ export const rfqRepository = {
 
       if (rfq.status === 'ACCEPTED' && !accepted) {
         const err = new Error('This RFQ is already marked accepted.');
+        err.statusCode = 409;
+        throw err;
+      }
+
+      // Accepting an RFQ is a purchase too: the seller turning the buyer's request into an order
+      // on a listing that is no longer on the market is the same defect as accepting an offer on
+      // one. Same rule, same words as the direct order path.
+      if (rfq.inventoryItem && rfq.inventoryItem.status !== 'ACTIVE') {
+        const err = new Error('This listing is no longer available for ordering.');
         err.statusCode = 409;
         throw err;
       }
@@ -225,7 +237,7 @@ export const rfqRepository = {
           userId: rfq.buyerId,
           type: 'DEAL_ACCEPTED',
           title: 'Your RFQ was accepted',
-          message: `The seller accepted your RFQ for ${quantity} units of "${label}". Order ${orderNumber} is created.`,
+          message: `The seller accepted your RFQ for ${units(quantity)} of "${label}". Order ${orderNumber} is created.`,
         },
       }).catch(() => null);
 
@@ -234,7 +246,7 @@ export const rfqRepository = {
           userId: rfq.sellerId,
           type: 'DEAL_ACCEPTED',
           title: 'Deal confirmed',
-          message: `You accepted the RFQ for ${quantity} units of "${label}". Order ${orderNumber} is ready for processing.`,
+          message: `You accepted the RFQ for ${units(quantity)} of "${label}". Order ${orderNumber} is ready for processing.`,
         },
       }).catch(() => null);
 

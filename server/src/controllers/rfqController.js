@@ -4,6 +4,7 @@ import { toPublicProduct } from '../utils/publicProduct.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { rfqSchema } from '../validators/marketplaceValidators.js';
+import { units } from '../utils/plural.js';
 
 export async function createRFQ(req, res, next) {
   try {
@@ -21,6 +22,16 @@ export async function createRFQ(req, res, next) {
       return res.status(404).json({
         success: false,
         message: 'Product/inventory item not found.',
+      });
+    }
+
+    // A request for a listing that is not on the market is a purchase waiting to happen: the
+    // seller can accept it later and an order gets created on a draft, a paused or a sold-out
+    // listing. The direct order path already refuses this; the RFQ path has to agree with it.
+    if (item.status !== 'ACTIVE') {
+      return res.status(409).json({
+        success: false,
+        message: 'This listing is no longer available for ordering.',
       });
     }
 
@@ -47,7 +58,7 @@ export async function createRFQ(req, res, next) {
       userId: item.sellerId,
       type: 'RFQ_RECEIVED',
       title: 'New RFQ Received',
-      message: `A buyer submitted an RFQ for ${validatedData.quantity} units of "${item.title || item.productName}".`,
+      message: `A buyer submitted an RFQ for ${units(validatedData.quantity)} of "${item.title || item.productName}".`,
     }).catch(() => null);
 
     res.status(201).json({

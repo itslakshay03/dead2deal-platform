@@ -43,7 +43,12 @@ export const offerRepository = {
                   unit: true,
                   quantity: true,
                   unitPrice: true,
+                  unit: true,
                   images: true,
+                  // The seller's location for this row comes from the listing when their company
+                  // record carries none.
+                  locationCity: true,
+                  locationState: true,
                 },
               },
               buyer: { select: counterpartySelect(withContact) },
@@ -120,7 +125,9 @@ export const offerRepository = {
           rfq: {
             // title travels with the tax context: the acceptance notification names the listing,
             // and without it the buyer was told an offer on "the listing" had been accepted.
-            include: { inventoryItem: { select: { title: true, category: true, hsnCode: true, locationCity: true, locationState: true } } },
+            // status travels with it for the availability guard below: accepting an offer is a
+            // purchase, so it has to refuse a listing that is no longer on the market.
+            include: { inventoryItem: { select: { id: true, title: true, category: true, hsnCode: true, status: true, quantity: true, locationCity: true, locationState: true } } },
           },
         },
       });
@@ -165,6 +172,17 @@ export const offerRepository = {
 
       if (offer.status === 'ACCEPTED' && existingOrder) {
         return { offer, order: existingOrder, alreadyProcessed: true };
+      }
+
+      // Accepting an offer buys the goods, so it is bound by the same availability rule as
+      // POST /orders: a listing that is draft, at risk or sold cannot be bought through the
+      // negotiation path either. Checked after the idempotent return above, so a repeat call on
+      // an offer that already became an order still answers with that order rather than 409.
+      const listing = rfq?.inventoryItem || null;
+      if (listing && listing.status !== 'ACTIVE') {
+        const err = new Error('This listing is no longer available for ordering.');
+        err.statusCode = 409;
+        throw err;
       }
 
       // Update offer
