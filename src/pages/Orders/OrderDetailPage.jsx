@@ -174,19 +174,23 @@ export default function OrderDetailPage() {
 
   // What the money is doing, from the payment row on the order or from the payments list. A held
   // payment is the normal case after a checkout, and it used to have no line on this page at all.
+  // These two lines are the buyer's payment and the seller's payout, and they are not the same
+  // number: the payment carries the goods GST, which is not the seller's money. The payment used to
+  // be labelled "Released to the seller" with the buyer's whole amount beside it, which read as if
+  // the seller had received all of it while the payout panel said otherwise.
   const PAYMENT_LABEL = {
     PENDING: 'Started, not paid yet',
-    PAID: 'Paid',
-    HELD: 'Held by the platform',
-    RELEASED: 'Released to the seller',
+    PAID: 'Paid by the buyer',
+    HELD: 'Held in escrow by the platform',
+    RELEASED: 'Paid by the buyer, released from escrow',
     FAILED: 'Payment failed',
     REFUNDED: 'Refunded to the buyer',
   };
   const ESCROW_LABEL = {
     ESCROW_PENDING: 'Not funded yet',
-    ESCROW_SECURED: 'Funds held by the platform',
+    ESCROW_SECURED: 'Buyer\'s payment held in escrow',
     PAYOUT_PENDING: 'Payout due to the seller',
-    PAYOUT_RELEASED: 'Paid out to the seller',
+    PAYOUT_RELEASED: 'Payout released to the seller',
   };
   const paymentRow = payState.payment || order?.payment || null;
   const paymentStatus = String(paymentRow?.status || '').toUpperCase();
@@ -523,10 +527,10 @@ export default function OrderDetailPage() {
           <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Payment and escrow</h3>
           {paidState && (
             <dl style={{ margin: '0 0 10px', display: 'grid', gridTemplateColumns: '150px 1fr', rowGap: 6, fontSize: 13.5 }}>
-              <dt style={{ color: '#64748b' }}>Payment</dt>
+              <dt style={{ color: '#64748b' }}>Buyer paid</dt>
               <dd style={{ margin: 0, fontWeight: 600, color: '#0f172a' }}>
-                {paidState.label}
-                {paidState.amount != null ? ` · ${inr(paidState.amount)}` : ''}
+                {paidState.amount != null ? inr(paidState.amount) : 'Amount not recorded'}
+                <span style={{ fontWeight: 400, color: '#475569' }}> · {paidState.label}</span>
               </dd>
               <dt style={{ color: '#64748b' }}>Escrow</dt>
               <dd style={{ margin: 0 }}>{paidState.escrow}</dd>
@@ -538,8 +542,16 @@ export default function OrderDetailPage() {
               )}
               {paidState.releasedAt && (
                 <>
-                  <dt style={{ color: '#64748b' }}>Released to the seller</dt>
+                  <dt style={{ color: '#64748b' }}>Released from escrow</dt>
                   <dd style={{ margin: 0 }}>{when(paidState.releasedAt)}</dd>
+                </>
+              )}
+              {/* The seller's own number, next to the buyer's payment so the two cannot be read as
+                  one. It is the payout the panel above shows, less the goods GST. */}
+              {paidState.releasedAt && sellerPayout(order) != null && (
+                <>
+                  <dt style={{ color: '#64748b' }}>Seller payout</dt>
+                  <dd style={{ margin: 0, fontWeight: 600, color: '#0f172a' }}>{inr(sellerPayout(order))}</dd>
                 </>
               )}
             </dl>
