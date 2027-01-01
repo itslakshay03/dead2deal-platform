@@ -11,6 +11,7 @@ import CookieConsent from './components/ui/CookieConsent';
 import BackendStatusBanner from './components/system/BackendStatusBanner';
 import EmailVerificationBanner from './components/system/EmailVerificationBanner';
 import { useRouteTitle } from './hooks/useRouteTitle';
+import { titleForPath } from './content/pageTitles';
 import LandingPage from './pages/LandingPage/LandingPage';
 
 // Auth pages (eager — small and needed immediately)
@@ -25,6 +26,7 @@ import VerifyEmailPage    from './pages/Auth/VerifyEmailPage';
 const MarketplacePage     = React.lazy(() => import('./pages/Marketplace/MarketplacePage'));
 const ProductDetailPage   = React.lazy(() => import('./pages/ProductDetail/ProductDetailPage'));
 const SellerDashboardPage = React.lazy(() => import('./pages/SellerDashboard/SellerDashboardPage'));
+const BuyerDashboardPage  = React.lazy(() => import('./pages/BuyerDashboard/BuyerDashboardPage'));
 const InventoryPage       = React.lazy(() => import('./pages/Inventory/InventoryPage'));
 const AddInventoryPage    = React.lazy(() => import('./pages/Inventory/AddInventoryPage'));
 const OffersPage          = React.lazy(() => import('./pages/Offers/OffersPage'));
@@ -155,6 +157,10 @@ function RouteMeta() {
   const location = useLocation();
   useEffect(() => {
     const entry = ROUTE_META.find((row) => row.match.test(location.pathname));
+    // The signed-in area has its own title map (content/pageTitles.js), and this effect runs after
+    // it. Falling back to the generic site title here overwrote those pages with the same string
+    // every tab, which is why /cart read "Dead2Deal | B2B Surplus & Dead Inventory Marketplace".
+    if (!entry && titleForPath(location.pathname)) return;
     const title = entry?.title || 'Dead2Deal | B2B Surplus & Dead Inventory Marketplace';
     const description = entry?.description || 'India\u2019s B2B marketplace for recovering value from surplus, slow-moving and dead inventory.';
     document.title = title;
@@ -241,6 +247,18 @@ export default function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password"   element={<ResetPasswordPage />} />
                 <Route path="/verify-email"     element={<VerifyEmailPage />} />
+
+                {/* ── Protected: Buyer Dashboard ── */}
+                {/* The buyer portal's "Dashboard" link pointed at /dashboard, the seller
+                    workspace, so a buyer was told the page was for seller accounts. */}
+                <Route
+                  path="/buyer-dashboard"
+                  element={
+                    <ProtectedRoute requiredRole="buyer">
+                      <BuyerDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
 
                 {/* ── Protected: Seller Dashboard ── */}
                 <Route

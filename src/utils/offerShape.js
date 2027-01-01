@@ -47,6 +47,11 @@ const companyOf = (user) => user?.company?.companyName || user?.name || null;
 const locationOf = (user) =>
   [user?.company?.city, user?.company?.state].filter(Boolean).join(', ') || null;
 
+// A seller whose company record has no city still has a city on their listings. The row used to
+// read "Location not provided" for a seller whose listing on the same page said Ghaziabad.
+const listingLocationOf = (item) =>
+  [item?.locationCity, item?.locationState].filter(Boolean).join(', ') || null;
+
 const initialsOf = (text) =>
   String(text || '?')
     .split(/\s+/)
@@ -88,6 +93,7 @@ export const normalizeOffer = (offer) => {
     buyerLocation: locationOf(offer.rfq?.buyer) || locationOf(sender),
     sellerName: companyOf(offer.rfq?.seller),
     seller: profileOf(offer.rfq?.seller),
+    sellerLocation: locationOf(offer.rfq?.seller) || listingLocationOf(item),
     senderId: sender.id,
     productTitle: item.title || item.productName || 'Inventory item',
     // The listing's condition, not its category: the page printed "Condition declared:
@@ -130,6 +136,7 @@ export const normalizeRFQ = (rfq) => {
     buyerLocation: locationOf(buyer),
     sellerName: companyOf(rfq.seller),
     seller: profileOf(rfq.seller),
+    sellerLocation: locationOf(rfq.seller) || listingLocationOf(item),
     productTitle: item.title || item.productName || 'Inventory item',
     // The condition, not the category: the two were swapped here, which is why an RFQ printed
     // "Condition declared: Metals & Raw Materials".

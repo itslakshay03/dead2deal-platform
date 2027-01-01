@@ -304,7 +304,12 @@ export default function InventoryPage() {
         <div className={styles.tableWrap}>
           <div className={styles.tableHeader}>
             <p className={styles.tableTitle}>Inventory List</p>
-            <span className={styles.tableCount}>{visible.length} of {inventory.length} items</span>
+            <span className={styles.tableCount}>
+              {visible.length} of {inventory.length} items
+              <span style={{ display: 'block', fontWeight: 400, fontSize: 12, color: '#64748b' }}>
+                Draft takes a listing off the marketplace and keeps its order history; set it back to Active to publish again.
+              </span>
+            </span>
           </div>
 
           {visible.length === 0 ? (
@@ -363,10 +368,13 @@ export default function InventoryPage() {
                         title="Click to change status"
                         aria-label={`Change status for ${item.name || item.sku || 'this listing'}`}
                       >
-                        <option value={INVENTORY_STATUS.ACTIVE}>{INVENTORY_STATUS.ACTIVE}</option>
-                        <option value={INVENTORY_STATUS.AT_RISK}>{INVENTORY_STATUS.AT_RISK}</option>
-                        <option value={INVENTORY_STATUS.DRAFT}>{INVENTORY_STATUS.DRAFT}</option>
-                        <option value={INVENTORY_STATUS.SOLD}>{INVENTORY_STATUS.SOLD}</option>
+                        {/* Draft is the platform's archive: it takes the listing off the
+                            marketplace, keeps its order history and is reversible by setting it
+                            back to Active. Naming it here is what makes that discoverable. */}
+                        <option value={INVENTORY_STATUS.ACTIVE}>Active (live)</option>
+                        <option value={INVENTORY_STATUS.AT_RISK}>At risk</option>
+                        <option value={INVENTORY_STATUS.DRAFT}>Draft (off the market)</option>
+                        <option value={INVENTORY_STATUS.SOLD}>Sold</option>
                       </select>
                     </td>
                     <td>

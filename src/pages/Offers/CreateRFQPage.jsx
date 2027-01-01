@@ -11,6 +11,7 @@ import { createRFQ } from '../../services/rfqService';
 import { useAuth } from '../../context/AuthContext';
 import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './CreateRFQ.module.css';
+import { unitLabel } from '../../utils/units.js';
 
 // The listing an RFQ is about is read from the API. There is no demo product to fall back
 // to: if the listing cannot be loaded, the buyer is told so instead of quoting a fake one.
@@ -93,11 +94,11 @@ export default function CreateRFQPage() {
     const moq = Number(product.moq || 1);
     const avail = Number(product.availableQty || 9999);
     if (!qty || qty < moq)
-      e.quantity = `Minimum order quantity is ${moq.toLocaleString('en-IN')} units.`;
+      e.quantity = `Minimum order quantity is ${moq.toLocaleString('en-IN')} ${unitLabel(product?.unit, moq)}.`;
     else if (qty > avail)
-      e.quantity = `Only ${avail.toLocaleString('en-IN')} units available.`;
-    if (!Number.isInteger(qty)) e.quantity = 'Quantity must be a whole number of units.';
-    if (qty > LIMITS.RFQ_MAX_QUANTITY) e.quantity = `Quantity cannot be more than ${LIMITS.RFQ_MAX_QUANTITY.toLocaleString('en-IN')} units.`;
+      e.quantity = `Only ${avail.toLocaleString('en-IN')} ${unitLabel(product?.unit, avail)} available.`;
+    if (!Number.isInteger(qty)) e.quantity = `Quantity must be a whole number of ${unitLabel(product?.unit, 2)}.`;
+    if (qty > LIMITS.RFQ_MAX_QUANTITY) e.quantity = `Quantity cannot be more than ${LIMITS.RFQ_MAX_QUANTITY.toLocaleString('en-IN')} ${unitLabel(product?.unit, 2)}.`;
     if (form.targetPrice && Number(form.targetPrice) <= 0)
       e.targetPrice = 'Target price must be greater than 0.';
     if (form.targetPrice && Number(form.targetPrice) > LIMITS.RFQ_MAX_PRICE)
@@ -188,7 +189,7 @@ export default function CreateRFQPage() {
               <div className={styles.successMetaRow}>
                 <span className={styles.successMetaLabel}>Quantity Requested</span>
                 <span className={styles.successMetaValue}>
-                  {Number(form.quantity).toLocaleString('en-IN')} units
+                  {Number(form.quantity).toLocaleString('en-IN')} {unitLabel(product?.unit, form.quantity)}
                 </span>
               </div>
               {form.targetPrice && (
@@ -283,12 +284,12 @@ export default function CreateRFQPage() {
                       min={product.moq || 1}
                       max={Math.min(product.availableQty || LIMITS.RFQ_MAX_QUANTITY, LIMITS.RFQ_MAX_QUANTITY)}
                       step="1" inputMode="numeric" 
-                      placeholder={`Min. ${(product.moq || 1).toLocaleString('en-IN')} ${Number(product.moq || 1) === 1 ? 'unit' : 'units'}`}
+                      placeholder={`Min. ${(product.moq || 1).toLocaleString('en-IN')} ${unitLabel(product.unit, product.moq || 1)}`}
                     />
                     {errors.quantity && <span className={styles.error}>{errors.quantity}</span>}
                     <span className={styles.hint}>
-                      Available: {(product.availableQty || 'N/A').toLocaleString?.('en-IN') || product.availableQty} units
-                      {product.moq > 1 && ` · MOQ: ${product.moq} units`}
+                      Available: {(product.availableQty || 'N/A').toLocaleString?.('en-IN') || product.availableQty} {unitLabel(product.unit, product.availableQty)}
+                      {product.moq > 1 && ` · MOQ: ${product.moq} ${unitLabel(product.unit, product.moq)}`}
                     </span>
                   </div>
 
@@ -319,7 +320,7 @@ export default function CreateRFQPage() {
                     <span className={styles.totalLabel}>Total Target Value</span>
                     <span className={styles.totalValue}>{fmtINR(totalValue)}</span>
                     <span className={styles.totalSub}>
-                      {Number(form.quantity).toLocaleString('en-IN')} units × {fmtINR(Number(form.targetPrice))} / unit
+                      {Number(form.quantity).toLocaleString('en-IN')} {unitLabel(product?.unit, form.quantity)} × {fmtINR(Number(form.targetPrice))} / {unitLabel(product?.unit, 2)}
                     </span>
                   </div>
                 )}
@@ -469,13 +470,13 @@ export default function CreateRFQPage() {
                 <div className={styles.productCardRow}>
                   <span className={styles.productCardKey}>Available Qty</span>
                   <span className={styles.productCardVal}>
-                    {(product.availableQty || '—').toLocaleString?.('en-IN') || product.availableQty} units
+                    {(product.availableQty || '—').toLocaleString?.('en-IN') || product.availableQty} {unitLabel(product.unit, product.availableQty)}
                   </span>
                 </div>
                 {product.moq > 1 && (
                   <div className={styles.productCardRow}>
                     <span className={styles.productCardKey}>Min. Order Qty</span>
-                    <span className={styles.productCardVal}>{product.moq} units</span>
+                    <span className={styles.productCardVal}>{product.moq} {unitLabel(product.unit, product.moq)}</span>
                   </div>
                 )}
                 <div className={styles.productCardRow}>

@@ -189,7 +189,7 @@ function OffersTable({ offers, isSeller, onChanged }) {
                           location - it used to print the buyer's city under the seller's name. */}
                       {isSeller
                         ? (offer.buyerLocation || 'Location not provided')
-                        : (offer.seller?.location || offer.sellerLocation || 'Location not provided')}
+                        : (offer.sellerLocation || offer.seller?.location || 'Location not provided')}
                     </span>
                   </div>
                 </td>
@@ -332,14 +332,15 @@ function OffersTable({ offers, isSeller, onChanged }) {
             </label>
             <input
               id="quote-amount"
-              type="number"
-              min="1"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               value={quoteForm.amount}
               // Prefilled with the buyer's target, so select it on focus: otherwise typing appends
               // and 800 + "950" becomes 800950.
               onFocus={(e) => e.target.select()}
-              onChange={(e) => setQuoteForm((f) => ({ ...f, amount: e.target.value }))}
+              // Digits and one decimal point: a number input silently drops "1,200" and then
+              // refuses a price the seller can see.
+              onChange={(e) => setQuoteForm((f) => ({ ...f, amount: String(e.target.value).replace(/[^0-9.]/g, '') }))}
               style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #e2e8f0', marginBottom: 12 }}
             />
             <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: '#374151', marginBottom: 4 }} htmlFor="quote-note">
@@ -430,8 +431,15 @@ export default function OffersPage() {
   const newCount       = allOffers.filter(o => NEW_STATUSES.includes(o.status)).length;
   const negotiateCount = allOffers.filter(o => o.status === OFFER_STATUS.NEGOTIATING).length;
   const acceptedCount  = allOffers.filter(o => o.status === OFFER_STATUS.ACCEPTED).length;
+  // "Open requests value" is the asking value of everything still open: a request that has just
+  // been sent is SUBMITTED and a fresh one is UNDER_REVIEW, and counting only PENDING/NEGOTIATING
+  // printed Rs 0 next to two open requests worth Rs 1,800 and Rs 4,000.
+  const OPEN_STATUSES = [
+    OFFER_STATUS.SUBMITTED, OFFER_STATUS.UNDER_REVIEW,
+    OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING,
+  ].filter(Boolean);
   const potentialValue = allOffers
-    .filter(o => [OFFER_STATUS.PENDING, OFFER_STATUS.NEGOTIATING].includes(o.status))
+    .filter(o => OPEN_STATUSES.includes(o.status))
     .reduce((acc, o) => acc + ((o.offerPrice || o.targetPrice || 0) * (o.quantity || 0)), 0);
 
   // A request that has just been sent is SUBMITTED: counting only PENDING/NEGOTIATING showed

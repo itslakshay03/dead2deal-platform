@@ -38,7 +38,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
     // Signed in, but this page is not for this account. A silent redirect to the home page reads
     // as a broken link: say what the page is for and offer the way on.
     const userRole = role?.toLowerCase();
-    const home = userRole === 'admin' ? '/admin' : (userRole === 'seller' ? '/dashboard' : '/marketplace');
+    const home = userRole === 'admin' ? '/admin' : (userRole === 'seller' ? '/dashboard' : '/buyer-dashboard');
     const page = requiredRole === 'seller' ? 'the seller workspace' : 'the buyer demand board';
     return (
       <div style={{ maxWidth: 520, margin: '12vh auto', padding: '0 24px', textAlign: 'center', fontFamily: 'Inter, system-ui, sans-serif' }}>

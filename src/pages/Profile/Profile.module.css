@@ -383,6 +383,33 @@
   }
 }
 
+/* The header is a row: avatar, the account's details, then the log-out button pushed right with
+   margin-left:auto. On a narrow phone that row could not shrink, so the button ran off the right
+   edge of a 390px screen with no way to scroll to it. Below this width it stacks instead. */
+@media (max-width: 640px) {
+  .profileHeader {
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+  .profileHeadInfo {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .nameRow {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .profileName {
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+  .quickContacts {
+    gap: 0.5rem 0.9rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* ── Profile layout columns ── */
 .formCol {
   display: flex;

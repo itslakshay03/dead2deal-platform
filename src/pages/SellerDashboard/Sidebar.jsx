@@ -24,7 +24,7 @@ const SELLER_NAV_ITEMS = [
 
 // A buyer has no inventory, no buyer matching and no listings of their own.
 const BUYER_NAV_ITEMS = [
-  { icon: LayoutDashboard, label: 'Dashboard',      path: '/dashboard',     exact: true  },
+  { icon: LayoutDashboard, label: 'Dashboard',      path: '/buyer-dashboard', exact: true },
   { icon: MessageSquare,   label: 'Offers / RFQs',  path: '/offers',        exact: false },
   { icon: Truck,           label: 'Orders / Deals', path: '/orders',        exact: false },
   { icon: Bell,            label: 'Notifications',  path: '/notifications', exact: false },

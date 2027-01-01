@@ -10,7 +10,6 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import ImageGallery from '../../components/ui/ImageGallery';
 import RFQModal from '../../components/ui/RFQModal';
-import OfferModal from '../../components/ui/OfferModal';
 import { getProductById as fetchProductById } from '../../services/productService';
 import { toCardProduct, fetchSellerReviews } from '../../services/marketplaceService';
 import { useAuth } from '../../context/AuthContext';
@@ -19,6 +18,7 @@ import styles from './ProductDetailPage.module.css';
 import { usePageMeta } from '../../hooks/usePageMeta';
 import { formatINR } from '../../utils/currency.js';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
+import { qtyLabel, unitLabel } from '../../utils/units.js';
 
 /**
  * Units are counted, not paid for: a whole number with Indian grouping and no decimals.
@@ -166,7 +166,6 @@ export default function ProductDetailPage() {
   );
   const [activeTab, setActiveTab] = useState('specifications');
   const [rfqOpen, setRfqOpen] = useState(false);
-  const [offerOpen, setOfferOpen] = useState(false);
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
 
   useEffect(() => {
@@ -222,9 +221,9 @@ export default function ProductDetailPage() {
     evidence.invoiceAvailable && 'Original invoice available',
     evidence.photos > 0 && `${evidence.photos} seller-provided photos`,
     product.condition && `${product.condition} — seller-declared`,
-    product.quantity && `${formatQty(product.quantity)} units available`,
+    product.quantity && `${qtyLabel(product.unit, product.quantity, formatQty)} available`,
     evidence.videos > 0 && `${evidence.videos} seller-provided video${evidence.videos === 1 ? '' : 's'}`,
-    product.moq && `MOQ starting from ${formatQty(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`,
+    product.moq && `MOQ starting from ${qtyLabel(product.unit, product.moq, formatQty)}`,
   ].filter(Boolean).slice(0, 6);
 
   // Only facts the listing actually carries: an attribute with no value used to render an empty
@@ -232,7 +231,7 @@ export default function ProductDetailPage() {
   const attributes = [
     { icon: Box, value: product.brand || product.category, label: product.brand ? 'Brand' : 'Category' },
     { icon: Tag, value: product.model || product.subcategory, label: product.model ? 'Model' : 'Type' },
-    { icon: Package, value: `${formatQty(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`, label: 'Available' },
+    { icon: Package, value: qtyLabel(product.unit, product.quantity, formatQty), label: 'Available' },
     { icon: MapPin, value: product.location?.display, label: 'Location' },
   ].filter((attribute) => attribute.value);
 
@@ -243,9 +242,9 @@ export default function ProductDetailPage() {
     ['Category', product.category],
     ['Subcategory', product.subcategory],
     ['Condition (Seller-Declared)', product.condition],
-    ['Available Quantity', `${formatQty(product.quantity)} ${Number(product.quantity) === 1 ? 'unit' : 'units'}`],
-    ['Minimum Order Quantity', `${formatQty(product.moq)} ${Number(product.moq) === 1 ? 'unit' : 'units'}`],
-    ['Price Per Unit', `₹${formatINR(product.pricePerUnit)}`],
+    ['Available Quantity', qtyLabel(product.unit, product.quantity, formatQty)],
+    ['Minimum Order Quantity', qtyLabel(product.unit, product.moq, formatQty)],
+    [`Price Per ${unitLabel(product.unit, 2)}`, `₹${formatINR(product.pricePerUnit)}`],
     ['Location', product.location?.display],
     ['Listing Date', formatDate(product.listedOn)],
     ['Active Offers', Number.isFinite(product.offers) ? product.offers : null],
@@ -311,17 +310,17 @@ export default function ProductDetailPage() {
           <aside className={styles.sidebar}>
             <section className={`${styles.sideCard} ${styles.procurementCard}`}>
               <span className={styles.eyebrow}>Price</span>
-              <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} <small>per unit</small></div>
+              <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} <small>per {unitLabel(product.unit, 2)}</small></div>
               {/* The order adds goods GST at checkout; the price here is the seller's, before tax. */}
               <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#6b7280' }}>Excludes GST, which is added on the order at the rate for this category.</p>
               <div className={styles.lotValue}>
-                <span>Total Estimated Lot Value ({formatQty(product.quantity)} units)</span>
+                <span>Total Estimated Lot Value ({qtyLabel(product.unit, product.quantity, formatQty)})</span>
                 <strong>₹{formatINR(lotValue)}</strong>
               </div>
 
               {!soldOut && (
               <div className={styles.quantityRow}>
-                <label>Quantity (Units)</label>
+                <label>Quantity ({unitLabel(product.unit, 2)})</label>
                 <div className={styles.stepper}>
                   <button type="button" onClick={() => setSelectedQty((qty) => Math.max(product.moq || 1, qty - 1))} disabled={selectedQty <= (product.moq || 1)} aria-label="Decrease quantity"><Minus size={15} /></button>
                   {/* A number input, not only +/-: 22,000 units is 22,000 clicks. The display
@@ -338,14 +337,14 @@ export default function ProductDetailPage() {
                       const moq = product.moq || 1;
                       setSelectedQty(Math.min(product.quantity, Math.max(moq, Math.floor(v))));
                     }}
-                    aria-label="Quantity in units"
+                    aria-label={`Quantity in ${unitLabel(product.unit, 2)}`}
                     style={{ width: 84, textAlign: 'center', padding: '6px 8px', borderRadius: 8, border: '1px solid #e2e8f0', fontWeight: 700 }}
                   />
                   <button type="button" onClick={() => setSelectedQty((qty) => Math.min(product.quantity, qty + 1))} disabled={selectedQty >= product.quantity} aria-label="Increase quantity"><Plus size={15} /></button>
                 </div>
               </div>
               )}
-              <p className={styles.moqText}>Minimum Order Quantity: {formatQty(product.moq || 1)} {Number(product.moq || 1) === 1 ? 'unit' : 'units'}</p>
+              <p className={styles.moqText}>Minimum Order Quantity: {qtyLabel(product.unit, product.moq || 1, formatQty)}</p>
 
               {soldOut ? (
                 <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
@@ -362,7 +361,7 @@ export default function ProductDetailPage() {
                       accepts. "Buy Now" promised a checkout that does not exist. */}
                   <button type="button" className={styles.buyButton} onClick={handleBuyNow} id="buy-now-primary-btn">
                     <Zap size={18} fill="currentColor" />
-                    <span>Request Quote (₹{formatINR(selectedTotal)} + GST)<small>{formatINR(selectedQty)} Units</small></span>
+                    <span>Request Quote (₹{formatINR(selectedTotal)} + GST)<small>{qtyLabel(product.unit, selectedQty, formatQty)}</small></span>
                   </button>
                   <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#64748b' }}>
                     Goes to your cart as a quote request. The seller confirms price, GST and freight,
@@ -375,8 +374,13 @@ export default function ProductDetailPage() {
                 </>
               )}
               <div className={styles.secondaryActions}>
-                <button type="button" onClick={() => setRfqOpen(true)} id="send-rfq-primary-btn"><FileText size={17} /> Send RFQ</button>
-                <button type="button" onClick={() => setOfferOpen(true)} id="make-offer-primary-btn"><Tag size={17} /> Make an Offer</button>
+                {/* One entry point, named for what it creates. "Send RFQ" and "Make an Offer" both
+                    posted to /rfqs, so the same action produced two rows with the same type and
+                    the page's own tabs disagreed about what had been sent. A buyer cannot create
+                    an offer here: in this platform an offer is the seller's answer to a request. */}
+                <button type="button" onClick={() => setRfqOpen(true)} id="send-rfq-primary-btn">
+                  <FileText size={17} /> Request a quote
+                </button>
               </div>
             </section>
 
@@ -509,14 +513,13 @@ export default function ProductDetailPage() {
       </main>
 
       <div className={styles.mobileBar}>
-        <div><strong>₹{formatINR(product.pricePerUnit)}</strong><small>/ unit</small></div>
+        <div><strong>₹{formatINR(product.pricePerUnit)}</strong><small>/ {unitLabel(product.unit, 2)}</small></div>
         <button type="button" onClick={() => setRfqOpen(true)}>Send RFQ</button>
         <button type="button" onClick={handleBuyNow}>Request Quote</button>
       </div>
 
       <Footer />
       <RFQModal isOpen={rfqOpen} onClose={() => setRfqOpen(false)} product={product} />
-      <OfferModal isOpen={offerOpen} onClose={() => setOfferOpen(false)} product={product} />
       {showLoginPrompt && <LoginPrompt productId={product.id} onClose={() => setShowLoginPrompt(false)} />}
     </div>
   );

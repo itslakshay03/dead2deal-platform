@@ -321,6 +321,11 @@ function EvidenceStep({ data, onChange }) {
   // What the browser refuses before the upload does. The API's limits are the real ones; saying
   // them here means a seller is not told after a 5 MB file has spent a minute uploading.
   const [fileError, setFileError] = useState('');
+  // Which control the message belongs to. The message used to sit at the bottom of the card,
+  // below three other uploads, so a refused photo looked like no message at all.
+  const [fileErrorType, setFileErrorType] = useState('');
+
+  const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1024).toFixed(0)} KB`);
 
   const handleFileChange = (type, files) => {
     // The File itself is kept on the entry: the preview needs a name and a URL, but the upload
@@ -330,19 +335,23 @@ function EvidenceStep({ data, onChange }) {
       // Type as well as size: a .txt sat in the photo list until the API refused it at publish.
       const wrongType = chosen.filter((f) => f.type && !/^image\/(jpeg|png|webp)$/i.test(f.type));
       if (wrongType.length) {
+        setFileErrorType(type);
         setFileError(`${wrongType.map((f) => f.name).join(', ')} ${wrongType.length === 1 ? 'is not an image' : 'are not images'}. Photos must be JPG, PNG or WebP.`);
         return;
       }
       const tooBig = chosen.filter((f) => f.size > MAX_PHOTO_MB * 1024 * 1024);
       const room = MAX_PHOTOS - (data.photos || []).length;
       if (tooBig.length) {
-        setFileError(`${tooBig.map((f) => f.name).join(', ')} ${tooBig.length === 1 ? 'is' : 'are'} over the ${MAX_PHOTO_MB} MB limit for one photo. Remove ${tooBig.length === 1 ? 'it' : 'them'} and pick a smaller file.`);
+        setFileErrorType(type);
+        setFileError(`${tooBig.map((f) => f.name).join(', ')} ${tooBig.length === 1 ? 'is' : 'are'} over the ${MAX_PHOTO_MB} MB limit for one photo (${tooBig.map((f) => fmtSize(f.size)).join(', ')}). Remove ${tooBig.length === 1 ? 'it' : 'them'} and pick a smaller file.`);
         return;
       }
       if (chosen.length > room) {
+        setFileErrorType(type);
         setFileError(`A listing takes up to ${MAX_PHOTOS} photos, and this one already has ${(data.photos || []).length}.`);
         return;
       }
+      setFileErrorType('');
       setFileError('');
     }
 
@@ -373,7 +382,6 @@ function EvidenceStep({ data, onChange }) {
     }
   };
 
-  const fmtSize = (b) => b > 1048576 ? `${(b/1048576).toFixed(1)} MB` : `${(b/1024).toFixed(0)} KB`;
 
   const DropZone = ({ label, subLabel, type, accept, multiple }) => (
     <div className={styles.uploadSection}>
@@ -399,7 +407,15 @@ function EvidenceStep({ data, onChange }) {
         <input
           ref={fileInputRefs[type]} type="file" accept={accept}
           multiple={multiple} style={{ display: 'none' }}
-          onChange={e => handleFileChange(type, e.target.files)}
+          // The input lives inside the clickable zone, so its own click bubbled back to the
+          // wrapper and opened the file picker a second time. Choosing a file in the second
+          // dialog then reported nothing on the first one.
+          onClick={e => e.stopPropagation()}
+          onChange={e => {
+            handleFileChange(type, e.target.files);
+            // Without this, picking the same file again after removing it fires no change event.
+            e.target.value = '';
+          }}
         />
       </div>
     </div>
@@ -417,9 +433,14 @@ function EvidenceStep({ data, onChange }) {
           const f = stored ? { name: fileNameFromUrl(raw), url: raw } : raw;
           return (
           <div key={i} className={styles.fileItem}>
-            <span className={styles.fileIcon}>
-              {stored ? '🖼' : f.type?.startsWith('image') ? '🖼' : f.type?.startsWith('video') ? '🎥' : '📄'}
-            </span>
+            {f.type?.startsWith('image') && (f.url || f.mockUrl) ? (
+              // A thumbnail is the only way a seller can tell they attached the right photo.
+              <img src={f.url || f.mockUrl} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }} />
+            ) : (
+              <span className={styles.fileIcon}>
+                {stored ? '🖼' : f.type?.startsWith('video') ? '🎥' : '📄'}
+              </span>
+            )}
             <div className={styles.fileInfo}>
               <div className={styles.fileName}>{f.name}</div>
               <div className={styles.fileSize}>{stored ? 'Saved on this listing' : fmtSize(f.size)}</div>
@@ -446,6 +467,14 @@ function EvidenceStep({ data, onChange }) {
 
       <DropZone label="Product Photos" subLabel={`Upload clear photos of the inventory. JPG, PNG, WebP. Max ${MAX_PHOTO_MB}MB each, up to ${MAX_PHOTOS} photos.`} type="photos" accept="image/*" multiple />
       <FileList files={data.photos} type="photos" />
+      {fileError && fileErrorType === 'photos' && (
+        <p role="alert" style={{ margin: '4px 0 0', fontSize: 13, color: '#b91c1c' }}>{fileError}</p>
+      )}
+      {!fileError && (data.photos?.length || 0) > 0 && (
+        <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#047857' }}>
+          {data.photos.length} photo{data.photos.length === 1 ? '' : 's'} attached. The first one is the cover photo buyers see.
+        </p>
+      )}
 
       <DropZone label="Product Video (optional)" subLabel="Short video walkthrough of the inventory. MP4, MOV. Max 100MB." type="video" accept="video/*" multiple={false} />
       <FileList files={data.video ? [data.video] : []} type="video" />
@@ -456,7 +485,7 @@ function EvidenceStep({ data, onChange }) {
       <DropZone label="Supporting Documents (optional)" subLabel="Test reports, certificates, warranty docs, service records. PDF, JPG. Max 10MB each." type="docs" accept=".pdf,image/*" multiple />
       <FileList files={data.documents} type="docs" />
 
-      {fileError && (
+      {fileError && fileErrorType !== 'photos' && (
         <p role="alert" style={{ margin: '4px 0 0', fontSize: 13, color: '#b91c1c' }}>
           {fileError}
         </p>
@@ -532,7 +561,7 @@ function ReviewStep({ data }) {
 }
 
 // ── Intelligence Result ────────────────────────────────────────────
-function IntelligenceResult({ onViewInventory, onGoInventory }) {
+function IntelligenceResult({ onViewInventory, onGoInventory, wasEditing = false }) {
   // This panel used to print a demand level, a recommended price range, a dead-stock risk and a
   // "recovery strategy" for a listing that had just been created, from a mock generator - while
   // the same screen said Inventory Intelligence is not part of this release. A seller cannot act
@@ -542,9 +571,11 @@ function IntelligenceResult({ onViewInventory, onGoInventory }) {
       <div className={styles.intelligenceHeader}>
         <div className={styles.intelligenceIconWrap}>✓</div>
         <div>
-          <p className={styles.intelligenceTitle}>Listing published</p>
+          <p className={styles.intelligenceTitle}>{wasEditing ? 'Listing updated' : 'Listing published'}</p>
           <p className={styles.intelligenceSubtitle}>
-            It is live in the marketplace and buyers can raise an RFQ against it.
+            {wasEditing
+              ? 'Your changes are saved and the listing is live in the marketplace, where buyers can raise an RFQ against it.'
+              : 'It is live in the marketplace and buyers can raise an RFQ against it.'}
           </p>
         </div>
       </div>
@@ -923,6 +954,7 @@ export default function AddInventoryPage() {
           <IntelligenceResult
             onViewInventory={handleViewInventory}
             onGoInventory={() => navigate('/inventory')}
+            wasEditing={isEditing}
           />
         )}
 

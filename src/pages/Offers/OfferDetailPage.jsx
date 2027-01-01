@@ -304,9 +304,29 @@ export default function OfferDetailPage() {
     runAction(() => rejectOffer(offer.id), { onSuccess: () => setConfirmAction(null) });
   };
 
-  const validateCounter = () => {
+  /**
+ * A money field a person types into.
+ *
+ * These were `type="number"` controlled inputs: a browser silently discards a keystroke it does
+ * not consider numeric ("1,200", "₹1200", "1200.50" typed with a stray comma), the input reports
+ * an empty value, and the form then refused a price the seller could see on screen. A text field
+ * that keeps digits and one decimal point keeps what was typed, so what is validated is what is
+ * shown.
+ */
+const sanitiseAmount = (raw) => {
+  const cleaned = String(raw ?? '').replace(/[^0-9.]/g, '');
+  const [whole, ...rest] = cleaned.split('.');
+  return rest.length ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
+};
+
+const amountOf = (raw) => {
+  const n = Number(String(raw ?? '').replace(/,/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const validateCounter = () => {
     const e = {};
-    if (!counterForm.price || Number(counterForm.price) <= 0) e.price = 'Enter a valid counter price.';
+    if (amountOf(counterForm.price) <= 0) e.price = 'Enter a valid counter price.';
     if (!counterForm.quantity || Number(counterForm.quantity) <= 0) e.quantity = 'Enter a valid quantity.';
     // Anti-circumvention: block contact info in counter-offer messages
     if (counterForm.message) {
@@ -321,7 +341,7 @@ export default function OfferDetailPage() {
     if (Object.keys(errs).length) { setCounterErrors(errs); return; }
     runAction(
       () => counterOffer(offer.id, {
-        price: Number(counterForm.price),
+        price: amountOf(counterForm.price),
         quantity: Number(counterForm.quantity),
         message: counterForm.message || undefined,
       }),
@@ -338,7 +358,7 @@ export default function OfferDetailPage() {
   /* ── Seller: Send Offer in response to RFQ ── */
   const validateSendOffer = () => {
     const e = {};
-    if (!sendOfferForm.offerPrice || Number(sendOfferForm.offerPrice) <= 0)
+    if (amountOf(sendOfferForm.offerPrice) <= 0)
       e.offerPrice = 'Enter a valid offer price.';
     if (!sendOfferForm.quantity || Number(sendOfferForm.quantity) <= 0)
       e.quantity = 'Enter a valid quantity.';
@@ -363,7 +383,7 @@ export default function OfferDetailPage() {
     runAction(
       () => sendOffer({
         rfqId: offer.id,
-        amount: Number(sendOfferForm.offerPrice),
+        amount: amountOf(sendOfferForm.offerPrice),
         quantity: Number(sendOfferForm.quantity),
         // The API stores one message, so the delivery terms go in it rather than being collected
         // and thrown away.
@@ -727,11 +747,12 @@ export default function OfferDetailPage() {
                         <label className={styles.label} htmlFor="send-offer-price">Unit Price (₹) *</label>
                         <input
                           id="send-offer-price"
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           className={styles.input}
                           value={sendOfferForm.offerPrice}
                           onChange={e => {
-                            setSendOfferForm(f => ({ ...f, offerPrice: e.target.value }));
+                            setSendOfferForm(f => ({ ...f, offerPrice: sanitiseAmount(e.target.value) }));
                             if (sendOfferErrors.offerPrice) setSendOfferErrors(err => { const n = {...err}; delete n.offerPrice; return n; });
                           }}
                           placeholder={`e.g. ${offer.targetPrice || offer.listedPrice || ''}`}
@@ -756,7 +777,7 @@ export default function OfferDetailPage() {
                     </div>
                     {sendOfferForm.offerPrice && sendOfferForm.quantity && (
                       <div style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 700, padding: '6px 0' }}>
-                        Total Offer Value: {fmtINR(Number(sendOfferForm.offerPrice) * Number(sendOfferForm.quantity))}
+                        Total Offer Value: {fmtINR(amountOf(sendOfferForm.offerPrice) * Number(sendOfferForm.quantity))}
                         <span style={{ color: '#6b7280', fontWeight: 400, marginLeft: 8 }}>
                           ({Number(sendOfferForm.quantity).toLocaleString('en-IN')} {Number(sendOfferForm.quantity) === 1 ? 'unit' : 'units'} × ₹{Number(sendOfferForm.offerPrice).toLocaleString('en-IN')})
                         </span>
@@ -992,11 +1013,12 @@ export default function OfferDetailPage() {
                     </label>
                     <input
                       id="counter-price"
-                      type="number"
+                      type="text"
+                      inputMode="decimal"
                       className={styles.input}
                       value={counterForm.price}
                       onChange={e => {
-                        setCounterForm(f => ({ ...f, price: e.target.value }));
+                        setCounterForm(f => ({ ...f, price: sanitiseAmount(e.target.value) }));
                         if (counterErrors.price) setCounterErrors(err => { const n = {...err}; delete n.price; return n; });
                       }}
                       placeholder={effectivePrice?.toString() || '0'}

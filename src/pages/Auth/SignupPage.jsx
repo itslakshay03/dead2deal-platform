@@ -174,17 +174,17 @@ export default function SignupPage() {
             <div className={f.fieldRow}>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-name">Full Name <span className={f.required}>*</span></label>
-                <input id="su-name" type="text" className={`${f.input} ${errors.name ? f.inputError : ''}`} aria-invalid={Boolean(errors.name)}
+                <input id="su-name" type="text" className={`${f.input} ${errors.name ? f.inputError : ''}`} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'su-name-error' : undefined}
                   placeholder="Rajesh Kumar"
                   value={form.name} onChange={e => setField('name', e.target.value)} maxLength={120} autoComplete="name" />
-                {errors.name && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.name}</p>}
+                {errors.name && <p className={f.errorMsg} id="su-name-error"><AlertCircle size={11}/>{errors.name}</p>}
               </div>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-company">Company Name <span className={f.required}>*</span></label>
-                <input id="su-company" type="text" className={`${f.input} ${errors.company ? f.inputError : ''}`} aria-invalid={Boolean(errors.company)}
+                <input id="su-company" type="text" className={`${f.input} ${errors.company ? f.inputError : ''}`} aria-invalid={Boolean(errors.company)} aria-describedby={errors.company ? 'su-company-error' : undefined}
                   placeholder="ABC Industries Pvt. Ltd."
                   value={form.company} onChange={e => setField('company', e.target.value)} maxLength={160} autoComplete="organization" />
-                {errors.company && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.company}</p>}
+                {errors.company && <p className={f.errorMsg} id="su-company-error"><AlertCircle size={11}/>{errors.company}</p>}
               </div>
             </div>
 
@@ -192,17 +192,17 @@ export default function SignupPage() {
             <div className={f.fieldRow}>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-email">Business Email <span className={f.required}>*</span></label>
-                <input id="su-email" type="email" className={`${f.input} ${errors.email ? f.inputError : ''}`} aria-invalid={Boolean(errors.email)}
+                <input id="su-email" type="email" className={`${f.input} ${errors.email ? f.inputError : ''}`} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'su-email-error' : undefined}
                   placeholder="you@company.com"
                   value={form.email} onChange={e => setField('email', e.target.value)} maxLength={254} autoComplete="email" />
-                {errors.email && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.email}</p>}
+                {errors.email && <p className={f.errorMsg} id="su-email-error"><AlertCircle size={11}/>{errors.email}</p>}
               </div>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-phone">Phone Number <span className={f.required}>*</span></label>
-                <input id="su-phone" type="tel" className={`${f.input} ${errors.phone ? f.inputError : ''}`} aria-invalid={Boolean(errors.phone)}
+                <input id="su-phone" type="tel" className={`${f.input} ${errors.phone ? f.inputError : ''}`} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'su-phone-error' : undefined}
                   placeholder="+91 98765 43210"
                   value={form.phone} onChange={e => setField('phone', e.target.value)} maxLength={20} autoComplete="tel" />
-                {errors.phone && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.phone}</p>}
+                {errors.phone && <p className={f.errorMsg} id="su-phone-error"><AlertCircle size={11}/>{errors.phone}</p>}
               </div>
             </div>
 
@@ -213,28 +213,28 @@ export default function SignupPage() {
                 <div className={f.inputWrap}>
                   <input id="su-password" type={showPwd ? 'text' : 'password'}
                     className={`${f.input} ${f.inputPadRight} ${errors.password ? f.inputError : ''}`}
-                    aria-invalid={Boolean(errors.password)}
+                    aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'su-password-error' : undefined}
                     placeholder="Min. 8 characters"
                     value={form.password} onChange={e => setField('password', e.target.value)} maxLength={128} autoComplete="new-password" />
                   <button type="button" className={f.eyeBtn} onClick={() => setShowPwd(p => !p)} aria-label="Toggle password">
                     {showPwd ? <EyeOff size={15}/> : <Eye size={15}/>}
                   </button>
                 </div>
-                {errors.password && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.password}</p>}
+                {errors.password && <p className={f.errorMsg} id="su-password-error"><AlertCircle size={11}/>{errors.password}</p>}
               </div>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-confirm">Confirm Password <span className={f.required}>*</span></label>
                 <div className={f.inputWrap}>
                   <input id="su-confirm" type={showCfm ? 'text' : 'password'}
                     className={`${f.input} ${f.inputPadRight} ${errors.confirm ? f.inputError : ''}`}
-                    aria-invalid={Boolean(errors.confirm)}
+                    aria-invalid={Boolean(errors.confirm)} aria-describedby={errors.confirm ? 'su-confirm-error' : undefined}
                     placeholder="Re-enter password"
                     value={form.confirm} onChange={e => setField('confirm', e.target.value)} maxLength={128} autoComplete="new-password" />
                   <button type="button" className={f.eyeBtn} onClick={() => setShowCfm(p => !p)} aria-label="Toggle confirm password">
                     {showCfm ? <EyeOff size={15}/> : <Eye size={15}/>}
                   </button>
                 </div>
-                {errors.confirm && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.confirm}</p>}
+                {errors.confirm && <p className={f.errorMsg} id="su-confirm-error"><AlertCircle size={11}/>{errors.confirm}</p>}
               </div>
             </div>
 
@@ -243,18 +243,19 @@ export default function SignupPage() {
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-category">Business Category <span className={f.required}>*</span></label>
                 <select id="su-category" className={`${f.select} ${errors.category ? f.inputError : ''}`}
+                  aria-invalid={Boolean(errors.category)} aria-describedby={errors.category ? 'su-category-error' : undefined}
                   value={form.category} onChange={e => setField('category', e.target.value)}>
                   <option value="">Select category…</option>
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
-                {errors.category && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.category}</p>}
+                {errors.category && <p className={f.errorMsg} id="su-category-error"><AlertCircle size={11}/>{errors.category}</p>}
               </div>
               <div className={f.fieldGroup}>
                 <label className={f.label} htmlFor="su-location">City / Location <span className={f.required}>*</span></label>
-                <input id="su-location" type="text" className={`${f.input} ${errors.location ? f.inputError : ''}`} aria-invalid={Boolean(errors.location)}
+                <input id="su-location" type="text" className={`${f.input} ${errors.location ? f.inputError : ''}`} aria-invalid={Boolean(errors.location)} aria-describedby={errors.location ? 'su-location-error' : undefined}
                   placeholder="Mumbai, MH"
                   value={form.location} onChange={e => setField('location', e.target.value)} maxLength={80} />
-                {errors.location && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.location}</p>}
+                {errors.location && <p className={f.errorMsg} id="su-location-error"><AlertCircle size={11}/>{errors.location}</p>}
               </div>
             </div>
 
@@ -270,7 +271,7 @@ export default function SignupPage() {
             <div className={f.fieldGroup}>
               <label className={f.checkboxRow} htmlFor="su-terms">
                 <input type="checkbox" className={f.checkbox} id="su-terms"
-                  aria-invalid={Boolean(errors.terms)}
+                  aria-invalid={Boolean(errors.terms)} aria-describedby={errors.terms ? 'su-terms-error' : undefined}
                   checked={form.terms} onChange={e => setField('terms', e.target.checked)} />
                 <span className={f.checkboxLabel}>
                   I agree to the{' '}
@@ -279,7 +280,7 @@ export default function SignupPage() {
                   <Link to="/privacy" target="_blank" className={f.checkboxLink}>Privacy Policy</Link>.
                 </span>
               </label>
-              {errors.terms && <p className={f.errorMsg}><AlertCircle size={11}/>{errors.terms}</p>}
+              {errors.terms && <p className={f.errorMsg} id="su-terms-error"><AlertCircle size={11}/>{errors.terms}</p>}
             </div>
 
             {/* Submit */}

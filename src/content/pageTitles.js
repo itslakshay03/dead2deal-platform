@@ -24,6 +24,7 @@ const ROUTES = [
   { pattern: /^\/admin\/settings/, title: 'Settings | Dead2Deal admin', description: 'The platform configuration the client controls.' },
 
   // Seller and buyer
+  { pattern: /^\/buyer-dashboard/, title: 'Your dashboard | Dead2Deal', description: 'Your requests, orders and saved lots on Dead2Deal.' },
   { pattern: /^\/dashboard\/settings/, title: 'Account settings | Dead2Deal', description: 'Your Dead2Deal account settings.' },
   { pattern: /^\/dashboard/, title: 'Dashboard | Dead2Deal', description: 'Your listings, offers and orders on Dead2Deal.' },
   { pattern: /^\/inventory\/new|^\/inventory\/add/, title: 'List new stock | Dead2Deal', description: 'Put surplus stock up for sale on Dead2Deal.' },

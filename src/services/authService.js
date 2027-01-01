@@ -204,9 +204,15 @@ export async function getCurrentUser() {
     const user = normalizeUser(response.user);
     saveSession(user);
     return user;
-  } catch {
-    clearSession();
-    return null;
+  } catch (err) {
+    // Only an answered "this session is not valid" ends the session. A timeout, a dropped
+    // connection or a 5xx from a cold API says nothing about the token, and treating it as a
+    // logout signed people out mid-session while the platform was stalling.
+    if (err?.status === 401 || err?.status === 403) {
+      clearSession();
+      return null;
+    }
+    throw err;
   }
 }
 

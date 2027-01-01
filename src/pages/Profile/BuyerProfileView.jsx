@@ -9,6 +9,8 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../context/AuthContext';
 import { updateProfile } from '../../services/profileService';
+import { submitGstin } from '../../services/companyService';
+import { validateGstin } from '../../utils/gstin.js';
 import styles from './Profile.module.css';
 
 export default function BuyerProfileView() {
@@ -41,14 +43,41 @@ export default function BuyerProfileView() {
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
+  const [gstinError, setGstinError] = useState('');
+
+  // Where the business is, as given at sign-up. The header used to print "Mumbai, Maharashtra"
+  // for every account, including ones that had given a different city or none at all.
+  const accountLocation = [user?.company?.city, user?.company?.state].filter(Boolean).join(', ');
 
   const handleSave = async (e) => {
     e.preventDefault();
     setSaveError(null);
     setIsSaved(false);
+    setGstinError('');
+
+    // The GSTIN on this form was decoration: it was never sent anywhere. The same format and
+    // check-digit rule the seller settings page uses applies here, and a valid number goes
+    // through the same verification path.
+    const gstinTyped = String(companyInfo.gstin || '').trim().toUpperCase();
+    if (gstinTyped) {
+      const check = validateGstin(gstinTyped);
+      if (!check.valid) {
+        setGstinError(check.reason || 'That GSTIN did not pass its checksum.');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       await updateProfile({ name: companyInfo.name.trim(), phone: companyInfo.phone.trim() });
+      if (gstinTyped && gstinTyped !== String(user?.company?.gstin || '').toUpperCase()) {
+        const submitted = await submitGstin({ gstin: gstinTyped, legalName: companyInfo.company.trim() || undefined });
+        if (submitted?.result && submitted.result.valid === false) {
+          setGstinError(submitted.result.reason || 'That GSTIN could not be recorded.');
+          setSaving(false);
+          return;
+        }
+      }
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3500);
     } catch (err) {
@@ -92,7 +121,7 @@ export default function BuyerProfileView() {
               <div className={styles.quickContacts}>
                 <span><Mail size={13} /> {companyInfo.email}</span>
                 <span><Phone size={13} /> {companyInfo.phone}</span>
-                <span><MapPin size={13} /> Mumbai, Maharashtra</span>
+                {accountLocation && <span><MapPin size={13} /> {accountLocation}</span>}
               </div>
             </div>
 
@@ -180,13 +209,25 @@ export default function BuyerProfileView() {
 
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
-                    <label>Corporate GSTIN</label>
-                    <input aria-label="Corporate GSTIN"
+                    <label htmlFor="buyer-gstin">Corporate GSTIN</label>
+                    <input id="buyer-gstin" aria-label="Corporate GSTIN"
                       type="text"
                       value={companyInfo.gstin}
-                      onChange={(e) => setCompanyInfo({ ...companyInfo, gstin: e.target.value })}
+                      onChange={(e) => {
+                        setCompanyInfo({ ...companyInfo, gstin: e.target.value.toUpperCase() });
+                        if (gstinError) setGstinError('');
+                      }}
                       className={styles.input}
+                      aria-invalid={Boolean(gstinError)}
+                      aria-describedby={gstinError ? 'buyer-gstin-error' : undefined}
+                      placeholder="27AABCU9603R1ZN"
+                      maxLength={15}
                     />
+                    {gstinError && (
+                      <p id="buyer-gstin-error" role="alert" style={{ color: '#b91c1c', fontSize: 12.5, margin: '4px 0 0' }}>
+                        {gstinError}
+                      </p>
+                    )}
                   </div>
                   <div className={styles.formGroup}>
                     <label>Permanent Account Number (PAN)</label>

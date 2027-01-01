@@ -50,9 +50,13 @@ export function AuthProvider({ children }) {
       } catch (err) {
         console.warn('Session verification warning:', err.message);
         if (isMounted) {
-          // If offline network error, keep cached session if available
-          if (err.isNetworkError && getStoredSession()) {
-            setUser(getStoredSession());
+          // A network failure, a timeout or a 5xx means the platform could not answer; it does
+          // not mean the person is signed out. Only the API's own 401/403 ends the session, so a
+          // stalled API no longer bounces a signed-in seller to /login with their session wiped.
+          const sessionRejected = err?.status === 401 || err?.status === 403;
+          const cached = getStoredSession();
+          if (!sessionRejected && cached) {
+            setUser(cached);
             setIsAuthenticated(true);
           } else {
             clearSession();

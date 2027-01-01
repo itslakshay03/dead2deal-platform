@@ -28,7 +28,15 @@ import { recordAccountFailure, clearAccountFailures } from '../middleware/rateLi
 function publicCompany(company) {
   if (!company) return null;
   const name = company.companyName || company.name || company.legalName || null;
-  return { id: company.id, name, companyName: name };
+  // city and state are the account's own address, given at sign-up: without them the profile
+  // could not show where the business is, and printed a location the account never had.
+  return {
+    id: company.id,
+    name,
+    companyName: name,
+    city: company.city || null,
+    state: company.state || null,
+  };
 }
 
 /**

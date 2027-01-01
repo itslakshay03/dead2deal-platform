@@ -8,6 +8,8 @@ import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { updateProfile } from '../../services/profileService';
+import { submitGstin, getMyCompany } from '../../services/companyService';
+import { validateGstin } from '../../utils/gstin.js';
 import styles from './Profile.module.css';
 
 export default function SellerProfileView() {
@@ -39,22 +41,54 @@ export default function SellerProfileView() {
   // penny-drop and warehouse inspections on a brand-new account with nothing verified - a false
   // compliance claim shown to buyers and to the client.
   const company = user?.companyDetails || (typeof user?.company === 'object' ? user.company : null);
-  const gstin = String(sellerInfo.gstin || company?.gstin || '').trim();
-  const gstinVerified = Boolean(gstin) && String(company?.gstinStatus || '').toUpperCase() === 'VERIFIED';
-  const kycVerified = Boolean(company?.isVerified);
-  const verificationLabel = kycVerified ? 'KYC verified' : 'Not verified yet';
 
   const [isSaved, setIsSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
+  const [gstinError, setGstinError] = useState('');
+  const [companyRow, setCompanyRow] = useState(company);
+
+  const gstin = String(companyRow?.gstin || '').trim();
+  const gstinStatus = String(companyRow?.gstinStatus || '').toUpperCase();
+  const gstinVerified = Boolean(gstin) && gstinStatus === 'VERIFIED';
+  const kycVerified = Boolean(company?.isVerified);
+  const verificationLabel = kycVerified ? 'KYC verified' : 'Not verified yet';
 
   const handleSave = async (e) => {
     e.preventDefault();
     setSaveError(null);
     setIsSaved(false);
+    setGstinError('');
+
+    // The GSTIN on this form used to be decoration: it was never sent anywhere, so any string
+    // stayed on screen under "submitted, waiting for the platform to check it". The same format
+    // and check-digit rule the settings page uses applies here, and a valid number goes through
+    // the same verification path.
+    const gstinTyped = String(sellerInfo.gstin || '').trim().toUpperCase();
+    if (gstinTyped) {
+      const check = validateGstin(gstinTyped);
+      if (!check.valid) {
+        setGstinError(check.reason || 'That GSTIN did not pass its checksum.');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       await updateProfile({ name: sellerInfo.name.trim(), phone: sellerInfo.phone.trim() });
+      if (gstinTyped && gstinTyped !== String(companyRow?.gstin || '').toUpperCase()) {
+        const submitted = await submitGstin({ gstin: gstinTyped, legalName: sellerInfo.name.trim() || undefined });
+        if (submitted?.result && submitted.result.valid === false) {
+          setGstinError(submitted.result.reason || 'That GSTIN could not be recorded.');
+          setSaving(false);
+          return;
+        }
+        const fresh = await getMyCompany().catch(() => null);
+        if (fresh) {
+          setCompanyRow(fresh);
+          setSellerInfo((info) => ({ ...info, gstin: fresh.gstin || info.gstin }));
+        }
+      }
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3500);
     } catch (err) {
@@ -153,13 +187,27 @@ export default function SellerProfileView() {
 
               <div className={styles.formRow}>
                 <div className={styles.formGroup}>
-                  <label>GSTIN (Active Status)</label>
-                  <input aria-label="GSTIN (Active Status)"
+                  <label htmlFor="seller-gstin">GSTIN (Active Status)</label>
+                  <input
+                    id="seller-gstin"
+                    aria-label="GSTIN (Active Status)"
                     type="text"
                     value={sellerInfo.gstin}
-                    onChange={(e) => setSellerInfo({ ...sellerInfo, gstin: e.target.value })}
+                    onChange={(e) => {
+                      setSellerInfo({ ...sellerInfo, gstin: e.target.value.toUpperCase() });
+                      if (gstinError) setGstinError('');
+                    }}
                     className={styles.input}
+                    aria-invalid={Boolean(gstinError)}
+                    aria-describedby={gstinError ? 'seller-gstin-error' : undefined}
+                    placeholder="27AABCU9603R1ZN"
+                    maxLength={15}
                   />
+                  {gstinError && (
+                    <p id="seller-gstin-error" role="alert" style={{ color: '#b91c1c', fontSize: 12.5, margin: '4px 0 0' }}>
+                      {gstinError}
+                    </p>
+                  )}
                 </div>
                 <div className={styles.formGroup}>
                   <label>PAN Number</label>
@@ -244,8 +292,12 @@ export default function SellerProfileView() {
                       {gstinVerified
                         ? `${gstin} — checked by the platform.`
                         : gstin
-                          ? `${gstin} — submitted, waiting for the platform to check it.`
-                          : 'Not provided yet. Add it under Corporate & Tax Registration.'}
+                          ? gstinStatus === 'PENDING'
+                            ? `${gstin} — submitted, waiting for the platform to check it.`
+                            : gstinStatus === 'REJECTED' || gstinStatus === 'MISMATCH'
+                              ? `${gstin} — the platform could not verify this number. Correct it below.`
+                              : `${gstin} — recorded on this account.`
+                          : 'No GSTIN on this account yet. Add it below and save; the platform checks the format and the check digit.'}
                     </p>
                   </div>
                 </li>
