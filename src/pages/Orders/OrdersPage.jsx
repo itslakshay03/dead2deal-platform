@@ -290,7 +290,10 @@ export default function OrdersPage() {
                             const payout = sellerPayout(order);
                             return payout !== null
                               ? inr(payout)
-                              : <span style={{ color: '#9ca3af', fontSize: 12 }}>Commission rate not configured — contact the platform</span>;
+                              // Capped and wrapping: the cell is nowrap like the rest of the row, so an
+                              // unbroken sentence here widened the table past the viewport and pushed
+                              // the action buttons off the card.
+                              : <span style={{ color: '#9ca3af', fontSize: 12, display: 'inline-block', maxWidth: 150, whiteSpace: 'normal' }}>Commission rate not configured — contact the platform</span>;
                           })()}
                         </td>
                       )}
