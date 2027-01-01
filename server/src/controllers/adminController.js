@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { stateFromGstin } from '../utils/gstStates.js';
 import userRepository from '../repositories/userRepository.js';
 import inventoryRepository from '../repositories/inventoryRepository.js';
 import rfqRepository from '../repositories/rfqRepository.js';
@@ -518,11 +519,20 @@ export const adminController = {
             db.rfq.count({ where: { sellerId: seller.id } }).catch(() => 0),
             db.order.count({ where: { sellerId: seller.id } }).catch(() => 0),
           ]);
+          // A GSTIN's state code and the company's typed state decide which tax an invoice carries.
+          // When they disagree the GSTIN is used, but the disagreement is a data problem for the
+          // desk to fix, not something to resolve silently.
+          const gstinState = stateFromGstin(seller.company?.gstin);
+          const typedState = seller.company?.state ? String(seller.company.state).trim() : null;
+          const gstinStateMismatch = gstinState && (!typedState || gstinState.toLowerCase() !== typedState.toLowerCase())
+            ? { gstin: seller.company?.gstin || null, gstinState, companyState: typedState }
+            : null;
           return {
             ...seller,
             inventoryCount,
             rfqCount,
             orderCount,
+            gstinStateMismatch,
           };
         })
       );

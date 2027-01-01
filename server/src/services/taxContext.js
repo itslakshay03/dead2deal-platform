@@ -1,6 +1,6 @@
 import { platformConfig } from '../config/payments.js';
 import { getGoodsGstRates } from './platformSettings.js';
-import { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress } from '../utils/gstStates.js';
+import { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, supplierStateFrom, placeOfSupplyFrom } from '../utils/gstStates.js';
 
 
 /**
@@ -42,19 +42,19 @@ export async function taxContextFor(tx, { buyerId, sellerId, category = null, hs
     console.warn(`GST state mismatch: seller company ${seller.company.companyName} says "${seller.company.state}" but GSTIN ${seller.company.gstin} is ${sellerStateFromGstin}. Using the GSTIN.`);
   }
 
-  // The buyer's state, best source first: the GSTIN (company's, then the one given on this order),
-  // then the company record, then the state named in the delivery address. Without any of them the
-  // split stays null and the invoice says so, rather than guessing.
-  const buyerState =
-    buyerStateFromGstin
-    || buyer?.company?.state
-    || stateFromAddress(shippingAddress)
-    || null;
+  // The place of supply for goods is where they are delivered, so the delivery address leads. The
+  // buyer's GSTIN and company record only fill in for an address that names no state. Without one
+  // the split stays null and the invoice says so, rather than guessing.
+  const buyerState = placeOfSupplyFrom({
+    shippingAddress,
+    buyerCompanyState: buyer?.company?.state || buyerStateFromGstin,
+  });
 
   return {
     goodsGstRatePercent: rateForCategory === null ? null : Number(rateForCategory),
     buyerState,
-    sellerState: sellerStateFromGstin || seller?.company?.state || null,
+    // The supplier's registered state, from the GSTIN; the typed company state only without one.
+    sellerState: supplierStateFrom(seller?.company),
     hsnCode: hsnCode || null,
     buyerGstin: buyer?.company?.gstin || null,
     buyerGstinVerified: buyer?.company?.gstinStatus === 'VERIFIED',

@@ -16,22 +16,25 @@ import { orderSchema, orderStatusSchema, orderBuyerGstinSchema } from '../valida
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
 import { taxContextFor } from '../services/taxContext.js';
-import { stateFromAddress } from '../utils/gstStates.js';
+import { supplierStateFrom, placeOfSupplyFrom, stateFromGstin } from '../utils/gstStates.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
 
 /**
  * The CGST/SGST/IGST split an invoice should show for an order.
  *
- * Two gaps are filled here, both read-time and both flagged through taxSplitDerived so a document
- * can say where the number came from:
+ * Which tax applies is decided by two states and nothing else: the SUPPLIER's state against the
+ * PLACE OF SUPPLY. The place of supply for goods is the delivery address state; the supplier's
+ * state is the state code on their GSTIN, with the company record's typed state only as a fallback
+ * when there is no GSTIN. The listing's location is not an input - where stock sits is not where
+ * the supplier is registered, and leaning on it turned a Delhi supplier's sale to a UP buyer into
+ * an intra-state one and printed CGST/SGST on a supply that is inter-state.
  *
- *  - Orders accepted from an RFQ were created before the delivery address reached the tax context,
- *    so no split was stored at all. It is computed from the same inputs the pricing engine uses.
- *  - Some of those orders stored an IGST split for a supply that is intra-state by the seller's
- *    registered state or the listing's location. A stored IGST on an intra-state supply is the
- *    wrong shape: the buyer loses the input credit on tax that should have been split CGST/SGST,
- *    and the total is unaffected, so nothing else catches it. That split is re-derived.
+ * Two gaps are filled here, both read-time and both flagged through taxSplitDerived:
+ *  - an order written before the delivery address reached the tax context has no split at all;
+ *  - a stored split whose shape contradicts the two states (IGST on an intra-state supply takes
+ *    the buyer's input credit away; CGST+SGST on an inter-state one is not a split) is re-derived.
+ * The rate and the total never change: the same GST is split differently.
  */
 function taxSplitFor(order) {
   const stored = {
@@ -42,28 +45,34 @@ function taxSplitFor(order) {
     taxSplitDerived: false,
   };
 
+  const supplierState = supplierStateFrom(order.seller?.company);
+  const placeOfSupply = placeOfSupplyFrom({
+    shippingAddress: order.shippingAddress,
+    storedPlaceOfSupply: order.placeOfSupply,
+    buyerCompanyState: order.buyer?.company?.state,
+  });
+  const sameState = Boolean(supplierState && placeOfSupply)
+    && supplierState.toLowerCase() === placeOfSupply.toLowerCase();
+
   const goodsGst = order.goodsGstAmount == null ? null : Number(order.goodsGstAmount);
-  const buyerState = order.placeOfSupply || stateFromAddress(order.shippingAddress) || order.buyer?.company?.state || null;
-  // The seller's registered state is the right input; a seller record without one falls back to
-  // where the listing says the stock is, which is what the desk would use.
-  const itemLocation = [order.inventoryItem?.locationCity, order.inventoryItem?.locationState].filter(Boolean).join(', ');
-  const sellerState = order.seller?.company?.state || stateFromAddress(itemLocation) || null;
-  const sameState = Boolean(buyerState && sellerState)
-    && String(buyerState).trim().toLowerCase() === String(sellerState).trim().toLowerCase();
-
   const hasStoredSplit = stored.cgstAmount !== null || stored.igstAmount !== null;
-  const storedIgstOnly = (stored.igstAmount || 0) > 0 && !(stored.cgstAmount > 0);
-  if (hasStoredSplit && !(storedIgstOnly && sameState)) return stored;
+  const storedIsIntra = (stored.cgstAmount || 0) > 0 && !(stored.igstAmount > 0);
+  const storedIsInter = (stored.igstAmount || 0) > 0 && !(stored.cgstAmount > 0);
+  const contradicts = Boolean(supplierState && placeOfSupply)
+    && ((storedIsIntra && !sameState) || (storedIsInter && sameState));
 
-  if (goodsGst === null || !buyerState || !sellerState) return stored;
+  if (hasStoredSplit && !contradicts) return stored;
+  if (goodsGst === null || !supplierState || !placeOfSupply) return stored;
 
   const cgst = sameState ? Math.round(goodsGst * 50) / 100 : null;
   return {
     cgstAmount: cgst,
     sgstAmount: cgst === null ? null : Math.round((goodsGst - cgst) * 100) / 100,
     igstAmount: sameState ? null : goodsGst,
-    placeOfSupply: buyerState,
+    placeOfSupply,
     taxSplitDerived: true,
+    // Said on the invoice, so the split can be checked against the two states that produced it.
+    taxSplitBasis: { supplierState, placeOfSupply, sameState },
   };
 }
 
@@ -619,6 +628,10 @@ export async function downloadInvoice(req, res, next) {
     // Stored split first; for an order written before it was computed, the same figures the order
     // page shows, derived from the delivery address and the seller's state.
     Object.assign(order, taxSplitFor(order));
+    // The split is decided by the supplier's state against the place of supply, so the document
+    // says which supplier state was used and where it came from, beside the GSTIN it printed.
+    const supplierState = supplierStateFrom(seller.company);
+    const supplierStateSource = stateFromGstin(seller.company?.gstin) ? `GSTIN ${seller.company.gstin}` : 'company record';
 
     // The counterparty select nests the company and carries no GSTIN, and the user record's
     // companyId is not in that projection either - so the lookup key is the nested company id.
@@ -666,6 +679,7 @@ export async function downloadInvoice(req, res, next) {
     lines.push({ text: 'Seller', bold: true, gap: 16 });
     lines.push({ text: `${seller.company?.companyName || seller.name || 'Seller'}${seller.company?.city ? `, ${seller.company.city}` : ''}`, gap: 14 });
     lines.push({ text: `GSTIN: ${gstinLine(seller.company, 'seller')}`, gap: 14 });
+    if (supplierState) lines.push({ text: `Supplier state: ${supplierState} (from ${supplierStateSource})`, gap: 14 });
     lines.push({ text: '', gap: 8 });
     lines.push({ text: 'Buyer GSTIN', bold: true, gap: 16 });
     // The buyer can put the GSTIN they want on the document against the order itself, which wins

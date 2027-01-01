@@ -84,4 +84,33 @@ export function stateFromAddress(address) {
   return null;
 }
 
-export default { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress };
+/**
+ * The supplier's state for a tax split.
+ *
+ * A supplier's registered place of business is the state code on their GSTIN. The state typed on
+ * the company record is a hand-entered field and can be blank or wrong, so it is only a fallback
+ * for a company with no GSTIN. Where the stock happens to sit (the listing's city) says nothing
+ * about the supplier: a Delhi dealer can hold stock in a Noida warehouse and still supply from
+ * Delhi, which makes the sale inter-state.
+ */
+export function supplierStateFrom(company) {
+  const fromGstin = stateFromGstin(company?.gstin);
+  if (fromGstin) return fromGstin;
+  const typed = company?.state ? String(company.state).trim() : '';
+  return typed || null;
+}
+
+/**
+ * The place of supply for goods: the state the goods are delivered to. The state stored on the
+ * order and the buyer's company state are fallbacks for an address that does not name one.
+ */
+export function placeOfSupplyFrom({ shippingAddress = null, storedPlaceOfSupply = null, buyerCompanyState = null } = {}) {
+  const fromAddress = stateFromAddress(shippingAddress);
+  if (fromAddress) return fromAddress;
+  const stored = storedPlaceOfSupply ? String(storedPlaceOfSupply).trim() : '';
+  if (stored) return stored;
+  const buyerState = buyerCompanyState ? String(buyerCompanyState).trim() : '';
+  return buyerState || null;
+}
+
+export default { GSTIN_STATE_CODES, stateFromGstin, stateFromAddress, supplierStateFrom, placeOfSupplyFrom };

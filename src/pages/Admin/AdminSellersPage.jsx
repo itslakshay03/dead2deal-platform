@@ -174,6 +174,14 @@ export default function AdminSellersPage() {
                       {seller.company?.gstin && (
                         <div style={{ fontSize: 11, color: '#64748b' }}>GSTIN: {seller.company.gstin}</div>
                       )}
+                      {/* The GSTIN's state code and the company's typed state decide CGST/SGST against
+                          IGST. When they disagree the invoice follows the GSTIN; the desk needs to see
+                          that the record says two different things. */}
+                      {seller.gstinStateMismatch && (
+                        <div style={{ marginTop: 4, fontSize: 11, color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 6, padding: '3px 6px', display: 'inline-block' }}>
+                          GSTIN is {seller.gstinStateMismatch.gstinState}, company state is {seller.gstinStateMismatch.companyState || 'not set'} - tax split uses the GSTIN
+                        </div>
+                      )}
                     </td>
                     <td>
                       {seller.company?.isVerified ? (
