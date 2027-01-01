@@ -1,4 +1,5 @@
 import { db } from '../config/db.js';
+import { units } from '../utils/plural.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const daysSince = (value) => (value ? Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / DAY)) : 0);
@@ -99,14 +100,14 @@ export async function getSellerDashboard(req, res, next) {
       ...rfqs.slice(0, 5).map((rfq) => ({
         type: 'ENQUIRY',
         at: rfq.createdAt,
-        title: `Enquiry for ${rfq.quantity} units of ${titleOf(rfq.inventoryItemId)}`,
+        title: `Enquiry for ${units(rfq.quantity)} of ${titleOf(rfq.inventoryItemId)}`,
         detail: `${rfq.buyer?.company?.companyName || rfq.buyer?.name || 'A buyer'} offered ₹${Number(rfq.requestedPrice || 0).toLocaleString('en-IN')}/unit`,
         status: rfq.status,
       })),
       ...orders.slice(0, 5).map((order) => ({
         type: 'ORDER',
         at: order.createdAt,
-        title: `Order for ${order.quantity} units of ${titleOf(order.inventoryItemId)}`,
+        title: `Order for ${units(order.quantity)} of ${titleOf(order.inventoryItemId)}`,
         detail: `₹${Number(order.totalAmount || 0).toLocaleString('en-IN')} total`,
         status: order.status,
       })),

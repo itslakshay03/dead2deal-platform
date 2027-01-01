@@ -5,8 +5,26 @@ import adminService from '../../services/adminService';
 import styles from './admin.module.css';
 import { formatDate, formatTime, formatDateTime } from '../../utils/datetime';
 
+// The menu starts from the actions the desk knows about and grows with whatever the log holds:
+// the API returns the distinct values actually present, so a new action type is filterable the
+// first time it is written rather than only by scrolling.
+const KNOWN_ACTIONS = [
+  'USER_SUSPENDED', 'USER_REACTIVATED', 'SELLER_SUSPENDED', 'SELLER_REACTIVATED',
+  'INVENTORY_STATUS_CHANGED', 'LISTING_PUBLISHED', 'LISTING_UNPUBLISHED',
+  'ORDER_STATUS_CHANGED', 'DISPUTE_RESOLVED',
+];
+const KNOWN_ENTITY_TYPES = ['USER', 'SELLER', 'INVENTORY_ITEM', 'ORDER'];
+
+function filterOptions(known, facetValues, selected) {
+  const values = new Set(known);
+  for (const value of facetValues || []) values.add(value);
+  if (selected) values.add(selected);
+  return [...values].sort((a, b) => a.localeCompare(b));
+}
+
 export default function AdminAuditLogsPage() {
   const [logs, setLogs] = useState([]);
+  const [facets, setFacets] = useState({ actions: [], entityTypes: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [actionFilter, setActionFilter] = useState('');
@@ -29,6 +47,10 @@ export default function AdminAuditLogsPage() {
         setLogs(res.items || []);
         setTotalPages(res.totalPages || 1);
         setTotalLogs(res.total || 0);
+        setFacets({
+          actions: (res.facets?.actions || []).map((row) => row.value).filter(Boolean),
+          entityTypes: (res.facets?.entityTypes || []).map((row) => row.value).filter(Boolean),
+        });
       }
     } catch (err) {
       console.error('Failed to load audit logs:', err);
@@ -76,15 +98,9 @@ export default function AdminAuditLogsPage() {
               }}
             >
               <option value="">All Action Types</option>
-              <option value="USER_SUSPENDED">USER_SUSPENDED</option>
-              <option value="USER_REACTIVATED">USER_REACTIVATED</option>
-              <option value="SELLER_SUSPENDED">SELLER_SUSPENDED</option>
-              <option value="SELLER_REACTIVATED">SELLER_REACTIVATED</option>
-              <option value="INVENTORY_STATUS_CHANGED">INVENTORY_STATUS_CHANGED</option>
-              <option value="LISTING_PUBLISHED">LISTING_PUBLISHED</option>
-              <option value="LISTING_UNPUBLISHED">LISTING_UNPUBLISHED</option>
-              <option value="ORDER_STATUS_CHANGED">ORDER_STATUS_CHANGED</option>
-              <option value="DISPUTE_RESOLVED">DISPUTE_RESOLVED</option>
+              {filterOptions(KNOWN_ACTIONS, facets.actions, actionFilter).map((value) => (
+                <option key={value} value={value}>{value}</option>
+              ))}
             </select>
 
             <select
@@ -96,10 +112,9 @@ export default function AdminAuditLogsPage() {
               }}
             >
               <option value="">All Entity Types</option>
-              <option value="USER">USER</option>
-              <option value="SELLER">SELLER</option>
-              <option value="INVENTORY_ITEM">INVENTORY_ITEM</option>
-              <option value="ORDER">ORDER</option>
+              {filterOptions(KNOWN_ENTITY_TYPES, facets.entityTypes, entityFilter).map((value) => (
+                <option key={value} value={value}>{value}</option>
+              ))}
             </select>
           </div>
 

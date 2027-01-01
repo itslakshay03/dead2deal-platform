@@ -141,9 +141,13 @@ export default function AdminDisputesPage() {
               <p style={{ margin: 0, fontWeight: 700, color: '#0f172a', fontSize: 15 }}>
                 {filter === 'OPEN' ? 'No open disputes' : 'No disputes recorded'}
               </p>
+              {/* The empty state describes the filter it sits under. It used to claim no dispute
+                  had ever been raised, which stayed on screen after one had been raised and
+                  resolved, and read as the platform losing it. */}
               <p style={{ margin: '6px 0 0', color: '#475569', fontSize: 14, lineHeight: 1.5 }}>
-                Nothing is listed here because nobody has raised a dispute on an order. When one is
-                raised it appears here with the order, the reason and who raised it.
+                {filter === 'OPEN'
+                  ? 'This is the open filter: no dispute on an order is waiting for a decision. A raised dispute appears here with its order, the reason and who raised it, and leaves this tab once it is resolved.'
+                  : 'This is the all filter: no dispute has been recorded on an order yet. When a buyer or seller raises one it appears here with its order, the reason and who raised it.'}
               </p>
             </div>
           </div>

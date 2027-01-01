@@ -76,8 +76,23 @@ export default function AdminAnalyticsPage() {
                   unknown: the page used to print "— drafts, — sold" for statuses that simply had
                   nothing in them. */}
               <Stat label="Active listings" value={num(data.listings?.byStatus?.ACTIVE ?? 0)} sub={`${num(data.listings?.byStatus?.DRAFT ?? 0)} drafts, ${num(data.listings?.byStatus?.SOLD ?? 0)} sold`} />
-              <Stat label="Orders" value={num(data.orders?.count)} sub={`${num(data.orders?.byStatus?.COMPLETED ?? 0)} completed, ${num(data.orders?.byStatus?.IN_TRANSIT ?? 0)} in transit`} />
-              <Stat label="Order value" value={inr(data.orders?.totalValue)} sub="Sum of every order placed" />
+              {/* The headline counts every order the book holds, so it adds up to the breakdown
+                  below it. The value beside it is the money on the orders that were not cancelled,
+                  and it says which rows it leaves out. */}
+              <Stat
+                label="Orders"
+                value={num(data.orders?.count)}
+                sub={`${num(data.orders?.byStatus?.COMPLETED ?? 0)} completed, ${num(data.orders?.byStatus?.IN_TRANSIT ?? 0)} in transit, ${num(data.orders?.byStatus?.CANCELLED ?? 0)} cancelled`}
+              />
+              <Stat
+                label="Order value"
+                value={inr(data.orders?.placedValue ?? data.orders?.totalValue)}
+                sub={
+                  data.orders?.cancelledCount
+                    ? `Orders placed, excluding ${num(data.orders.cancelledCount)} cancelled (${inr(data.orders?.totalValue)} with them)`
+                    : 'Sum of every order placed'
+                }
+              />
               <Stat label="Funds released" value={inr(data.payments?.releasedValue)} sub="Payments marked RELEASED" />
               {/* One definition of "accounts": everyone, with the split underneath. The dashboard
                   counted the admin and this page did not, so the two screens disagreed by one. */}

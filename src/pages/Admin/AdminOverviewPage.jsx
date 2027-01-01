@@ -49,7 +49,7 @@ export default function AdminOverviewPage() {
     })() },
     { icon: Package, label: 'Active listings', value: m.activeInventory ?? '—', sub: `${m.totalRFQs ?? 0} RFQs raised` },
     { icon: FileText, label: 'Offers', value: m.totalOffers ?? '—', sub: `${m.activeNegotiations ?? 0} in negotiation` },
-    { icon: ShoppingBag, label: 'Orders', value: m.totalOrders ?? '—', sub: `${m.activeOrders ?? 0} open · ${m.completedOrders ?? 0} completed` },
+    { icon: ShoppingBag, label: 'Orders', value: m.totalOrders ?? '—', sub: `${m.activeOrders ?? 0} open · ${m.deliveredOrders ?? 0} delivered · ${m.completedOrders ?? 0} completed` },
     { icon: TrendingUp, label: 'Order value', value: inr(m.transactionValue), sub: 'sum of orders placed' },
     { icon: ShieldCheck, label: 'Active sellers', value: m.activeSellers ?? '—', sub: 'accounts in good standing' },
   ];
