@@ -266,7 +266,7 @@ export async function createOrder(req, res, next) {
       });
     }
 
-    const { order, itemTitle, alreadyExisted } = await db.$transaction(async (tx) => {
+    const { order, itemTitle, itemUnit, alreadyExisted } = await db.$transaction(async (tx) => {
       const item = await tx.inventoryItem.findUnique({
         where: { id: validatedData.inventoryItemId },
       });
@@ -288,7 +288,7 @@ export async function createOrder(req, res, next) {
         // Idempotency: an offer converts into at most one order.
         const existingOrder = await tx.order.findUnique({ where: { offerId: validatedData.offerId } });
         if (existingOrder) {
-          return { order: existingOrder, itemTitle, alreadyExisted: true };
+          return { order: existingOrder, itemTitle, itemUnit: item.unit, alreadyExisted: true };
         }
 
         const offer = await tx.offer.findUnique({
@@ -399,7 +399,7 @@ export async function createOrder(req, res, next) {
         tx
       );
 
-      return { order: created, itemTitle, alreadyExisted: false };
+      return { order: created, itemTitle, itemUnit: item.unit, alreadyExisted: false };
     });
 
     if (!alreadyExisted) {
@@ -410,7 +410,7 @@ export async function createOrder(req, res, next) {
           title: 'New B2B Order Received!',
           // The buyer quotes the invoice number, so the notification carries that and not a slice
           // of a database id nobody can search for.
-          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${qtyWithUnit(item.unit, validatedData.quantity)} of ${itemTitle}.`,
+          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${qtyWithUnit(itemUnit, validatedData.quantity)} of ${itemTitle}.`,
         })
         .catch(() => null);
     }
