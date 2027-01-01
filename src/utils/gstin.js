@@ -41,7 +41,7 @@ export function validateGstin(input) {
   if (!value) return { valid: false, reason: 'GSTIN is required.' };
   if (value.length !== 15) return { valid: false, reason: 'A GSTIN must be exactly 15 characters.' };
   if (!GSTIN_PATTERN.test(value)) {
-    return { valid: false, reason: 'A GSTIN must look like 27AABCU9603R1ZM.' };
+    return { valid: false, reason: 'A GSTIN must look like 27AABCU9603R1ZN.' };
   }
 
   const stateCode = value.slice(0, 2);

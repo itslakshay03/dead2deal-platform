@@ -37,6 +37,7 @@ export default function SellerSettingsPage() {
   const [company, setCompany] = useState(null);
   const [companyForm, setCompanyForm] = useState({ companyName: '', city: '', state: '', gstin: '', legalName: '' });
   const [verificationMsg, setVerificationMsg] = useState('');
+  const [gstinError, setGstinError] = useState('');
   const [verificationBusy, setVerificationBusy] = useState(false);
 
   const loadCompany = useCallback(async () => {
@@ -62,12 +63,22 @@ export default function SellerSettingsPage() {
     if (e?.preventDefault) e.preventDefault();
     setVerificationBusy(true);
     setVerificationMsg('');
+    setGstinError('');
+    // An empty field used to send a request the API refused, and the refusal landed next to the
+    // button where nobody looked. Say it under the field and send nothing.
+    if (!String(companyForm.gstin || '').trim()) {
+      setGstinError('Enter your 15-character GSTIN, or leave this page if you are not registered for GST.');
+      setVerificationBusy(false);
+      return;
+    }
     try {
       await saveCompany({ companyName: companyForm.companyName, city: companyForm.city, state: companyForm.state });
       const res = await submitGstin({ gstin: companyForm.gstin, legalName: companyForm.legalName });
       await loadCompany();
       if (!res?.result?.valid) {
-        setVerificationMsg(`That GSTIN did not pass its checksum: ${res?.result?.reason || 'check the number'}.`);
+        // The reason arrives with its own full stop; adding another printed "wrong..".
+        const reason = String(res?.result?.reason || 'check the number').replace(/\.+$/, '');
+        setGstinError(`That GSTIN did not pass its checksum: ${reason}.`);
       } else {
         setVerificationMsg(
           res.result.status === 'VERIFIED'
@@ -140,9 +151,18 @@ export default function SellerSettingsPage() {
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151', fontWeight: 600 }}>
               GSTIN
-              <input value={companyForm.gstin} onChange={(e) => setCompanyForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))}
-                placeholder="27AABCU9603R1ZM" maxLength={15}
-                style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 400, fontFamily: 'monospace' }} />
+              <input value={companyForm.gstin} onChange={(e) => { setCompanyForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() })); if (gstinError) setGstinError(''); }}
+                placeholder="27AABCU9603R1ZN" maxLength={15}
+                aria-label="GSTIN"
+                aria-invalid={Boolean(gstinError)}
+                aria-describedby="gstin-field-error"
+                style={{ padding: '9px 12px', border: `1px solid ${gstinError ? '#dc2626' : '#d1d5db'}`, borderRadius: 8, fontSize: 14, fontWeight: 400, fontFamily: 'monospace' }} />
+              {/* The refusal belongs under the field it is about, not beside the submit button. */}
+              {gstinError && (
+                <span id="gstin-field-error" role="alert" style={{ fontSize: 12.5, fontWeight: 500, color: '#b91c1c', lineHeight: 1.4 }}>
+                  {gstinError}
+                </span>
+              )}
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12, color: '#374151', fontWeight: 600 }}>
               Legal name on the GST record
@@ -155,15 +175,17 @@ export default function SellerSettingsPage() {
                 style={{ padding: '9px 12px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 14, fontWeight: 400 }} />
             </label>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
-            <button type="button" onClick={submitVerification} disabled={verificationBusy}
-              style={{ background: '#047857', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontWeight: 700, cursor: 'pointer' }}>
-              {verificationBusy ? 'Submitting…' : 'Submit for verification'}
-            </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+            <div>
+              <button type="button" onClick={submitVerification} disabled={verificationBusy}
+                style={{ background: '#047857', color: '#fff', border: 'none', borderRadius: 8, padding: '9px 16px', fontWeight: 700, cursor: 'pointer' }}>
+                {verificationBusy ? 'Submitting…' : 'Submit for verification'}
+              </button>
+            </div>
             {verificationMsg && (
-              <span style={{ fontSize: 13, color: verificationMsg === 'Verified.' || verificationMsg.startsWith('Format valid') ? '#047857' : '#b91c1c' }}>
+              <p role="status" style={{ margin: 0, fontSize: 13, color: verificationMsg === 'Verified.' || verificationMsg === 'GSTIN submitted.' ? '#047857' : '#b91c1c' }}>
                 {verificationMsg}
-              </span>
+              </p>
             )}
           </div>
         </div>

@@ -11,6 +11,7 @@ import {
   paymentsConfig,
   missingGatewayConfig,
   missingPolicyConfig,
+  demoPaymentShortcutAllowed,
 } from '../config/payments.js';
 
 const fail = (res, err) => {
@@ -136,7 +137,9 @@ export const paymentController = {
    */
   async simulate(req, res, next) {
     try {
-      if (paymentsConfig.mode !== 'test') {
+      // Hard-disabled in live mode, not merely hidden in the UI: the route answers 404 before it
+      // reads a payment, so no caller can capture their own money against a live gateway.
+      if (!demoPaymentShortcutAllowed()) {
         return res.status(404).json({ success: false, message: 'Not found.' });
       }
       const payment = await db.payment.findUnique({ where: { id: req.params.id }, include: { order: true } });

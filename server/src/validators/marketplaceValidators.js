@@ -21,7 +21,10 @@ const LISTING_CONTACT_MSG =
   'Direct contact details (phone, email, WhatsApp, etc.) are not permitted in a listing. ' +
   'All communication must remain within the Dead2Deal platform.';
 
-export const inventorySchema = z.object({
+// The listing shape on its own, before the cross-field rule. A partial update has to be derived
+// from a plain object: `.partial()` does not exist on the refined schema that used to be exported
+// here, so every edit of a listing answered 500 before reaching the database.
+export const inventoryBaseSchema = z.object({
   title: plainText(160, 'Title')
     .refine((v) => v.length >= 3, { message: 'Title must be at least 3 characters long' })
     .refine(noContactInfo, { message: LISTING_CONTACT_MSG }),
@@ -62,12 +65,25 @@ export const inventorySchema = z.object({
   originalPrice: z.coerce.number().optional(),
   minPrice: z.coerce.number().optional(),
   intelligence: z.any().optional(), // Seller decision-support
-}).refine((data) => Number(data.moq || 1) <= Number(data.quantity), {
+});
+
+const moqWithinQuantity = (data) => Number(data.moq || 1) <= Number(data.quantity);
+const MOQ_MESSAGE = 'Minimum order quantity cannot be more than the quantity you are listing.';
+
+export const inventorySchema = inventoryBaseSchema.refine(moqWithinQuantity, {
   // A minimum order quantity larger than the stock on the listing is unsellable: the buyer is
   // asked for 1,000 units on a lot of 500, and the deal can never be placed.
-  message: 'Minimum order quantity cannot be more than the quantity you are listing.',
+  message: MOQ_MESSAGE,
   path: ['moq'],
 });
+
+/**
+ * A partial update of a listing.
+ *
+ * Every field is optional, and the MOQ rule is checked in the controller against the stored
+ * listing when the payload carries only one of the two numbers.
+ */
+export const inventoryUpdateSchema = inventoryBaseSchema.partial();
 
 export const inventoryStatusSchema = z.object({
   status: z.enum(['ACTIVE', 'DRAFT', 'AT_RISK', 'SOLD'], {

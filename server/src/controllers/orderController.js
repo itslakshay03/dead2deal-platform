@@ -16,8 +16,46 @@ import { orderSchema, orderStatusSchema, orderBuyerGstinSchema } from '../valida
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
 import { taxContextFor } from '../services/taxContext.js';
+import { stateFromAddress } from '../utils/gstStates.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
+
+/**
+ * The CGST/SGST/IGST split for an order that was stored without one.
+ *
+ * Orders accepted from an RFQ were created without the delivery address reaching the tax
+ * context, so the split was never computed and the invoice said the buyer state was not on
+ * record. New orders store it; this fills the gap for the ones already in the book, from the
+ * same inputs the pricing engine uses, and only when nothing was stored. A derived split is
+ * flagged, so a document can say where the number came from.
+ */
+function taxSplitFor(order) {
+  const stored = {
+    cgstAmount: order.cgstAmount == null ? null : Number(order.cgstAmount),
+    sgstAmount: order.sgstAmount == null ? null : Number(order.sgstAmount),
+    igstAmount: order.igstAmount == null ? null : Number(order.igstAmount),
+    placeOfSupply: order.placeOfSupply || null,
+    taxSplitDerived: false,
+  };
+  if (stored.cgstAmount !== null || stored.igstAmount !== null) return stored;
+
+  const goodsGst = order.goodsGstAmount == null ? null : Number(order.goodsGstAmount);
+  if (goodsGst === null) return stored;
+
+  const buyerState = order.placeOfSupply || stateFromAddress(order.shippingAddress) || order.buyer?.company?.state || null;
+  const sellerState = order.seller?.company?.state || null;
+  if (!buyerState || !sellerState) return stored;
+
+  const sameState = String(buyerState).trim().toLowerCase() === String(sellerState).trim().toLowerCase();
+  const cgst = sameState ? Math.round(goodsGst * 50) / 100 : null;
+  return {
+    cgstAmount: cgst,
+    sgstAmount: cgst === null ? null : Math.round((goodsGst - cgst) * 100) / 100,
+    igstAmount: sameState ? null : goodsGst,
+    placeOfSupply: buyerState,
+    taxSplitDerived: true,
+  };
+}
 
 export async function getOrders(req, res, next) {
   try {
@@ -86,7 +124,12 @@ export async function getOrderById(req, res, next) {
 
     res.status(200).json({
       success: true,
-      order: { ...order, inventoryItem: toPublicProduct(order.inventoryItem), statusEvents },
+      order: {
+        ...order,
+        ...taxSplitFor(order),
+        inventoryItem: toPublicProduct(order.inventoryItem),
+        statusEvents,
+      },
     });
   } catch (err) {
     next(err);
@@ -448,6 +491,21 @@ export async function updateOrderStatus(req, res, next) {
           message: `An order that is ${order.status} cannot be moved to ${validatedData.status} by the ${req.user.role.toLowerCase()}. Allowed now: ${allowed.length ? allowed.join(', ') : 'nothing further'}.`,
         });
       }
+
+      // Escrow is the reason the buyer pays before the goods move. Dispatching against money that
+      // was never captured leaves the seller unprotected and the buyer's order already gone; the
+      // move is refused until the payment is in escrow. The desk can still override it.
+      const DISPATCH_STATES = ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED', 'DELIVERED'];
+      if (DISPATCH_STATES.includes(String(validatedData.status)) && order.escrowStatus !== 'ESCROW_SECURED') {
+        const payment = await db.payment.findFirst({ where: { orderId: order.id }, orderBy: { createdAt: 'desc' } });
+        const paymentState = payment ? String(payment.status).toLowerCase() : 'not started';
+        return res.status(409).json({
+          success: false,
+          message:
+            `This order's payment has not been captured yet (escrow ${String(order.escrowStatus || 'pending').toLowerCase()}, payment ${paymentState}), `
+            + 'so it cannot be marked dispatched or delivered. It can move once the buyer has paid into escrow; the platform desk can override this.',
+        });
+      }
       updateData.status = validatedData.status;
     } else if (validatedData.status && req.user.role === 'ADMIN') {
       updateData.status = validatedData.status;
@@ -473,7 +531,8 @@ export async function updateOrderStatus(req, res, next) {
         .create({
           userId: recipientId,
           type: 'ORDER_STATUS',
-          title: `Order #${order.id.slice(0, 8)} is now ${label}`,
+          // The number the buyer quotes on the phone, not a slice of the database id.
+          title: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} is now ${label}`,
           message: note
             ? `Status changed to ${label}. ${note}.`
             : `Status changed to ${label}.`,
@@ -526,6 +585,9 @@ export async function downloadInvoice(req, res, next) {
     const seller = order.seller || {};
     const buyer = order.buyer || {};
     const item = order.inventoryItem || {};
+    // Stored split first; for an order written before it was computed, the same figures the order
+    // page shows, derived from the delivery address and the seller's state.
+    Object.assign(order, taxSplitFor(order));
 
     // The counterparty select nests the company and carries no GSTIN, and the user record's
     // companyId is not in that projection either - so the lookup key is the nested company id.

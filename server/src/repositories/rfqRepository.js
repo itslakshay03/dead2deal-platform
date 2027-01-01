@@ -195,6 +195,10 @@ export const rfqRepository = {
               sellerId: rfq.sellerId,
               category: item?.category || null,
               hsnCode: item?.hsnCode || null,
+              // The delivery address is the last place the place of supply can be read from, and
+              // this path used to drop it: an intra-state order came out with no CGST/SGST split
+              // and an invoice that said the buyer state was not on record.
+              shippingAddress: shippingAddress || null,
             })),
           }),
           status: 'PROCESSING',
@@ -203,8 +207,10 @@ export const rfqRepository = {
         },
       });
 
-      // A number the buyer can quote, instead of a truncated database id.
-      await tx.order.update({ where: { id: order.id }, data: { invoiceNumber: await nextInvoiceNumber(tx) } });
+      // A number the buyer can quote, instead of a truncated database id. It is used in the
+      // notices below too: "Order #cmycnx3i" is not something anyone can look up.
+      const numbered = await tx.order.update({ where: { id: order.id }, data: { invoiceNumber: await nextInvoiceNumber(tx) } });
+      const orderNumber = numbered.invoiceNumber || `#${order.id.slice(0, 8)}`;
 
       await tx.orderStatusEvent.create({
         data: { orderId: order.id, status: 'PROCESSING', note: 'Created by accepting the buyer\'s RFQ.' },
@@ -218,7 +224,7 @@ export const rfqRepository = {
           userId: rfq.buyerId,
           type: 'DEAL_ACCEPTED',
           title: 'Your RFQ was accepted',
-          message: `The seller accepted your RFQ for ${quantity} units of "${label}". Order #${order.id.slice(0, 8)} is created.`,
+          message: `The seller accepted your RFQ for ${quantity} units of "${label}". Order ${orderNumber} is created.`,
         },
       }).catch(() => null);
 
@@ -227,7 +233,7 @@ export const rfqRepository = {
           userId: rfq.sellerId,
           type: 'DEAL_ACCEPTED',
           title: 'Deal confirmed',
-          message: `You accepted the RFQ for ${quantity} units of "${label}". Order #${order.id.slice(0, 8)} is ready for processing.`,
+          message: `You accepted the RFQ for ${quantity} units of "${label}". Order ${orderNumber} is ready for processing.`,
         },
       }).catch(() => null);
 

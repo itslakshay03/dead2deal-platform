@@ -146,7 +146,16 @@ export async function getRFQById(req, res, next) {
  */
 export async function acceptRFQ(req, res, next) {
   try {
-    const shippingAddress = String(req.body?.shippingAddress || '').trim();
+    // Same guard as accepting an offer: an object here became the string "[object Object]" on the
+    // order, and the order could not be shipped.
+    const rawAddress = req.body?.shippingAddress;
+    if (rawAddress !== undefined && rawAddress !== null && typeof rawAddress !== 'string') {
+      return res.status(422).json({
+        success: false,
+        message: 'Send the delivery address as text, not as an object: a street address, city and state on one line.',
+      });
+    }
+    const shippingAddress = String(rawAddress || '').trim();
     if (shippingAddress.length < 10) {
       return res.status(422).json({
         success: false,

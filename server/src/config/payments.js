@@ -74,6 +74,19 @@ export function missingPolicyConfig() {
   return missing;
 }
 
+/**
+ * Whether the demo shortcut on a payment may run at all.
+ *
+ * POST /payments/:id/simulate marks a payment captured without a gateway. That is how the
+ * checkout is exercised in test mode, and it must not exist once the gateway is live: a buyer who
+ * can capture their own payment has paid nothing while the order moves. This is a mode check, not
+ * a flag on the route, so the refusal holds whatever a deployment's environment says about
+ * anything else.
+ */
+export function demoPaymentShortcutAllowed() {
+  return paymentsConfig.mode === 'test';
+}
+
 export function assertLiveReady() {
   if (paymentsConfig.mode !== 'live') return;
   const missing = missingGatewayConfig();

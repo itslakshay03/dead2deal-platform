@@ -1,7 +1,7 @@
 import { db } from '../config/db.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { computeInventoryIntelligence, computeBuyerMatches } from '../services/inventoryIntelligence.js';
-import { inventorySchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
+import { inventorySchema, inventoryUpdateSchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
 import { auditLogRepository } from '../repositories/auditLogRepository.js';
 
 function normalizeInventoryMoney(item) {
@@ -123,7 +123,27 @@ export async function updateInventoryItem(req, res, next) {
 
     const updateBody = { ...req.body };
     if (!updateBody.hsnCode) updateBody.hsnCode = updateBody.hsn || updateBody.hsnSac || updateBody.hsn_sac || undefined;
-    const validatedData = inventorySchema.partial().parse(updateBody);
+    // The schema is a plain object now, so a partial update can be validated. Defaults inside it
+    // (status, moq, unit) must not be applied to a field the seller did not send: an edit that
+    // changed the price would otherwise publish a draft and reset its MOQ to 1.
+    const parsed = inventoryUpdateSchema.parse(updateBody);
+    const validatedData = Object.fromEntries(
+      Object.entries(parsed).filter(([key, value]) => value !== undefined && key in updateBody)
+    );
+
+    // The MOQ rule spans two fields, so a payload carrying only one of them is checked against
+    // the stored listing rather than skipped.
+    if (validatedData.moq !== undefined || validatedData.quantity !== undefined) {
+      const moq = Number(validatedData.moq !== undefined ? validatedData.moq : existing.moq || 1);
+      const quantity = Number(validatedData.quantity !== undefined ? validatedData.quantity : existing.quantity);
+      if (moq > quantity) {
+        return res.status(422).json({
+          success: false,
+          message: 'Minimum order quantity cannot be more than the quantity you are listing.',
+          errors: [{ field: 'moq', message: 'Minimum order quantity cannot be more than the quantity you are listing.' }],
+        });
+      }
+    }
 
     const updated = await inventoryRepository.update(id, validatedData);
 
