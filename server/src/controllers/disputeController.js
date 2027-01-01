@@ -209,15 +209,20 @@ export async function resolveDispute(req, res, next) {
         refundResult = { refunded: false, reason: 'No captured payment on this order, so there was nothing to refund.' };
       } else {
         try {
-          await refundPayment({ paymentId: payment.id, reason: `Dispute resolved: ${String(resolution).trim().slice(0, 200)}`, actorRole: 'ADMIN' });
-          refundResult = { refunded: true, amount: Number(payment.amount), paymentId: payment.id };
-          const order = await db.order.findUnique({ where: { id: existing.orderId }, select: { status: true } });
-          if (order && order.status === 'PROCESSING') {
-            await db.$executeRaw`
-              UPDATE "Order" SET "status" = 'CANCELLED', "escrowStatus" = 'ESCROW_PENDING', "updatedAt" = (now() AT TIME ZONE 'utc')
-              WHERE "id" = ${existing.orderId}
-            `;
-          }
+          // The refund path closes an unshipped order and returns its stock itself, so the
+          // dispute desk and a plain admin refund behave the same way.
+          const refunded = await refundPayment({
+            paymentId: payment.id,
+            reason: `Dispute resolved: ${String(resolution).trim().slice(0, 200)}`,
+            actorRole: 'ADMIN',
+            actorUserId: req.user.id,
+          });
+          refundResult = {
+            refunded: true,
+            amount: Number(payment.amount),
+            paymentId: payment.id,
+            orderClosed: Boolean(refunded.orderClosed),
+          };
         } catch (err) {
           refundResult = { refunded: false, reason: err?.message || 'The refund could not be processed.' };
           await db.$executeRaw`

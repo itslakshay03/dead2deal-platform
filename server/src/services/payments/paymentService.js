@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import { db } from '../../config/db.js';
 import { gateway as defaultGateway } from './gateway.js';
 import { platformConfig, PaymentConfigError } from '../../config/payments.js';
+import orderRepository from '../../repositories/orderRepository.js';
+import { auditLogRepository } from '../../repositories/auditLogRepository.js';
+import notificationRepository from '../../repositories/notificationRepository.js';
 
 /**
  * The payment engine.
@@ -340,7 +343,7 @@ export async function releasePayment({ paymentId, actorId, actorRole }) {
 }
 
 /** Refund, from held funds or after release (which voids the seller's ledger row). */
-export async function refundPayment({ paymentId, amount, reason, actorRole }) {
+export async function refundPayment({ paymentId, amount, reason, actorRole, actorUserId = null }) {
   if (actorRole !== 'ADMIN') {
     const err = new Error('Forbidden. Only an admin can refund a payment.');
     err.statusCode = 403;
@@ -353,6 +356,13 @@ export async function refundPayment({ paymentId, amount, reason, actorRole }) {
     throw err;
   }
   if (!payment.providerPaymentId) throw new PaymentStateError('This payment was never captured, so it cannot be refunded.');
+  // A refund is money leaving the platform, so it carries a reason in the record.
+  const refundReason = typeof reason === 'string' ? reason.trim() : '';
+  if (!refundReason) {
+    const err = new Error('A refund needs a reason, so the record says why the money went back.');
+    err.statusCode = 400;
+    throw err;
+  }
   // Check the state before the gateway is called: a second refund must not move money
   // at the provider and only then fail here.
   if (!canTransition(payment.status, 'REFUNDED')) {
@@ -379,16 +389,80 @@ export async function refundPayment({ paymentId, amount, reason, actorRole }) {
       type: 'PAYMENT_REFUNDED',
       source: 'API',
       amount: refundAmount,
-      detail: { reason: reason || null, providerRefundId: refundResult.id, previousStatus: current.status },
+      detail: { reason: refundReason, providerRefundId: refundResult.id, previousStatus: current.status },
     });
     if (current.status === 'RELEASED') {
       await tx.payoutLedger.updateMany({ where: { paymentId: row.id }, data: { status: 'VOID' } });
     }
     await tx.order.update({ where: { id: row.orderId }, data: { escrowStatus: 'ESCROW_PENDING' } });
-    return row;
+
+    // A refunded order must not look live. Before dispatch it closes and the stock goes back on
+    // the listing; once it has shipped the order keeps its status, because the goods are with the
+    // buyer or the carrier, but the refund still lands on the record.
+    const order = await tx.order.findUnique({ where: { id: row.orderId } });
+    let orderClosed = false;
+    if (order) {
+      const shipped = Boolean(order.trackingNumber)
+        || ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED', 'DELIVERED', 'COMPLETED'].includes(String(order.status || ''))
+        || ['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''));
+      if (order.status !== 'CANCELLED' && !shipped) {
+        await tx.inventoryItem.update({
+          where: { id: order.inventoryItemId },
+          data: { quantity: { increment: Number(order.quantity) } },
+        });
+        await tx.inventoryItem.updateMany({
+          where: { id: order.inventoryItemId, status: 'SOLD' },
+          data: { status: 'ACTIVE' },
+        });
+        await tx.order.update({ where: { id: order.id }, data: { status: 'CANCELLED' } });
+        await orderRepository.addStatusEvent(order.id, {
+          status: 'CANCELLED',
+          actorRole: actorRole || 'ADMIN',
+          note: `Refunded: ${refundReason.slice(0, 400)}`,
+        }, tx);
+        orderClosed = true;
+      }
+      return { row, orderClosed, order: { id: order.id, status: order.status, invoiceNumber: order.invoiceNumber, buyerId: order.buyerId, sellerId: order.sellerId, shipped } };
+    }
+    return { row, orderClosed, order: null };
   });
 
-  return { payment: result, refund: refundResult };
+  const { row, orderClosed, order } = result;
+
+  if (actorUserId) {
+    await auditLogRepository
+      .create({
+        adminUserId: actorUserId,
+        action: 'PAYMENT_REFUNDED',
+        entityType: 'PAYMENT',
+        entityId: row.id,
+        metadata: {
+          orderId: row.orderId,
+          amount: refundAmount,
+          reason: refundReason,
+          previousStatus: row.status === 'REFUNDED' ? 'HELD' : row.status,
+          providerRefundId: refundResult.id,
+          orderClosed,
+          orderStatus: order?.status ?? null,
+        },
+      })
+      .catch(() => null);
+  }
+
+  if (order) {
+    const label = order.invoiceNumber || `#${order.id.slice(0, 8)}`;
+    const forOps = orderClosed
+      ? `Order ${label} was refunded and cancelled. The stock is back on the listing.`
+      : `Order ${label} was refunded. The order keeps its status because it has already shipped.`;
+    await notificationRepository
+      .create({ userId: order.buyerId, type: 'PAYMENT_REFUNDED', title: `Refund issued for ${label}`, message: forOps })
+      .catch(() => null);
+    await notificationRepository
+      .create({ userId: order.sellerId, type: 'PAYMENT_REFUNDED', title: `Refund issued for ${label}`, message: forOps })
+      .catch(() => null);
+  }
+
+  return { payment: row, refund: refundResult, orderClosed, orderStatus: order?.status ?? null };
 }
 
 /** A payment that succeeded at the gateway but never reached us by callback. */

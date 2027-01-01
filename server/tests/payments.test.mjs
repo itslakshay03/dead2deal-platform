@@ -298,6 +298,103 @@ test('a refund after release voids the seller payout', async () => {
   }
 });
 
+test('an admin refund on an unshipped order cancels it and returns the stock', async () => {
+  const { server, baseUrl, close } = await startTestServer();
+  const api = makeApi(baseUrl);
+  try {
+    const p = await seedParties(api, { quantity: 10, unitPrice: 1000 });
+    const before = await prisma.inventoryItem.findUnique({ where: { id: p.itemId } });
+    const { order, payment } = await makePayment(api, p, 2);
+    const { raw, eventId } = capturedBody(payment);
+    await fetch(`${baseUrl}/payments/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': sign(raw), 'x-razorpay-event-id': eventId },
+      body: raw,
+    });
+    const adminToken = await makeAdmin(api);
+
+    const refund = await api('POST', `/payments/${payment.id}/refund`, {
+      token: adminToken,
+      body: { reason: 'Goods were not as described' },
+    });
+    assert.equal(refund.status, 200, JSON.stringify(refund.body));
+    assert.equal(refund.body.orderClosed, true);
+
+    const storedOrder = await prisma.order.findUnique({ where: { id: order.id } });
+    assert.equal(storedOrder.status, 'CANCELLED', 'a refunded order must not stay live');
+    const after = await prisma.inventoryItem.findUnique({ where: { id: p.itemId } });
+    assert.equal(Number(after.quantity), Number(before.quantity) + 2, 'the stock is back on the listing');
+
+    const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
+    const refundEvent = events.find((e) => e.type === 'PAYMENT_REFUNDED');
+    assert.ok(refundEvent, 'the refund is on the payment record');
+    assert.equal(refundEvent.detail.reason, 'Goods were not as described');
+  } finally {
+    await close();
+    await prisma.$disconnect();
+  }
+});
+
+test('a refund on a shipped order keeps the order status', async () => {
+  const { server, baseUrl, close } = await startTestServer();
+  const api = makeApi(baseUrl);
+  try {
+    const p = await seedParties(api, { quantity: 10, unitPrice: 1000 });
+    const { order, payment } = await makePayment(api, p, 2);
+    const { raw, eventId } = capturedBody(payment);
+    await fetch(`${baseUrl}/payments/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': sign(raw), 'x-razorpay-event-id': eventId },
+      body: raw,
+    });
+    await api('PATCH', `/admin/orders/${order.id}/status`, {
+      token: await makeAdmin(api),
+      body: { status: 'IN_TRANSIT', trackingNumber: 'AWB123456' },
+    });
+    const adminToken = await makeAdmin(api);
+    const refund = await api('POST', `/payments/${payment.id}/refund`, {
+      token: adminToken,
+      body: { reason: 'Buyer rejected the shipment on arrival' },
+    });
+    assert.equal(refund.status, 200, JSON.stringify(refund.body));
+    assert.equal(refund.body.orderClosed, false);
+
+    const storedOrder = await prisma.order.findUnique({ where: { id: order.id } });
+    assert.equal(storedOrder.status, 'IN_TRANSIT', 'goods already moved, so the order status stays');
+    const stored = await prisma.payment.findUnique({ where: { id: payment.id } });
+    assert.equal(stored.status, 'REFUNDED');
+  } finally {
+    await close();
+    await prisma.$disconnect();
+  }
+});
+
+test('a refund without a reason is refused', async () => {
+  const { server, baseUrl, close } = await startTestServer();
+  const api = makeApi(baseUrl);
+  try {
+    const p = await seedParties(api, { quantity: 10, unitPrice: 1000 });
+    const { payment } = await makePayment(api, p, 2);
+    const { raw, eventId } = capturedBody(payment);
+    await fetch(`${baseUrl}/payments/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': sign(raw), 'x-razorpay-event-id': eventId },
+      body: raw,
+    });
+    const adminToken = await makeAdmin(api);
+    const refund = await api('POST', `/payments/${payment.id}/refund`, {
+      token: adminToken,
+      body: { reason: '   ' },
+    });
+    assert.equal(refund.status, 400, JSON.stringify(refund.body));
+    const stored = await prisma.payment.findUnique({ where: { id: payment.id } });
+    assert.equal(stored.status, 'HELD', 'no money moved without a reason');
+  } finally {
+    await close();
+    await prisma.$disconnect();
+  }
+});
+
 test('the payout engine refuses to invent a commission rate', () => {
   assert.throws(
     () => computePayout({ grossAmount: 1000, commissionPercent: null }),

@@ -30,7 +30,7 @@ export default function AdminOrdersPage() {
   const [detail, setDetail] = useState(null);
   const [detailError, setDetailError] = useState(null);
   const [invoiceError, setInvoiceError] = useState(null);
-  const [refundState, setRefundState] = useState({ busy: false, message: '', error: '', confirm: false });
+  const [refundState, setRefundState] = useState({ busy: false, message: '', error: '', confirm: false, reason: '' });
   const [invoiceBusy, setInvoiceBusy] = useState(false);
 
   const fetchOrders = useCallback(async () => {
@@ -235,7 +235,7 @@ export default function AdminOrdersPage() {
         )}
 
         <div className={styles.tableFooter}>
-          <span>Escrow and payouts are not automated yet: nothing on this page moves money.</span>
+          <span>Escrow and payouts are not automated yet. The one money action on this page is Refund the buyer, which sends the refund through the payment gateway.</span>
         </div>
       </div>
 
@@ -349,32 +349,61 @@ export default function AdminOrdersPage() {
               {/* The desk could resolve a dispute as "refund the buyer" but had no way to send the
                   money back. This is the same refund path the payment API uses. */}
               {detail.payment && ['PAID', 'HELD'].includes(detail.payment.status) && (
-                <button
-                  type="button"
-                  className={`${styles.btn} ${styles.btnSecondary}`}
-                  disabled={refundState.busy}
-                  onClick={async () => {
-                    if (!refundState.confirm) {
-                      setRefundState({ busy: false, message: '', error: '', confirm: true });
-                      return;
-                    }
-                    setRefundState({ busy: true, message: '', error: '', confirm: true });
-                    try {
-                      await refundPayment(detail.payment.id, `Refund from the admin order desk for ${detail.invoiceNumber || detail.id}`);
-                      setRefundState({ busy: false, message: `Refunded ${money(detail.payment.amount)} to the buyer.`, error: '', confirm: false });
-                      await fetchOrders();
-                    } catch (err) {
-                      setRefundState({ busy: false, message: '', error: err?.message || 'The refund could not be processed.', confirm: true });
-                    }
-                  }}
-                >
-                  {refundState.busy ? 'Refunding…' : refundState.confirm ? 'Yes, refund the buyer' : 'Refund the buyer'}
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flexBasis: '100%' }}>
+                  {refundState.confirm && (
+                    <label style={{ fontSize: 12.5, color: '#475569' }}>
+                      Why is this being refunded? It is written on the payment record.
+                      <input
+                        type="text"
+                        value={refundState.reason}
+                        onChange={(e) => setRefundState((s) => ({ ...s, reason: e.target.value }))}
+                        placeholder="Reason for the refund"
+                        style={{ display: 'block', width: '100%', marginTop: 4, padding: '7px 9px', border: '1px solid #cbd5e1', borderRadius: 8, fontSize: 13 }}
+                      />
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    className={`${styles.btn} ${styles.btnSecondary}`}
+                    disabled={refundState.busy || (refundState.confirm && !refundState.reason.trim())}
+                    onClick={async () => {
+                      if (!refundState.confirm) {
+                        setRefundState({
+                          busy: false,
+                          message: '',
+                          error: '',
+                          confirm: true,
+                          reason: `Refund from the admin order desk for ${detail.invoiceNumber || detail.id}`,
+                        });
+                        return;
+                      }
+                      setRefundState((s) => ({ ...s, busy: true, message: '', error: '' }));
+                      try {
+                        const res = await refundPayment(detail.payment.id, refundState.reason.trim());
+                        setRefundState({
+                          busy: false,
+                          message: `Refunded ${money(detail.payment.amount)} to the buyer`
+                            + (res?.orderClosed
+                              ? '; the order is cancelled and its stock is back on the listing.'
+                              : '; the order keeps its status because it has already shipped.'),
+                          error: '',
+                          confirm: false,
+                          reason: '',
+                        });
+                        await fetchOrders();
+                      } catch (err) {
+                        setRefundState((s) => ({ ...s, busy: false, message: '', error: err?.message || 'The refund could not be processed.' }));
+                      }
+                    }}
+                  >
+                    {refundState.busy ? 'Refunding…' : refundState.confirm ? 'Yes, refund the buyer' : 'Refund the buyer'}
+                  </button>
+                </div>
               )}
               <button
                 type="button"
                 className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={() => { setDetail(null); setInvoiceError(null); setRefundState({ busy: false, message: '', error: '', confirm: false }); }}
+                onClick={() => { setDetail(null); setInvoiceError(null); setRefundState({ busy: false, message: '', error: '', confirm: false, reason: '' }); }}
               >
                 Close
               </button>

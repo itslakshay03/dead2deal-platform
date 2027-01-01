@@ -20,8 +20,9 @@ export async function reviewDispute(id) {
 }
 
 export async function resolveDispute(id, { outcome, resolution }) {
+  // The whole body, not only the dispute: the resolve also reports whether the money moved.
   const res = await apiClient.patch(`/disputes/${id}/resolve`, { outcome, resolution });
-  return res.dispute;
+  return { dispute: res.dispute, refund: res.refund ?? null };
 }
 
 export default { listDisputes, raiseDispute, reviewDispute, resolveDispute };

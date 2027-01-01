@@ -82,8 +82,18 @@ export default function AdminDisputesPage() {
       return;
     }
     try {
-      await resolveDispute(id, entry);
-      setNotice('Resolution recorded.');
+      const result = await resolveDispute(id, entry);
+      const refund = result?.refund;
+      if (refund && refund.refunded) {
+        setNotice(
+          `Resolution recorded. ${formatINR(refund.amount)} refunded to the buyer`
+          + (refund.orderClosed ? ', and the order is cancelled with its stock back on the listing.' : '; the order keeps its status because it has already shipped.'),
+        );
+      } else if (refund && refund.refunded === false) {
+        setNotice(`Resolution recorded, but no money moved: ${refund.reason || 'the refund could not be processed.'}`);
+      } else {
+        setNotice('Resolution recorded.');
+      }
       setDraft((d) => ({ ...d, [id]: {} }));
       load();
       // The sidebar badge reads the same queue, so it is told to re-read it now.

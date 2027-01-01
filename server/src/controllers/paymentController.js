@@ -108,6 +108,7 @@ export const paymentController = {
         amount: req.body?.amount,
         reason: req.body?.reason,
         actorRole: req.user.role,
+        actorUserId: req.user.id,
       });
       res.status(200).json({ success: true, ...result });
     } catch (err) {
