@@ -28,7 +28,7 @@ const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280',
 // Numbers, ids and badges must not break mid-token: "₹22,420.0 / 0" and "CANCELLE / D" were the
 // result of wrapping every cell anywhere. Only the item title is allowed to wrap.
 const td = { padding: '12px 6px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
-const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 120 };
+const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 112 };
 // The action column used to be pinned to the right edge with position:sticky. Once the table was
 // wider than its card that pin sat on top of the payment and placed cells and cut their headers
 // ("P…"), so the pin is gone: the whole row scrolls together inside the card instead.
