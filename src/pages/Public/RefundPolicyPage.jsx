@@ -30,7 +30,7 @@ export default function RefundPolicyPage() {
           <span className={styles.eyebrow}>Money &amp; Escrow</span>
           <h1 className={styles.title}>Refund and Cancellation Policy</h1>
           <p className={styles.subtitle}>
-            Not dated and not yet in force. This is placeholder wording, not the client's policy.
+            Not dated and not yet in force. The wording on this page is a pre-launch draft and will be replaced by the published policy before the platform opens to trade.
           </p>
         </div>
       </section>

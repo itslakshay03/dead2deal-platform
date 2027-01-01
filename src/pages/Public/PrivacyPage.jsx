@@ -23,7 +23,7 @@ export default function PrivacyPage() {
           <span className={styles.eyebrow}>Data Protection &amp; Confidentiality</span>
           <h1 className={styles.title}>Privacy Policy</h1>
           <p className={styles.subtitle}>
-            Not dated and not yet in force. This is placeholder wording, not the client's privacy policy.
+            Not dated and not yet in force. The wording on this page is a pre-launch draft and will be replaced by the published policy before the platform opens to trade.
           </p>
         </div>
       </section>

@@ -23,7 +23,7 @@ export default function TermsPage() {
           <span className={styles.eyebrow}>Legal Agreement</span>
           <h1 className={styles.title}>Terms of Service</h1>
           <p className={styles.subtitle}>
-            Not dated and not yet in force. This is placeholder wording, not the client's terms.
+            Not dated and not yet in force. The wording on this page is a pre-launch draft and will be replaced by the published terms before the platform opens to trade.
           </p>
         </div>
       </section>
