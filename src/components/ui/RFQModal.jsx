@@ -106,7 +106,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
         {/* Header */}
         <div className={styles.modalHeader}>
           <div>
-            <h2 id="rfq-modal-title" className={styles.modalTitle}>Send RFQ</h2>
+            <h2 id="rfq-modal-title" className={styles.modalTitle}>Request a quote</h2>
             <p className={styles.modalSubtitle}>Request for Quotation — {product.title}</p>
           </div>
           <button className={styles.closeBtn} onClick={onClose} aria-label="Close" type="button">
@@ -236,7 +236,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
               <button type="button" className={styles.cancelBtn} onClick={onClose}>Cancel</button>
               <button type="submit" className={styles.submitBtn} id="rfq-submit-btn" disabled={submitting} aria-busy={submitting}>
                 <Send size={15} />
-                {submitting ? 'Sending…' : 'Send RFQ'}
+                {submitting ? 'Sending…' : 'Send request'}
               </button>
             </div>
           </form>
@@ -246,7 +246,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
             <div className={styles.successIcon}>
               <CheckCircle size={48} />
             </div>
-            <h3 className={styles.successTitle}>RFQ Sent Successfully!</h3>
+            <h3 className={styles.successTitle}>Request sent</h3>
             <p className={styles.successDesc}>
               Your Request for Quotation has been sent to the <strong>{product.title}</strong> seller.
               You can expect a response within 24 business hours.
@@ -259,7 +259,7 @@ export default function RFQModal({ isOpen, onClose, product }) {
                   onClick={onClose}
                   style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
-                  View RFQ →
+                  View the request →
                 </Link>
               )}
               <button className={styles.cancelBtn} onClick={onClose}>

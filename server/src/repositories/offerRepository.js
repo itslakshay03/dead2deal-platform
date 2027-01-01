@@ -127,7 +127,7 @@ export const offerRepository = {
             // and without it the buyer was told an offer on "the listing" had been accepted.
             // status travels with it for the availability guard below: accepting an offer is a
             // purchase, so it has to refuse a listing that is no longer on the market.
-            include: { inventoryItem: { select: { id: true, title: true, category: true, hsnCode: true, status: true, quantity: true, locationCity: true, locationState: true } } },
+            include: { inventoryItem: { select: { id: true, title: true, category: true, hsnCode: true, status: true, quantity: true, unit: true, locationCity: true, locationState: true } } },
           },
         },
       });
@@ -272,7 +272,7 @@ export const offerRepository = {
               type: 'OFFER_ACCEPTED',
               title: buyerAccepted ? 'Deal confirmed' : 'Offer accepted',
               message: buyerAccepted
-                ? `You accepted the seller's offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} created.`
+                ? `You accepted the seller's offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')} per ${String(rfq.inventoryItem?.unit || 'unit').toLowerCase()}. Order ${orderRef} created.`
                 : `The seller accepted your offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} created.`,
             },
           });
@@ -283,7 +283,7 @@ export const offerRepository = {
               type: 'DEAL_ACCEPTED',
               title: 'Deal confirmed',
               message: buyerAccepted
-                ? `The buyer accepted your offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} is ready for processing.`
+                ? `The buyer accepted your offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')} per ${String(rfq.inventoryItem?.unit || 'unit').toLowerCase()}. Order ${orderRef} is ready for processing.`
                 : `You accepted the buyer's offer on "${title}" at ₹${Number(offer.amount).toLocaleString('en-IN')}/unit. Order ${orderRef} is ready for processing.`,
             },
           });

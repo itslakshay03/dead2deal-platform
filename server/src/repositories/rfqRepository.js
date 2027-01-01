@@ -2,7 +2,7 @@ import { db } from '../config/db.js';
 import { priceBreakdownFor } from '../utils/orderPricing.js';
 import { counterpartySelect } from '../utils/userSelect.js';
 import { taxContextFor, nextInvoiceNumber } from '../services/taxContext.js';
-import { units } from '../utils/plural.js';
+import { qtyWithUnit } from '../utils/plural.js';
 
 export const rfqRepository = {
   async findMany({ buyerId, sellerId, status, inventoryItemId, withContact = false, skip = 0, limit = 20 } = {}) {
@@ -237,7 +237,7 @@ export const rfqRepository = {
           userId: rfq.buyerId,
           type: 'DEAL_ACCEPTED',
           title: 'Your RFQ was accepted',
-          message: `The seller accepted your RFQ for ${units(quantity)} of "${label}". Order ${orderNumber} is created.`,
+          message: `The seller accepted your RFQ for ${qtyWithUnit(item?.unit, quantity)} of "${label}". Order ${orderNumber} is created.`,
         },
       }).catch(() => null);
 
@@ -246,7 +246,7 @@ export const rfqRepository = {
           userId: rfq.sellerId,
           type: 'DEAL_ACCEPTED',
           title: 'Deal confirmed',
-          message: `You accepted the RFQ for ${units(quantity)} of "${label}". Order ${orderNumber} is ready for processing.`,
+          message: `You accepted the RFQ for ${qtyWithUnit(item?.unit, quantity)} of "${label}". Order ${orderNumber} is ready for processing.`,
         },
       }).catch(() => null);
 

@@ -654,7 +654,11 @@ export default function OrderDetailPage() {
                       <Clock3 size={12} /> {when(event.createdAt)}
                       {event.actorRole ? ` · by ${String(event.actorRole).toLowerCase()}` : ''}
                     </div>
-                    {event.note && <div style={{ fontSize: 13, color: '#374151', marginTop: 4 }}>{event.note}</div>}
+                    {/* The derived "Order placed" row carries the status as its note, which
+                        printed the label twice under itself. */}
+                    {event.note && event.note !== (STATUS_LABEL[event.status] || event.status) && (
+                      <div style={{ fontSize: 13, color: '#374151', marginTop: 4 }}>{event.note}</div>
+                    )}
                   </div>
                 </li>
               );

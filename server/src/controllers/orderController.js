@@ -19,7 +19,7 @@ import { taxContextFor } from '../services/taxContext.js';
 import { resolveSupplierState, resolvePlaceOfSupply } from '../utils/gstStates.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
-import { units } from '../utils/plural.js';
+import { qtyWithUnit } from '../utils/plural.js';
 
 /**
  * The CGST/SGST/IGST split an invoice should show for an order.
@@ -410,7 +410,7 @@ export async function createOrder(req, res, next) {
           title: 'New B2B Order Received!',
           // The buyer quotes the invoice number, so the notification carries that and not a slice
           // of a database id nobody can search for.
-          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${units(validatedData.quantity)} of ${itemTitle}.`,
+          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${qtyWithUnit(item.unit, validatedData.quantity)} of ${itemTitle}.`,
         })
         .catch(() => null);
     }

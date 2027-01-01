@@ -4,7 +4,7 @@ import { toPublicProduct } from '../utils/publicProduct.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
 import { notificationRepository } from '../repositories/notificationRepository.js';
 import { rfqSchema } from '../validators/marketplaceValidators.js';
-import { units } from '../utils/plural.js';
+import { qtyWithUnit } from '../utils/plural.js';
 
 export async function createRFQ(req, res, next) {
   try {
@@ -58,7 +58,7 @@ export async function createRFQ(req, res, next) {
       userId: item.sellerId,
       type: 'RFQ_RECEIVED',
       title: 'New RFQ Received',
-      message: `A buyer submitted an RFQ for ${units(validatedData.quantity)} of "${item.title || item.productName}".`,
+      message: `A buyer submitted an RFQ for ${qtyWithUnit(item.unit, validatedData.quantity)} of "${item.title || item.productName}".`,
     }).catch(() => null);
 
     res.status(201).json({

@@ -11,3 +11,16 @@ export function units(count) {
 }
 
 export default units;
+
+/**
+ * "3 Kg", "1 unit", "500 units" - a quantity with the listing's own unit.
+ *
+ * Every notice used to say "units" whatever the listing was priced in, so a buyer was told about
+ * "500 units" of a lot sold by weight.
+ */
+export function qtyWithUnit(unit, count) {
+  const name = String(unit ?? '').trim() || 'Units';
+  const n = Number(count) || 0;
+  if (/^units?$/i.test(name)) return `${n} unit${n === 1 ? '' : 's'}`;
+  return `${n} ${name}`;
+}

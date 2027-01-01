@@ -6,7 +6,7 @@ import { offerSchema, counterOfferSchema } from '../validators/marketplaceValida
 import { checkContactGuard } from '../utils/contactGuard.js';
 import { canRespondToOffer, offerStatusAllowsResponse } from '../utils/negotiationRules.js';
 import { toPublicProduct } from '../utils/publicProduct.js';
-import { units } from '../utils/plural.js';
+import { qtyWithUnit } from '../utils/plural.js';
 
 
 /**
@@ -167,7 +167,7 @@ export async function createOffer(req, res, next) {
       type: 'OFFER_RECEIVED',
       title: 'New Price Offer Received',
       // "for your RFQ" told the seller nothing: the bell has to say which listing and how many.
-      message: `An offer of ${formatINR(validatedData.amount)} per unit for ${units(validatedData.quantity)} of "${rfq.inventoryItem?.title || rfq.inventoryItem?.productName || 'your listing'}" was submitted.`,
+      message: `An offer of ${formatINR(validatedData.amount)} per ${String(rfq.inventoryItem?.unit || 'unit').toLowerCase()} for ${qtyWithUnit(rfq.inventoryItem?.unit, validatedData.quantity)} of "${rfq.inventoryItem?.title || rfq.inventoryItem?.productName || 'your listing'}" was submitted.`,
     }).catch(() => null);
 
     res.status(201).json({

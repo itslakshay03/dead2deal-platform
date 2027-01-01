@@ -87,7 +87,9 @@ export default function CartPage() {
           <h1 className={styles.pageTitle}>
             {checkoutStep === 'success'
               ? 'Requests sent'
-              : `Industrial Procurement Cart (${cartCount} ${cartCount === 1 ? 'unit' : 'units'})`}
+              : cartCount === 0
+                ? 'Your cart is empty'
+                : `Industrial Procurement Cart (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
           </h1>
 
           {checkoutStep === 'success' ? (

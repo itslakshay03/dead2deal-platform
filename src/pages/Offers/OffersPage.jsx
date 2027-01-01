@@ -125,7 +125,7 @@ function OffersTable({ offers, isSeller, onChanged }) {
         return;
       }
       setQuoteFor(null);
-      setQuoteSent(`Quote sent: ₹${Number(amount).toLocaleString('en-IN')} per unit for ${quantity} ${unitLabel(quoteFor.unit, quantity)}. The buyer has been notified.`);
+      setQuoteSent(`Quote sent: ₹${Number(amount).toLocaleString('en-IN')} per ${unitLabel(quoteFor.unit, 2)} for ${quantity} ${unitLabel(quoteFor.unit, quantity)}. The buyer has been notified.`);
       // The list is reloaded by the page, not here: this table does not own the fetch.
       if (onChanged) await onChanged();
     } catch (err) {
@@ -215,7 +215,7 @@ function OffersTable({ offers, isSeller, onChanged }) {
                 {/* Quantity */}
                 <td>
                   <span className={styles.priceCell}>
-                    {offer.quantity?.toLocaleString('en-IN')} units
+                    {offer.quantity?.toLocaleString('en-IN')} {unitLabel(offer.unit, offer.quantity)}
                   </span>
                 </td>
 

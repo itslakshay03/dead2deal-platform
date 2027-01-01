@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   MapPin, Mail, Phone, ShieldCheck,
@@ -9,7 +9,7 @@ import PublicNavbar from '../../components/layout/PublicNavbar';
 import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../context/AuthContext';
 import { updateProfile } from '../../services/profileService';
-import { submitGstin } from '../../services/companyService';
+import { submitGstin, saveCompany, getMyCompany } from '../../services/companyService';
 import { validateGstin } from '../../utils/gstin.js';
 import styles from './Profile.module.css';
 
@@ -47,7 +47,22 @@ export default function BuyerProfileView() {
 
   // Where the business is, as given at sign-up. The header used to print "Mumbai, Maharashtra"
   // for every account, including ones that had given a different city or none at all.
-  const accountLocation = [user?.company?.city, user?.company?.state].filter(Boolean).join(', ');
+  const [place, setPlace] = useState({ city: '', state: '', busy: false, error: '', notice: '' });
+
+  // The city given at sign-up is on the company record; the profile has to show it, and let the
+  // person correct it, or the field they filled in looks lost.
+  useEffect(() => {
+    let cancelled = false;
+    getMyCompany()
+      .then((row) => {
+        if (cancelled || !row) return;
+        setPlace((p) => ({ ...p, city: row.city || '', state: row.state || '' }));
+      })
+      .catch(() => null);
+    return () => { cancelled = true; };
+  }, []);
+
+  const accountLocation = [place.city, place.state].filter(Boolean).join(', ');
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -90,6 +105,17 @@ export default function BuyerProfileView() {
   const handleLogout = () => {
     logout();
     navigate('/login');
+  };
+
+  const savePlace = async (e) => {
+    e.preventDefault();
+    setPlace((p) => ({ ...p, busy: true, error: '', notice: '' }));
+    try {
+      await saveCompany({ city: place.city.trim(), state: place.state.trim() });
+      setPlace((p) => ({ ...p, busy: false, notice: 'Location saved.' }));
+    } catch (err) {
+      setPlace((p) => ({ ...p, busy: false, error: err?.message || 'The location could not be saved.' }));
+    }
   };
 
   return (
@@ -239,6 +265,35 @@ export default function BuyerProfileView() {
                     />
                   </div>
                 </div>
+
+                <div className={styles.formRow}>
+                  <div className={styles.formGroup}>
+                    <label htmlFor="buyer-city">City</label>
+                    <input
+                      id="buyer-city"
+                      type="text"
+                      value={place.city}
+                      onChange={(e) => setPlace((p) => ({ ...p, city: e.target.value }))}
+                      className={styles.input}
+                      placeholder="The city you gave at sign-up"
+                    />
+                  </div>
+                  <div className={styles.formGroup}>
+                    <label htmlFor="buyer-state">State</label>
+                    <input
+                      id="buyer-state"
+                      type="text"
+                      value={place.state}
+                      onChange={(e) => setPlace((p) => ({ ...p, state: e.target.value }))}
+                      className={styles.input}
+                    />
+                  </div>
+                </div>
+                {place.error && <p role="alert" style={{ color: '#b91c1c', fontSize: 12.5, margin: '0 0 8px' }}>{place.error}</p>}
+                {place.notice && <p style={{ color: '#047857', fontSize: 12.5, margin: '0 0 8px' }}>{place.notice}</p>}
+                <button type="button" onClick={savePlace} disabled={place.busy} style={{ marginBottom: 12, padding: '7px 12px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 13 }}>
+                  {place.busy ? 'Saving…' : 'Save location'}
+                </button>
 
                 <div className={styles.formGroup}>
                   <label>Primary Procurement Industry</label>
