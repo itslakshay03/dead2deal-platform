@@ -617,6 +617,28 @@
   }
 }
 
+/* The audit log's six columns carry an action badge, an entity id and a JSON payload. The shared
+   phone rules force every table into a fixed layout with percentage widths, which squeezed these
+   columns into each other and left the page no wider than the screen, so nothing could be scrolled
+   to read. This table keeps its natural width and scrolls sideways inside its wrapper instead. */
+@media (max-width: 700px) {
+  .auditTable {
+    table-layout: auto;
+    min-width: 760px;
+  }
+
+  .auditTable th,
+  .auditTable td {
+    white-space: nowrap;
+  }
+
+  /* The payload is the one cell allowed to wrap: it is the long one. */
+  .auditTable td:nth-child(6) {
+    white-space: normal;
+    min-width: 220px;
+  }
+}
+
 /* The users row: four columns on a desk, stacked on a phone.
    The grid used to be 1.6fr 0.8fr 1fr auto with five children (the two action buttons counted as
    separate cells), so the role, status and buttons misaligned and every row doubled in height. */

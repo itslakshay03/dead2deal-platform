@@ -139,7 +139,7 @@ export default function AdminAuditLogsPage() {
         )}
 
         <div className={styles.tableWrapper}>
-          <table className={styles.table}>
+          <table className={`${styles.table} ${styles.auditTable}`}>
             <thead>
               <tr>
                 <th>Timestamp</th>
