@@ -116,6 +116,24 @@ export const adminController = {
   async updateGoodsGstRates(req, res, next) {
     try {
       const rates = req.body?.rates && typeof req.body.rates === 'object' ? req.body.rates : {};
+
+      // A save that turns every category to 0% wipes the rates an invoice is priced with, and the
+      // screen that sends it shows the numbers in a form: one bad edit there is a whole catalogue
+      // billed at no tax. It has to be asked for explicitly.
+      const values = Object.values(rates).map(Number).filter((n) => Number.isFinite(n));
+      const allZero = values.length > 0 && values.every((n) => n === 0);
+      if (allZero && req.body?.confirmZeroAll !== true) {
+        const current = await getGoodsGstRates();
+        const hadRates = Object.values(current).some((n) => Number(n) > 0);
+        if (hadRates) {
+          return res.status(409).json({
+            success: false,
+            message: 'Every category is set to 0% in this save. That would bill goods with no GST on every new order. Send confirmZeroAll: true if that is really what the client wants.',
+            needsConfirmation: true,
+          });
+        }
+      }
+
       // A rate saved from this screen is the client's number, so the placeholder notice goes away.
       const saved = await setGoodsGstRates(rates, undefined, 'client');
       await auditLogRepository.create({

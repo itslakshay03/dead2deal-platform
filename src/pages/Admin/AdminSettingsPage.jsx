@@ -63,12 +63,23 @@ export default function AdminSettingsPage() {
   }, []);
 
 
+  const [confirmZeroAll, setConfirmZeroAll] = useState(false);
+
   const saveRates = async () => {
+    const values = Object.values(rates).map(Number).filter((n) => Number.isFinite(n));
+    const allZero = values.length > 0 && values.every((n) => n === 0);
+    const storedHasRates = Object.values(state.data?.goodsGstRates || {}).some((n) => Number(n) > 0);
+    if (allZero && storedHasRates && !confirmZeroAll) {
+      setConfirmZeroAll(true);
+      setRateMessage('Every category is 0% in this form. That bills goods with no GST on every new order — press Save rates again only if that is what the client wants.');
+      return;
+    }
     setRateSaving(true);
     setRateMessage('');
     try {
-      const saved = await saveGoodsGstRates(rates);
+      const saved = await saveGoodsGstRates(rates, confirmZeroAll);
       setRates(saved.goodsGstRates || rates);
+      setConfirmZeroAll(false);
       setRateMessage('Saved. New orders will compute goods GST at these rates; orders already placed keep the numbers they were priced with.');
       setState((s) => (s.data ? { ...s, data: { ...s.data, goodsGstRates: saved.goodsGstRates || {} } } : s));
     } catch (err) {
@@ -167,7 +178,7 @@ export default function AdminSettingsPage() {
                   disabled={rateSaving}
                   style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: rateSaving ? '#94a3b8' : '#047857', color: '#fff', fontWeight: 700, cursor: rateSaving ? 'default' : 'pointer' }}
                 >
-                  {rateSaving ? 'Saving…' : 'Save rates'}
+                  {rateSaving ? 'Saving…' : confirmZeroAll ? 'Save 0% on every category' : 'Save rates'}
                 </button>
                 {rateMessage && <span style={{ fontSize: 13, color: rateMessage.startsWith('Saved') ? '#047857' : '#b91c1c' }}>{rateMessage}</span>}
               </div>

@@ -198,13 +198,20 @@ export default function AdminDisputesPage() {
                         rows={2}
                         style={{ flex: 1, minWidth: 260, padding: 8, borderRadius: 8, border: '1px solid #e2e8f0', fontSize: 13.5, fontFamily: 'inherit' }}
                       />
-                      <button
-                        type="button"
-                        onClick={() => resolve(d.id)}
-                        style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#047857', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
-                      >
-                        Record resolution
-                      </button>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        <button
+                          type="button"
+                          onClick={() => resolve(d.id)}
+                          style={{ padding: '9px 16px', borderRadius: 8, border: 'none', background: '#047857', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          Record resolution
+                        </button>
+                        {(!draft[d.id]?.outcome || !draft[d.id]?.resolution) && (
+                          <span style={{ fontSize: 12, color: '#92400e' }}>
+                            {!draft[d.id]?.outcome ? 'Choose an outcome first' : 'Add the resolution note to save'}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}

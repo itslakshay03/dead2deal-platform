@@ -482,7 +482,7 @@ export default function OffersPage() {
               <p className={`${styles.summaryValue} ${styles.summaryValueGreen}`}>{acceptedCount}</p>
             </div>
             <div className={styles.summaryCard}>
-              <p className={styles.summaryLabel}>Total Value</p>
+              <p className={styles.summaryLabel} title="Asking value of the requests still open, not including accepted deals">Open requests value</p>
               <p className={`${styles.summaryValue} ${styles.summaryValueGreen}`}>{fmtINR(potentialValue)}</p>
             </div>
           </>
