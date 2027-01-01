@@ -239,7 +239,7 @@ export default function AdminSettingsPage() {
                           three states this category is actually in. */}
                       <span
                         id={`gst-rate-state-${category.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`}
-                        style={{ fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: '2px 8px', ...RATE_CHIP[rateState(category, rates, gstSource)].style }}
+                        style={{ fontSize: 11.5, fontWeight: 600, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0, ...RATE_CHIP[rateState(category, rates, gstSource)].style }}
                       >
                         {RATE_CHIP[rateState(category, rates, gstSource)].label}
                       </span>
@@ -249,9 +249,9 @@ export default function AdminSettingsPage() {
               </div>
               <p style={{ margin: '10px 0 0', fontSize: 12.5, color: '#475569' }}>
                 A category marked <strong>Not set</strong> has no rate stored, so an order in it cannot
-                work out the GST on the goods and stays a proforma invoice. <strong>Placeholder</strong>
+                work out the GST on the goods and stays a proforma invoice. <strong>Placeholder</strong>{' '}
                 is a rate the platform put there so the demo could run; the client has not confirmed it,
-                and the number shown is not theirs until they do. <strong>0% — no GST</strong> is a rate
+                and the number shown is not theirs until they do. <strong>0% — no GST</strong>{' '}is a rate
                 the client has deliberately set to zero. Saving with a field left blank keeps that
                 category unset.
               </p>
