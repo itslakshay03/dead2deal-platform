@@ -15,6 +15,18 @@ const KNOWN_ACTIONS = [
 ];
 const KNOWN_ENTITY_TYPES = ['USER', 'SELLER', 'INVENTORY_ITEM', 'ORDER'];
 
+// One short line for the row, the whole object in the open panel.
+function payloadSummary(metadata) {
+  let text;
+  try {
+    text = JSON.stringify(metadata);
+  } catch {
+    text = String(metadata);
+  }
+  if (!text) return 'No payload';
+  return text.length > 60 ? `${text.slice(0, 60)}…` : text;
+}
+
 function filterOptions(known, facetValues, selected) {
   const values = new Set(known);
   for (const value of facetValues || []) values.add(value);
@@ -179,7 +191,7 @@ export default function AdminAuditLogsPage() {
                           <div style={{ fontWeight: 600, color: '#0f172a', fontSize: 13 }}>
                             {log.adminUser?.name || 'Platform Admin'}
                           </div>
-                          <div style={{ fontSize: 11, color: '#64748b' }}>
+                          <div style={{ fontSize: 11, color: '#64748b', maxWidth: 200, overflowWrap: 'anywhere' }}>
                             {log.adminUser?.email || log.adminUserId}
                             {log.adminUser?.role ? ` · ${String(log.adminUser.role).toLowerCase()}` : ''}
                           </div>
@@ -213,14 +225,21 @@ export default function AdminAuditLogsPage() {
                     <td style={{ fontWeight: 600, color: '#334155', fontSize: 12 }}>
                       {log.entityType}
                     </td>
-                    <td style={{ fontFamily: 'monospace', fontSize: 12, color: '#64748b' }}>
-                      {log.entityId}
+                    <td style={{ fontFamily: 'monospace', fontSize: 12, color: '#64748b', maxWidth: 150 }}>
+                      <span style={{ display: 'inline-block', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', verticalAlign: 'bottom' }} title={log.entityId}>
+                        {log.entityId}
+                      </span>
                     </td>
                     <td style={{ fontSize: 12, color: '#334155' }}>
                       {log.metadata ? (
-                        <code className={styles.auditMeta} title={JSON.stringify(log.metadata)}>
-                          {JSON.stringify(log.metadata)}
-                        </code>
+                        // The payload is a JSON blob of a few hundred characters. Printed in full
+                        // on one line it set the width of the whole table and grew the row until
+                        // the timestamp and actor beside it read as empty cells. One line here,
+                        // the whole object on demand.
+                        <details className={styles.auditMeta}>
+                          <summary title="Show the full payload">{payloadSummary(log.metadata)}</summary>
+                          <pre className={styles.auditMetaBody}>{JSON.stringify(log.metadata, null, 2)}</pre>
+                        </details>
                       ) : (
                         <span style={{ color: '#94a3b8' }}>—</span>
                       )}
