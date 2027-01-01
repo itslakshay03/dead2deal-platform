@@ -244,7 +244,7 @@ export default function ProductDetailPage() {
     ['Condition (Seller-Declared)', product.condition],
     ['Available Quantity', qtyLabel(product.unit, product.quantity, formatQty)],
     ['Minimum Order Quantity', qtyLabel(product.unit, product.moq, formatQty)],
-    [`Price Per ${unitLabel(product.unit, 2)}`, `₹${formatINR(product.pricePerUnit)}`],
+    [`Price Per ${unitLabel(product.unit, 1)}`, `₹${formatINR(product.pricePerUnit)}`],
     ['Location', product.location?.display],
     ['Listing Date', formatDate(product.listedOn)],
     ['Active Offers', Number.isFinite(product.offers) ? product.offers : null],
@@ -310,7 +310,7 @@ export default function ProductDetailPage() {
           <aside className={styles.sidebar}>
             <section className={`${styles.sideCard} ${styles.procurementCard}`}>
               <span className={styles.eyebrow}>Price</span>
-              <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} <small>per {unitLabel(product.unit, 2)}</small></div>
+              <div className={styles.unitPrice}>₹{formatINR(product.pricePerUnit)} <small>per {unitLabel(product.unit, 1)}</small></div>
               {/* The order adds goods GST at checkout; the price here is the seller's, before tax. */}
               <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#6b7280' }}>Excludes GST, which is added on the order at the rate for this category.</p>
               <div className={styles.lotValue}>
@@ -513,7 +513,7 @@ export default function ProductDetailPage() {
       </main>
 
       <div className={styles.mobileBar}>
-        <div><strong>₹{formatINR(product.pricePerUnit)}</strong><small>/ {unitLabel(product.unit, 2)}</small></div>
+        <div><strong>₹{formatINR(product.pricePerUnit)}</strong><small>/ {unitLabel(product.unit, 1)}</small></div>
         <button type="button" onClick={() => setRfqOpen(true)}>Send RFQ</button>
         <button type="button" onClick={handleBuyNow}>Request Quote</button>
       </div>
