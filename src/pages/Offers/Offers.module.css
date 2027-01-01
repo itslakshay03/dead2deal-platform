@@ -366,6 +366,10 @@
 @media (max-width: 640px) {
   .pageTitle { font-size: var(--font-size-xl); }
   .pageHeader { flex-direction: column; }
-  .tabRow { overflow-x: auto; padding-bottom: 4px; flex-wrap: nowrap; }
+  /* Six status tabs ran off the right edge at 390px (the row measured 832px wide) because the
+     row was a nowrap flex child with no min-width. They wrap instead, so every tab is reachable
+     without a horizontal scroll. */
+  .tabRow { flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 2px; }
+  .tab { padding: 6px 10px; font-size: 0.8rem; }
   .summaryRow { display: grid; grid-template-columns: 1fr 1fr; }
 }

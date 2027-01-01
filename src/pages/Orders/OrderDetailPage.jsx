@@ -162,11 +162,45 @@ export default function OrderDetailPage() {
     );
   }
 
-  // Cancellable while nothing has moved: not dispatched, not delivered, no money captured.
+  // What the money is doing, from the payment row on the order or from the payments list. A held
+  // payment is the normal case after a checkout, and it used to have no line on this page at all.
+  const PAYMENT_LABEL = {
+    PENDING: 'Started, not paid yet',
+    PAID: 'Paid',
+    HELD: 'Held by the platform',
+    RELEASED: 'Released to the seller',
+    FAILED: 'Payment failed',
+    REFUNDED: 'Refunded to the buyer',
+  };
+  const ESCROW_LABEL = {
+    ESCROW_PENDING: 'Not funded yet',
+    ESCROW_SECURED: 'Funds held by the platform',
+    PAYOUT_PENDING: 'Payout due to the seller',
+    PAYOUT_RELEASED: 'Paid out to the seller',
+  };
+  const paymentRow = payState.payment || order?.payment || null;
+  const paymentStatus = String(paymentRow?.status || '').toUpperCase();
+  const paidState = paymentRow && ['PAID', 'HELD', 'RELEASED', 'REFUNDED'].includes(paymentStatus)
+    ? {
+      label: PAYMENT_LABEL[paymentStatus] || paymentStatus,
+      amount: paymentRow.amount == null ? null : Number(paymentRow.amount),
+      escrow: ESCROW_LABEL[String(order?.escrowStatus || '')] || 'Not recorded',
+      paidAt: paymentRow.paidAt || paymentRow.heldAt || paymentRow.updatedAt || null,
+      releasedAt: paymentRow.releasedAt || null,
+    }
+    : null;
+
+  // Cancellable while nothing has moved: not dispatched, not delivered, and no money captured.
+  // The payment check was missing, so an order whose money was held still offered Cancel, which
+  // the API then refused - a button that can only fail.
+  const capturedStatuses = ['PAID', 'HELD', 'RELEASED', 'REFUNDED'];
+  const moneyCaptured = capturedStatuses.includes(String(payState.payment?.status || '').toUpperCase())
+    || ['ESCROW_SECURED', 'PAYOUT_PENDING', 'PAYOUT_RELEASED'].includes(String(order?.escrowStatus || ''));
   const canCancel = Boolean(order)
     && !['CANCELLED', 'COMPLETED', 'DELIVERED'].includes(order.status)
     && !order.trackingNumber
-    && !['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''));
+    && !['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'DELIVERED'].includes(String(order.fulfillmentStatus || ''))
+    && !moneyCaptured;
 
   const handleInvoice = async () => {
     setInvoiceState({ busy: true, error: '' });
@@ -340,11 +374,36 @@ export default function OrderDetailPage() {
         )}
       </div>
 
-      {/* Paying from the order itself: the buyer lands here from a link and had no pay action. */}
-      {isBuyerParty && order.status !== 'CANCELLED' && !['PAID', 'HELD', 'RELEASED'].includes(String(payState.payment?.status || '')) && (
+      {/* The money on this order, whatever state it is in. This card used to render only while a
+          payment was still owed, so a buyer whose money was held by the platform saw no payment
+          line at all and was told further down the page that nothing had been captured. */}
+      {order.status !== 'CANCELLED' && (
         <div style={{ ...card, marginBottom: 16 }}>
-          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Payment</h3>
-          {payState.payment ? (
+          <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Payment and escrow</h3>
+          {paidState && (
+            <dl style={{ margin: '0 0 10px', display: 'grid', gridTemplateColumns: '150px 1fr', rowGap: 6, fontSize: 13.5 }}>
+              <dt style={{ color: '#64748b' }}>Payment</dt>
+              <dd style={{ margin: 0, fontWeight: 600, color: '#0f172a' }}>
+                {paidState.label}
+                {paidState.amount != null ? ` · ${inr(paidState.amount)}` : ''}
+              </dd>
+              <dt style={{ color: '#64748b' }}>Escrow</dt>
+              <dd style={{ margin: 0 }}>{paidState.escrow}</dd>
+              {paidState.paidAt && (
+                <>
+                  <dt style={{ color: '#64748b' }}>Paid</dt>
+                  <dd style={{ margin: 0 }}>{when(paidState.paidAt)}</dd>
+                </>
+              )}
+              {paidState.releasedAt && (
+                <>
+                  <dt style={{ color: '#64748b' }}>Released to the seller</dt>
+                  <dd style={{ margin: 0 }}>{when(paidState.releasedAt)}</dd>
+                </>
+              )}
+            </dl>
+          )}
+          {!paidState && payState.payment ? (
             <>
               <p style={{ margin: '0 0 10px', fontSize: 13.5, color: '#475569' }}>
                 A payment is waiting to be confirmed{payState.mode === 'test' ? ' in test mode' : ''}.
@@ -367,7 +426,7 @@ export default function OrderDetailPage() {
                 {payState.mode === 'test' ? 'Test mode: no real money moves and no card is charged.' : 'The platform holds the money until delivery is confirmed.'}
               </p>
             </>
-          ) : (
+          ) : paidState ? null : isBuyerParty ? (
             <>
               <button
                 type="button"
@@ -381,6 +440,10 @@ export default function OrderDetailPage() {
                 {payState.mode === 'test' ? 'Test mode: no real money moves and no card is charged.' : 'The platform holds the money until delivery is confirmed.'}
               </p>
             </>
+          ) : (
+            <p style={{ margin: 0, fontSize: 13.5, color: '#475569' }}>
+              No payment has been started on this order yet.
+            </p>
           )}
           {payState.notice && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, color: '#047857' }}>{payState.notice}</p>}
           {payState.error && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, color: '#b91c1c' }}>{payState.error}</p>}
@@ -423,7 +486,8 @@ export default function OrderDetailPage() {
           <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Cancel this order</h3>
           <p style={{ margin: '0 0 10px', fontSize: 13.5, color: '#475569' }}>
             Nothing has been dispatched and no money has been captured, so this order can still be
-            called off. The quantity goes back on the seller's listing.
+            called off. The quantity goes back on the seller's listing. Once a payment is captured
+            the way to undo the order is a refund from a dispute, not a cancellation.
           </p>
           {cancelState.error && (
             <p role="alert" style={{ margin: '0 0 10px', fontSize: 13.5, color: '#b91c1c' }}>{cancelState.error}</p>

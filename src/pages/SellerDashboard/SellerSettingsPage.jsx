@@ -230,6 +230,13 @@ export default function SellerSettingsPage() {
               <p className={styles.sectionDesc}>
                 All buyer escrow payments are transferred to the verified commercial bank account on file once delivery is confirmed. The platform team sets that account up and keeps it verified.
               </p>
+              {/* These fields are read-only. A disabled input with no explanation reads as a bug,
+                  so the reason sits above them. */}
+              <p style={{ margin: '0 0 14px', padding: '10px 12px', borderRadius: 8, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12.5, color: '#475569' }}>
+                These details are shown for reference and cannot be edited here: the account is
+                verified against the business before it is used for payouts, so a change goes
+                through the platform team. Write to them from the contact page to change it.
+              </p>
 
               <div className={styles.formGrid}>
                 <div className={styles.formGroup}>

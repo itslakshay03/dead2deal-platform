@@ -72,14 +72,17 @@ const CONDITION_LABELS = {
   REFURBISHED: 'Refurbished',
 };
 
+const list = (value) => String(value || '').split(',').map((v) => v.trim()).filter(Boolean);
+
 function filtersFromParams(params) {
   const category = params.get('category') || '';
   const condition = params.get('condition') || '';
   return {
     ...DEFAULT_FILTERS,
     search: params.get('search') || params.get('q') || '',
-    categories: category ? [category] : [],
-    conditions: condition ? [condition] : [],
+    categories: list(params.get('categories')).length ? list(params.get('categories')) : (category ? [category] : []),
+    conditions: list(params.get('conditions')).length ? list(params.get('conditions')) : (condition ? [condition] : []),
+    verifiedOnly: String(params.get('verifiedOnly') || '') === 'true',
     location: params.get('location') || DEFAULT_FILTERS.location,
     minPrice: params.get('minPrice') ?? DEFAULT_FILTERS.minPrice,
     maxPrice: params.get('maxPrice') ?? DEFAULT_FILTERS.maxPrice,
@@ -158,9 +161,12 @@ export default function MarketplacePage() {
   useEffect(() => {
     const next = new URLSearchParams();
     if (appliedFilters.search) next.set('search', appliedFilters.search);
-    if (appliedFilters.categories?.[0]) next.set('category', appliedFilters.categories[0]);
+    // Multi-select filters and the verified-only switch are part of the view: leaving them out of
+    // the address bar meant a reload silently dropped them.
+    if (appliedFilters.categories?.length) next.set('categories', appliedFilters.categories.join(','));
     if (appliedFilters.location && appliedFilters.location !== 'All India') next.set('location', appliedFilters.location);
-    if (appliedFilters.conditions?.[0]) next.set('condition', appliedFilters.conditions[0]);
+    if (appliedFilters.conditions?.length) next.set('conditions', appliedFilters.conditions.join(','));
+    if (appliedFilters.verifiedOnly) next.set('verifiedOnly', 'true');
     if (appliedFilters.minPrice !== '') next.set('minPrice', appliedFilters.minPrice);
     if (appliedFilters.maxPrice !== '') next.set('maxPrice', appliedFilters.maxPrice);
     if (appliedFilters.minQty !== '') next.set('minQuantity', appliedFilters.minQty);
@@ -171,7 +177,9 @@ export default function MarketplacePage() {
   }, [appliedFilters, sortBy, page, setSearchParams]);
   // Update when URL search params change
   useEffect(() => {
-    const search = searchParams.get('search') || '';
+    // ?q= is what a search box usually sends. Reading only ?search here meant this effect saw an
+    // empty search on a ?q= link and cleared the filter the page had just picked up.
+    const search = searchParams.get('search') || searchParams.get('q') || '';
     const category = searchParams.get('category') || '';
     if (search !== appliedFilters.search || (category && !appliedFilters.categories.includes(category))) {
       const updated = {
@@ -470,13 +478,14 @@ export default function MarketplacePage() {
           aria-hidden="true"
         />
       )}
+      {/* Rendered only while it is open: a second copy of every filter control sat in the page
+          (and in the accessibility tree) on desktop, where the drawer is never shown. */}
+      {filterDrawerOpen && (
       <div
-        className={`${styles.filterDrawer} ${filterDrawerOpen ? styles.drawerOpen : ''}`}
-        role={filterDrawerOpen ? 'dialog' : undefined}
-        aria-label={filterDrawerOpen ? 'Inventory filters' : undefined}
-        aria-modal={filterDrawerOpen ? 'true' : undefined}
-        aria-hidden={filterDrawerOpen ? undefined : 'true'}
-        inert={!filterDrawerOpen || undefined}
+        className={`${styles.filterDrawer} ${styles.drawerOpen}`}
+        role="dialog"
+        aria-label="Inventory filters"
+        aria-modal="true"
       >
         <div className={styles.drawerHeader}>
           <span className={styles.drawerTitle}>Refine Listings</span>
@@ -501,6 +510,7 @@ export default function MarketplacePage() {
           />
         </div>
       </div>
+      )}
 
     </div>
   );

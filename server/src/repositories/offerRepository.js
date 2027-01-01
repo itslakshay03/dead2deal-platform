@@ -240,7 +240,7 @@ export const offerRepository = {
               userId: rfq.buyerId,
               type: 'OFFER_ACCEPTED',
               title: 'Deal Accepted!',
-              message: `Offer on RFQ #${rfq.id.slice(0, 8)} has been accepted. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} generated.`,
+              message: `Your offer on "${rfq.inventoryItem?.title || rfq.inventoryItem?.productName || 'the listing'}" has been accepted. Order ${existingOrder.invoiceNumber || `#${existingOrder.id.slice(0, 8)}`} generated.`,
             },
           });
 

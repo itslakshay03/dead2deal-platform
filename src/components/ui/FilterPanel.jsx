@@ -290,7 +290,7 @@ export default function FilterPanel({ categoryCounts = null, filters, onChange, 
           Apply Filters
           {activeCount > 0 && <span className={styles.applyCount}>({activeCount})</span>}
         </button>
-        {resultCount !== undefined && (
+        {resultCount !== undefined && resultCount > 0 && (
           <p className={styles.resultHint}>
             {resultCount} listing{resultCount !== 1 ? 's' : ''} match
           </p>

@@ -22,17 +22,14 @@ async function notifyCompany({ companyId, stage, note }) {
         }).catch(() => null);
         // A seller who submits a rejected number twice got two identical notices stacked on the
         // bell. One open notice per outcome is enough; a repeat says nothing new.
+        // One notice per outcome per day. The message carries the reason, which differs between
+        // two failed submits ("checksum" today, "length" tomorrow), so matching on the text never
+        // found the earlier notice and the bell kept growing.
         const duplicate = await db.notification
           .findFirst({
             where: {
               userId: member.id,
               type: `GSTIN_${String(stage).toUpperCase()}`,
-              message:
-                stage === 'verified'
-                  ? `${company.companyName} is now verified.`
-                  : stage === 'rejected' || stage === 'mismatch'
-                    ? `Your GSTIN could not be verified.${note ? ` ${note}` : ''}`
-                    : 'Your GSTIN is with our team for verification.',
               createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
             },
             select: { id: true },

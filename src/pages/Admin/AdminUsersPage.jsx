@@ -26,21 +26,25 @@ export default function AdminUsersPage() {
   // Suspending signs someone out of their account, so it gets the same two-step as deleting: the
   // first click asks, the second acts, and there is a way back out.
   const [confirmStatusId, setConfirmStatusId] = useState('');
+  // 27 accounts on one page with no way to reach the rest. The API already paginates.
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const res = await adminService.getUsers({ search: search || undefined, role: role || undefined, limit: 50 });
+      const res = await adminService.getUsers({ search: search || undefined, role: role || undefined, page, limit: 25 });
       setUsers(res.items || []);
       setTotal(res.total ?? (res.items || []).length);
+      setTotalPages(res.totalPages || 1);
     } catch (err) {
       setError(err?.message || 'Accounts could not be loaded.');
       setUsers([]);
     } finally {
       setLoading(false);
     }
-  }, [search, role]);
+  }, [search, role, page]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -93,6 +97,19 @@ export default function AdminUsersPage() {
 
   const rows = useMemo(() => users, [users]);
 
+  // What a row may not be used for, said before the button is pressed:
+  // - an administrator row is never suspended or deleted from here (with one admin account that
+  //   is an unrecoverable lockout);
+  // - an account that carries trade is a financial record, and the API refuses to delete it.
+  const guardFor = (user) => {
+    if (user.id === signedIn?.id) return 'This is the account you are signed in with.';
+    if (String(user.role).toUpperCase() === 'ADMIN') return 'Administrator accounts are not suspended or deleted from this screen.';
+    return '';
+  };
+  const deleteGuardFor = (user) => guardFor(user) || (user.tradeRecords > 0
+    ? `This account has ${user.tradeRecords} order, offer or dispute record${user.tradeRecords === 1 ? '' : 's'}, so it can be suspended but not deleted.`
+    : '');
+
   return (
     <AdminLayout>
       <div style={{ padding: '24px 28px', maxWidth: 1200 }}>
@@ -117,7 +134,7 @@ export default function AdminUsersPage() {
           <Search size={14} style={{ color: '#6b7280' }} />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search name or email"
             aria-label="Search accounts by name or email"
             style={{ padding: '8px 12px', border: '1px solid #e5e7eb', borderRadius: 8, fontSize: 13, minWidth: 0, flex: '1 1 240px' }}
@@ -126,7 +143,7 @@ export default function AdminUsersPage() {
             <button
               key={option || 'ALL'}
               type="button"
-              onClick={() => setRole(option)}
+              onClick={() => { setRole(option); setPage(1); }}
               style={{
                 border: '1px solid ' + (role === option ? '#059669' : '#e5e7eb'),
                 background: role === option ? '#ecfdf5' : '#fff',
@@ -161,9 +178,9 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={() => toggleStatus(user)}
-                disabled={busyId === user.id || (signedIn?.id === user.id && user.status === 'ACTIVE')}
-                title={signedIn?.id === user.id && user.status === 'ACTIVE' ? 'You cannot suspend your own account' : undefined}
-                aria-disabled={signedIn?.id === user.id && user.status === 'ACTIVE'}
+                disabled={busyId === user.id || (Boolean(guardFor(user)) && user.status === 'ACTIVE')}
+                title={guardFor(user) || undefined}
+                aria-disabled={Boolean(guardFor(user)) && user.status === 'ACTIVE'}
                 style={{
                   border: '1px solid ' + (user.status === 'ACTIVE' ? (confirmStatusId === user.id ? '#b91c1c' : '#e5e7eb') : '#059669'),
                   background: user.status === 'ACTIVE' ? (confirmStatusId === user.id ? '#b91c1c' : '#fff') : '#059669',
@@ -196,8 +213,8 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={() => removeUser(user)}
-                disabled={busyId === user.id || signedIn?.id === user.id}
-                title={signedIn?.id === user.id ? 'You cannot delete the account you are signed in with' : undefined}
+                disabled={busyId === user.id || Boolean(deleteGuardFor(user))}
+                title={deleteGuardFor(user) || undefined}
                 style={{
                   border: '1px solid ' + (confirmId === user.id ? '#b91c1c' : '#e5e7eb'),
                   background: confirmId === user.id ? '#b91c1c' : '#fff',
@@ -226,6 +243,28 @@ export default function AdminUsersPage() {
             </div>
           ))}
         </div>
+
+        {totalPages > 1 && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 14 }}>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              style={{ border: '1px solid #e5e7eb', background: '#fff', borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: page <= 1 ? 'default' : 'pointer' }}
+            >
+              Previous
+            </button>
+            <span style={{ fontSize: 13, color: '#6b7280' }}>Page {page} of {totalPages}</span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              style={{ border: '1px solid #e5e7eb', background: '#fff', borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: page >= totalPages ? 'default' : 'pointer' }}
+            >
+              Next
+            </button>
+          </div>
+        )}
 
         <p style={{ marginTop: 12, fontSize: 12, color: '#6b7280', display: 'flex', gap: 6, alignItems: 'center' }}>
           <ShieldCheck size={13} /> Every status change is recorded in the audit log.

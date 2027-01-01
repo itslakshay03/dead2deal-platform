@@ -345,7 +345,7 @@ export default function ProductDetailPage() {
                 </div>
               </div>
               )}
-              <p className={styles.moqText}>Minimum Order Quantity: {formatINR(product.moq || 1)} units</p>
+              <p className={styles.moqText}>Minimum Order Quantity: {formatQty(product.moq || 1)} {Number(product.moq || 1) === 1 ? 'unit' : 'units'}</p>
 
               {soldOut ? (
                 <div style={{ marginTop: 12, padding: '12px 14px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0' }}>

@@ -327,6 +327,12 @@ function EvidenceStep({ data, onChange }) {
     // needs the file, and dropping it here is why every photo upload failed at submit time.
     const chosen = Array.from(files);
     if (type === 'photos') {
+      // Type as well as size: a .txt sat in the photo list until the API refused it at publish.
+      const wrongType = chosen.filter((f) => f.type && !/^image\/(jpeg|png|webp)$/i.test(f.type));
+      if (wrongType.length) {
+        setFileError(`${wrongType.map((f) => f.name).join(', ')} ${wrongType.length === 1 ? 'is not an image' : 'are not images'}. Photos must be JPG, PNG or WebP.`);
+        return;
+      }
       const tooBig = chosen.filter((f) => f.size > MAX_PHOTO_MB * 1024 * 1024);
       const room = MAX_PHOTOS - (data.photos || []).length;
       if (tooBig.length) {

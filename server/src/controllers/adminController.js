@@ -310,9 +310,26 @@ export const adminController = {
         limit,
       });
 
+      // Whether an account carries trade decides whether it may be deleted at all (the API
+      // refuses when it does), so the desk is told before it offers the button.
+      const ids = items.map((u) => u.id);
+      const [buyerOrders, sellerOrders, offersSent] = await Promise.all([
+        db.order.groupBy({ by: ['buyerId'], where: { buyerId: { in: ids } }, _count: { _all: true } }).catch(() => []),
+        db.order.groupBy({ by: ['sellerId'], where: { sellerId: { in: ids } }, _count: { _all: true } }).catch(() => []),
+        db.offer.groupBy({ by: ['senderId'], where: { senderId: { in: ids } }, _count: { _all: true } }).catch(() => []),
+      ]);
+      const countFor = (rows, key) => new Map(rows.map((r) => [r[key], r._count._all]));
+      const asBuyer = countFor(buyerOrders, 'buyerId');
+      const asSeller = countFor(sellerOrders, 'sellerId');
+      const sent = countFor(offersSent, 'senderId');
+      const withTrade = items.map((u) => ({
+        ...u,
+        tradeRecords: (asBuyer.get(u.id) || 0) + (asSeller.get(u.id) || 0) + (sent.get(u.id) || 0),
+      }));
+
       return res.status(200).json({
         success: true,
-        items,
+        items: withTrade,
         page,
         limit,
         total,
@@ -652,12 +669,9 @@ export const adminController = {
 
       const updated = await inventoryRepository.updateStatus(id, status);
 
-      let action = 'INVENTORY_STATUS_CHANGED';
-      if (status === 'ACTIVE' && existing.status !== 'ACTIVE') {
-        action = 'LISTING_PUBLISHED';
-      } else if (status === 'DRAFT' && existing.status === 'ACTIVE') {
-        action = 'LISTING_UNPUBLISHED';
-      }
+      // The seller path writes INVENTORY_STATUS_CHANGED for the same event. Two names for one
+      // class of change split the trail when the desk filters by action.
+      const action = 'INVENTORY_STATUS_CHANGED';
 
       await auditLogRepository.create({
         adminUserId: req.user.id,
