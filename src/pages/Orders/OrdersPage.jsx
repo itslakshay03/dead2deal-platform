@@ -328,9 +328,9 @@ export default function OrdersPage() {
                         <div style={actionStack}>
                         {isSeller && ['PROCESSING', 'IN_TRANSIT'].includes(order.status) && (
                           dispatch?.orderId === order.id ? (
-                            {/* 170, not 215: at 1280 the action column was 40px wider than the
-                                card, so the Cancel button sat on the card's edge. The buttons wrap
-                                under each other when the column is this narrow. */}
+                            // 170, not 215: at 1280 the action column was 40px wider than the
+                            // card, so the Cancel button sat on the card's edge. The buttons wrap
+                            // under each other when the column is this narrow.
                             <div id={`dispatch-form-${order.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 170 }}>
                               <label style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 600 }}>
                                 Carrier
