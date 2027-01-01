@@ -53,7 +53,13 @@ export async function setCartItem(req, res, next) {
 
 export async function removeCartItem(req, res, next) {
   try {
-    await commerceRepository.removeCartItem(req.user.id, req.params.inventoryItemId);
+    const { count } = await commerceRepository.removeCartItem(req.user.id, req.params.inventoryItemId);
+    // Nothing removed means the item is not in this cart: either it was never added, or it sits
+    // in someone else's cart. Both answer 404, so the client never reports "removed" for an item
+    // that is still there, and it cannot learn whose cart holds it.
+    if (!count) {
+      return res.status(404).json({ success: false, message: 'That item is not in your cart.' });
+    }
     res.json({ success: true });
   } catch (error) { next(error); }
 }
@@ -84,7 +90,11 @@ export async function addWishlistItem(req, res, next) {
 
 export async function removeWishlistItem(req, res, next) {
   try {
-    await commerceRepository.removeWishlistItem(req.user.id, req.params.inventoryItemId);
+    const { count } = await commerceRepository.removeWishlistItem(req.user.id, req.params.inventoryItemId);
+    // Same rule as the cart: a remove that removed nothing is a 404, not a success.
+    if (!count) {
+      return res.status(404).json({ success: false, message: 'That item is not in your wishlist.' });
+    }
     res.json({ success: true });
   } catch (error) { next(error); }
 }
