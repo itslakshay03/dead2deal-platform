@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 import { env } from '../config/env.js';
 
 /**
@@ -20,6 +21,10 @@ export function generateAccessToken(payload) {
 export function generateRefreshToken(payload) {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
     expiresIn: env.JWT_REFRESH_EXPIRES_IN,
+    // A refresh token is stored by its hash, which is unique. Two sign-ins in the same second
+    // produced the same claims and the same issue time, so the second one collided and the person
+    // was told the record already existed. The id makes every token its own.
+    jwtid: randomUUID(),
   });
 }
 
