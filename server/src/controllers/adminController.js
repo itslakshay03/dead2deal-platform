@@ -10,11 +10,37 @@ import auditLogRepository from '../repositories/auditLogRepository.js';
 import { LISTING_CATEGORIES } from '../constants/categories.js';
 import { orderStatusSchema } from '../validators/marketplaceValidators.js';
 import { getGoodsGstRates, getGoodsGstRateSource, setGoodsGstRates } from '../services/platformSettings.js';
+import { payoutSummary, withoutPayoutDetails } from '../utils/payoutSummary.js';
 
 function sanitizeUser(user) {
   if (!user) return null;
   const { password, passwordHash, ...safe } = user;
   return safe;
+}
+
+/**
+ * The settlement account behind a seller's order, masked.
+ *
+ * The desk pays the seller for a delivered order, so the account it pays into belongs next to the
+ * payout figure. It is masked here, in the API, and not only in the page: the full number never
+ * leaves the database for anyone but the seller who owns it.
+ */
+async function payoutForSeller(sellerId) {
+  if (!sellerId) return payoutSummary(null);
+  const seller = await db.user.findUnique({ where: { id: sellerId }, select: { companyId: true } });
+  if (!seller?.companyId) return payoutSummary(null);
+  const company = await db.company.findUnique({ where: { id: seller.companyId } });
+  return payoutSummary(company);
+}
+
+/** An admin view of a user: the company loses its settlement account, the masked copy replaces it. */
+function adminUser(user) {
+  if (!user) return null;
+  return {
+    ...user,
+    company: withoutPayoutDetails(user.company),
+    payout: payoutSummary(user.company),
+  };
 }
 
 // Why a refund happened lives on the payment event, not on the payment row. The order desk
@@ -371,7 +397,7 @@ export const adminController = {
       if (!user) {
         return res.status(404).json({ success: false, message: 'User not found' });
       }
-      return res.status(200).json({ success: true, user });
+      return res.status(200).json({ success: true, user: adminUser(user) });
     } catch (err) {
       next(err);
     }
@@ -551,7 +577,7 @@ export const adminController = {
             ? { gstin: seller.company?.gstin || null, gstinState, companyState: typedState }
             : null;
           return {
-            ...seller,
+            ...adminUser(seller),
             inventoryCount,
             rfqCount,
             orderCount,
@@ -580,7 +606,7 @@ export const adminController = {
       if (!seller || seller.role !== 'SELLER') {
         return res.status(404).json({ success: false, message: 'Seller not found' });
       }
-      return res.status(200).json({ success: true, seller });
+      return res.status(200).json({ success: true, seller: adminUser(seller) });
     } catch (err) {
       next(err);
     }
@@ -850,6 +876,10 @@ export const adminController = {
       }
       if (order.buyer) order.buyer = sanitizeUser(order.buyer);
       if (order.seller) order.seller = sanitizeUser(order.seller);
+      // The desk pays the seller from this order. The settlement account belongs beside the
+      // payout figure, masked, so the person releasing the money can see where it goes without
+      // the full number leaving the database.
+      order.sellerPayout = await payoutForSeller(order.sellerId);
       // The order desk needs the payment, not only the order: the refund control and the refund
       // outcome both live on the payment record, and without it the drawer showed "No payment
       // yet" on an order whose money was held or refunded.

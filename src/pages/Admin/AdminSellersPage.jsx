@@ -142,6 +142,7 @@ export default function AdminSellersPage() {
                 <th>Seller</th>
                 <th>Company &amp; GST</th>
                 <th>GST Status</th>
+                <th>Payout account</th>
                 <th>Account</th>
                 <th>Listings</th>
                 <th>Actions</th>
@@ -150,13 +151,13 @@ export default function AdminSellersPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
                     Loading sellers data...
                   </td>
                 </tr>
               ) : sellers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '32px', color: '#64748b' }}>
                     No sellers found matching the criteria.
                   </td>
                 </tr>
@@ -191,6 +192,28 @@ export default function AdminSellersPage() {
                       ) : (
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#d97706', fontSize: 12 }}>
                           <ShieldAlert size={14} /> Pending
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {seller.payout?.onFile ? (
+                        <div>
+                          <div style={{ fontWeight: 500, color: '#334155' }}>
+                            {seller.payout.accountHolder || 'Name not recorded'}
+                          </div>
+                          {seller.payout.accountNumber && (
+                            <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>
+                              {seller.payout.accountNumber}
+                              {seller.payout.ifsc ? ` \u00b7 ${seller.payout.ifsc}` : ''}
+                            </div>
+                          )}
+                          {seller.payout.upiId && (
+                            <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'monospace' }}>UPI {seller.payout.upiId}</div>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: '#92400e', background: '#fef3c7', borderRadius: 999, padding: '2px 8px' }}>
+                          Not on file
                         </span>
                       )}
                     </td>

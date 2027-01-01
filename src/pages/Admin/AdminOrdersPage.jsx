@@ -305,6 +305,30 @@ export default function AdminOrdersPage() {
                     return payout !== null ? money(payout) : 'Cannot compute without a commission';
                   })()}
                 </dd>
+                {/* Where that payout goes. The desk pays the seller for a delivered order, so the
+                    account it pays into sits next to the figure. Masked: enough to match a bank
+                    statement, not the whole number. */}
+                <dt style={{ color: '#64748b' }}>Pay the seller</dt>
+                <dd style={{ margin: 0 }}>
+                  {detail.sellerPayout?.onFile ? (
+                    <>
+                      <span style={{ fontWeight: 600 }}>{detail.sellerPayout.accountHolder || 'Name not recorded'}</span>
+                      {detail.sellerPayout.accountNumber && (
+                        <span style={{ display: 'block', fontFamily: 'monospace' }}>
+                          {detail.sellerPayout.accountNumber}
+                          {detail.sellerPayout.ifsc ? ` \u00b7 IFSC ${detail.sellerPayout.ifsc}` : ''}
+                        </span>
+                      )}
+                      {detail.sellerPayout.upiId && (
+                        <span style={{ display: 'block', fontFamily: 'monospace' }}>UPI {detail.sellerPayout.upiId}</span>
+                      )}
+                    </>
+                  ) : (
+                    <span style={{ color: '#92400e', background: '#fef3c7', borderRadius: 999, padding: '2px 8px', fontSize: 12, fontWeight: 600 }}>
+                      No payout account on file
+                    </span>
+                  )}
+                </dd>
                 <dt style={{ color: '#64748b' }}>Payment</dt>
                 <dd style={{ margin: 0 }}>
                   {detail.payment ? `${detail.payment.status} · ${money(detail.payment.amount)}` : 'No payment yet'}
