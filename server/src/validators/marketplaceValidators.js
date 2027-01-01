@@ -167,9 +167,16 @@ export const orderBuyerGstinSchema = z.object({
     .or(z.literal('')),
 });
 
+// Tracking text a seller types and a buyer, an invoice and a carrier's system later read. It is
+// plain text like every other typed field on the platform: the listing form refuses markup, so the
+// dispatch form does too. null and '' are how a seller clears a number entered by mistake, so an
+// empty value is accepted and means "no value".
+const clearablePlainText = (max, label) =>
+  z.preprocess((v) => (v === null ? '' : v), plainText(max, label)).optional();
+
 export const orderStatusSchema = z.object({
   status: z.enum(['PROCESSING', 'IN_TRANSIT', 'DELIVERED', 'COMPLETED', 'CANCELLED']).optional(),
-  carrier: z.string().optional(),
-  trackingNumber: z.string().optional(),
-  fulfillmentStatus: z.string().optional(),
+  carrier: clearablePlainText(80, 'Carrier'),
+  trackingNumber: clearablePlainText(80, 'Tracking number'),
+  fulfillmentStatus: clearablePlainText(40, 'Fulfilment status'),
 });

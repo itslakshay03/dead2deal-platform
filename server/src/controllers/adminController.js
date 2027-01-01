@@ -8,6 +8,7 @@ import orderRepository from '../repositories/orderRepository.js';
 import notificationRepository from '../repositories/notificationRepository.js';
 import auditLogRepository from '../repositories/auditLogRepository.js';
 import { LISTING_CATEGORIES } from '../constants/categories.js';
+import { orderStatusSchema } from '../validators/marketplaceValidators.js';
 import { getGoodsGstRates, getGoodsGstRateSource, setGoodsGstRates } from '../services/platformSettings.js';
 
 function sanitizeUser(user) {
@@ -50,9 +51,13 @@ export const adminController = {
         db.$queryRaw`SELECT "status" AS "key", COUNT(*)::int AS "count" FROM "Dispute" GROUP BY 1`,
       ]);
 
-      const [orderValue, releasedValue, reviewRow, rfqRow, offerRow, topCategories, newUsers7d] = await Promise.all([
-        // Cancelled orders are not revenue: they were being added to the headline order value.
-        db.$queryRaw`SELECT COALESCE(SUM("totalAmount"), 0)::float AS "value", COUNT(*)::int AS "count" FROM "Order" WHERE "status" <> 'CANCELLED'`,
+      const [orderValue, orderValuePlaced, releasedValue, reviewRow, rfqRow, offerRow, topCategories, newUsers7d] = await Promise.all([
+        // Two figures, each with its own definition on screen: every order the book holds, and
+        // the value of the ones that were not cancelled. Reporting only the second under a label
+        // that says "every order placed" made the tile disagree with the status breakdown beside
+        // it, which counts every row.
+        db.$queryRaw`SELECT COALESCE(SUM("totalAmount"), 0)::float AS "value", COUNT(*)::int AS "count" FROM "Order"`,
+        db.$queryRaw`SELECT COALESCE(SUM("totalAmount"), 0)::float AS "value" FROM "Order" WHERE "status" <> 'CANCELLED'`,
         db.$queryRaw`SELECT COALESCE(SUM("amount"), 0)::float AS "value" FROM "Payment" WHERE "status" = 'RELEASED'`,
         db.$queryRaw`SELECT COUNT(*)::int AS "count", AVG("rating")::float AS "average" FROM "Review"`,
         db.$queryRaw`SELECT COUNT(*)::int AS "count" FROM "RFQ"`,
@@ -62,7 +67,7 @@ export const adminController = {
           FROM "InventoryItem" WHERE "status" = 'ACTIVE'
           GROUP BY 1 ORDER BY 2 DESC LIMIT 5`,
         db.$queryRaw`SELECT COUNT(*)::int AS "count" FROM "User" WHERE "createdAt" >= (now() AT TIME ZONE 'utc') - interval '7 days'`,
-      ]).catch(() => [[], [], [], [], [], [], []]);
+      ]).catch(() => [[], [], [], [], [], [], [], []]);
 
       const asMap = (rows) => Object.fromEntries((rows || []).map((r) => [r.key, r.count]));
 
@@ -71,7 +76,15 @@ export const adminController = {
         generatedAt: new Date().toISOString(),
         users: { byRole: asMap(usersByRole), newLast7Days: newUsers7d?.[0]?.count ?? null },
         listings: { byStatus: asMap(listingsByStatus), topCategories: (topCategories || []).map((r) => ({ category: r.category, count: r.count })) },
-        orders: { byStatus: asMap(ordersByStatus), totalValue: orderValue?.[0]?.value ?? null, count: orderValue?.[0]?.count ?? null },
+        orders: {
+          byStatus: asMap(ordersByStatus),
+          // Every order placed, cancelled included: this is the number the breakdown adds up to.
+          count: orderValue?.[0]?.count ?? null,
+          totalValue: orderValue?.[0]?.value ?? null,
+          // The same book without the orders that were cancelled, which were never revenue.
+          placedValue: orderValuePlaced?.[0]?.value ?? null,
+          cancelledCount: asMap(ordersByStatus).CANCELLED ?? 0,
+        },
         payments: { byStatus: asMap(paymentsByStatus), releasedValue: releasedValue?.[0]?.value ?? null },
         disputes: { byStatus: asMap(disputesByStatus) },
         reviews: { count: reviewRow?.[0]?.count ?? null, average: reviewRow?.[0]?.average ? Math.round(reviewRow[0].average * 10) / 10 : null },
@@ -222,26 +235,33 @@ export const adminController = {
         db.order.count(),
       ]);
 
-      // Calculate order statuses and transaction value
-      let ordersList = [];
-      try {
-        ordersList = await db.order.findMany({ take: 200 });
-      } catch {
-        ordersList = [];
-      }
-
+      // Order statuses and transaction value, counted by the database over the whole book.
+      // This used to read the first 200 orders and count them in memory, so on a book of more
+      // than 200 the tiles quietly described a sample. Delivered is its own figure: a parcel that
+      // arrived is not a completed order until the buyer confirms it, and the analytics page
+      // counts it that way, so the two screens agreed on nothing.
       let activeOrders = 0;
       let completedOrders = 0;
+      let deliveredOrders = 0;
+      let cancelledOrders = 0;
       let transactionValue = 0;
-
-      for (const ord of ordersList) {
-        if (ord.status === 'PROCESSING' || ord.status === 'IN_TRANSIT') {
-          activeOrders++;
-        } else if (ord.status === 'COMPLETED' || ord.status === 'DELIVERED') {
-          completedOrders++;
+      try {
+        const byStatus = await db.order.groupBy({ by: ['status'], _count: { _all: true } });
+        for (const row of byStatus) {
+          const n = row._count?._all || 0;
+          if (row.status === 'PROCESSING' || row.status === 'IN_TRANSIT') activeOrders += n;
+          else if (row.status === 'COMPLETED') completedOrders += n;
+          else if (row.status === 'DELIVERED') deliveredOrders += n;
+          else if (row.status === 'CANCELLED') cancelledOrders += n;
         }
+        const placed = await db.order.aggregate({
+          where: { status: { not: 'CANCELLED' } },
+          _sum: { totalAmount: true },
+        });
         // A cancelled order was never revenue: it is not part of the headline order value.
-        if (ord.status !== 'CANCELLED') transactionValue += Number(ord.totalAmount) || 0;
+        transactionValue = Number(placed._sum?.totalAmount || 0);
+      } catch {
+        activeOrders = 0;
       }
 
       // Open RFQs & Active Negotiations
@@ -286,6 +306,8 @@ export const adminController = {
           totalOrders,
           activeOrders,
           completedOrders,
+          deliveredOrders,
+          cancelledOrders,
           transactionValue: Math.round(transactionValue * 100) / 100,
         },
         recentUsers,
@@ -871,9 +893,14 @@ export const adminController = {
       const updatePayload = {};
       if (status) updatePayload.status = status;
       if (escrowStatus) updatePayload.escrowStatus = escrowStatus;
-      if (fulfillmentStatus) updatePayload.fulfillmentStatus = fulfillmentStatus;
-      if (trackingNumber !== undefined) updatePayload.trackingNumber = trackingNumber;
-      if (carrier !== undefined) updatePayload.carrier = carrier;
+      // The desk types the same tracking text a seller does, and it lands on the same buyer-facing
+      // page and invoice: the plain-text rule applies here too, and an empty value clears it.
+      const tracking = orderStatusSchema
+        .pick({ fulfillmentStatus: true, trackingNumber: true, carrier: true })
+        .parse({ fulfillmentStatus, trackingNumber, carrier });
+      if (tracking.fulfillmentStatus !== undefined) updatePayload.fulfillmentStatus = tracking.fulfillmentStatus || null;
+      if (tracking.trackingNumber !== undefined) updatePayload.trackingNumber = tracking.trackingNumber || null;
+      if (tracking.carrier !== undefined) updatePayload.carrier = tracking.carrier || null;
 
       const updated = await orderRepository.updateStatus(id, updatePayload);
 
@@ -905,6 +932,10 @@ export const adminController = {
       const { page, limit, skip } = parsePagination(req.query);
       const { items, total } = await notificationRepository.findManyAdmin({ skip, limit });
 
+      // The filter menus are built from the log itself, so a new action type appears in them the
+      // first time it is written instead of waiting for someone to edit the page.
+      const facets = await auditLogRepository.facets().catch(() => ({ actions: [], entityTypes: [] }));
+
       return res.status(200).json({
         success: true,
         items,
@@ -912,6 +943,7 @@ export const adminController = {
         limit,
         total,
         totalPages: Math.ceil(total / limit) || 1,
+        facets,
       });
     } catch (err) {
       next(err);

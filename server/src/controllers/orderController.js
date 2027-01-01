@@ -19,6 +19,7 @@ import { taxContextFor } from '../services/taxContext.js';
 import { resolveSupplierState, resolvePlaceOfSupply } from '../utils/gstStates.js';
 import { simplePdf } from '../utils/pdf.js';
 import { platformConfig } from '../config/payments.js';
+import { units } from '../utils/plural.js';
 
 /**
  * The CGST/SGST/IGST split an invoice should show for an order.
@@ -391,7 +392,7 @@ export async function createOrder(req, res, next) {
           title: 'New B2B Order Received!',
           // The buyer quotes the invoice number, so the notification carries that and not a slice
           // of a database id nobody can search for.
-          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${validatedData.quantity} units of ${itemTitle}.`,
+          message: `Order ${order.invoiceNumber || `#${order.id.slice(0, 8)}`} received for ${units(validatedData.quantity)} of ${itemTitle}.`,
         })
         .catch(() => null);
     }
@@ -543,9 +544,25 @@ export async function updateOrderStatus(req, res, next) {
     };
     const BUYER_TRANSITIONS = { DELIVERED: ['COMPLETED'] };
 
-    if (validatedData.carrier) updateData.carrier = validatedData.carrier;
-    if (validatedData.trackingNumber) updateData.trackingNumber = validatedData.trackingNumber;
-    if (validatedData.fulfillmentStatus) updateData.fulfillmentStatus = validatedData.fulfillmentStatus;
+    if (validatedData.carrier !== undefined) updateData.carrier = validatedData.carrier || null;
+    if (validatedData.trackingNumber !== undefined) updateData.trackingNumber = validatedData.trackingNumber || null;
+    if (validatedData.fulfillmentStatus !== undefined) updateData.fulfillmentStatus = validatedData.fulfillmentStatus || null;
+
+    // A seller can clear a tracking number they typed wrongly, but not once the order has been
+    // delivered: by then it is the buyer's record of what arrived and when. Until then an empty
+    // value is a correction, not a disappearance of dispatch evidence - the order's own status
+    // still says whether the goods left.
+    const delivered = ['DELIVERED', 'COMPLETED'].includes(String(order.status || ''))
+      || String(order.fulfillmentStatus || '') === 'DELIVERED';
+    if (delivered) {
+      const cleared = (validatedData.trackingNumber === '' || validatedData.carrier === '');
+      if (cleared) {
+        return res.status(409).json({
+          success: false,
+          message: 'This order has already been delivered, so its tracking number and carrier stay on the record. Correct them with the real values instead.',
+        });
+      }
+    }
     // Moving to a dispatched status records that the goods have left, even when the seller sends
     // only the status: the record has to agree with what happened.
     if (!updateData.fulfillmentStatus && ['IN_TRANSIT', 'DISPATCHED', 'SHIPPED'].includes(String(validatedData.status || ''))) {
