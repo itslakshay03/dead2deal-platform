@@ -577,7 +577,9 @@ export async function updateOrderStatus(req, res, next) {
       if (cleared) {
         return res.status(409).json({
           success: false,
-          message: 'This order has already been delivered, so its tracking number and carrier stay on the record. Correct them with the real values instead.',
+          // A correction (a new value) is accepted after delivery and recorded; removing the
+          // record is not, because by then it is the buyer's account of what arrived.
+          message: 'This order has already been delivered, so its tracking number and carrier cannot be removed. A correction with the real values is still accepted.',
         });
       }
     }
@@ -587,7 +589,12 @@ export async function updateOrderStatus(req, res, next) {
       updateData.fulfillmentStatus = validatedData.status;
     }
 
-    if (validatedData.status && req.user.role !== 'ADMIN') {
+    // A request that repeats the order's current status is a tracking update, not a move: it was
+    // being refused as an illegal transition ("an order that is PROCESSING cannot be moved to
+    // PROCESSING"), so a seller could neither clear a mistyped number nor correct one.
+    const statusChanges = Boolean(validatedData.status) && validatedData.status !== order.status;
+
+    if (statusChanges && req.user.role !== 'ADMIN') {
       const allowed = req.user.role === 'SELLER'
         ? SELLER_TRANSITIONS[order.status] || []
         : BUYER_TRANSITIONS[order.status] || [];
@@ -620,7 +627,7 @@ export async function updateOrderStatus(req, res, next) {
         });
       }
       updateData.status = validatedData.status;
-    } else if (validatedData.status && req.user.role === 'ADMIN') {
+    } else if (statusChanges && req.user.role === 'ADMIN') {
       updateData.status = validatedData.status;
     }
 
@@ -632,6 +639,20 @@ export async function updateOrderStatus(req, res, next) {
       actorRole: req.user.role,
       note,
     });
+
+    // A tracking correction changes no status, so the status-event writer above never saw it.
+    // It is still a change to the record a buyer reads, so it gets its own row.
+    const trackingTouched = validatedData.trackingNumber !== undefined || validatedData.carrier !== undefined;
+    if (!statusChanges && trackingTouched) {
+      const correctionNote = updated.trackingNumber
+        ? `Tracking corrected to ${updated.trackingNumber}${updated.carrier ? ` via ${updated.carrier}` : ''}`
+        : 'Tracking number and carrier cleared';
+      await orderRepository.addStatusEvent(order.id, {
+        status: order.status,
+        actorRole: req.user.role,
+        note: correctionNote,
+      }, undefined).catch(() => null);
+    }
 
     // The other party cannot see the parcel move. A status change is the one signal they are
     // waiting for, so it is written to their notifications: the buyer hears about every seller

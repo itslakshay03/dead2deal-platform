@@ -101,6 +101,8 @@ export const normalizeOffer = (offer) => {
     productCondition: CONDITION_LABELS[item.condition] || item.condition || '',
     productCategory: item.category || '',
     productImage: firstImage(item.images),
+    // The listing's own unit: the RFQ screens said "500 units" for a lot listed in Kg.
+    unit: item.unit || 'Units',
     availableQty: num(item.quantity),
     listedPrice: num(item.unitPrice),
     quantity: offer.quantity,
@@ -147,6 +149,7 @@ export const normalizeRFQ = (rfq) => {
     productCondition: CONDITION_LABELS[item.condition] || item.condition || '',
     productCategory: item.category || '',
     productImage: firstImage(item.images),
+    unit: item.unit || 'Units',
     availableQty: num(item.quantity),
     listedPrice: num(item.unitPrice),
     quantity: rfq.quantity,

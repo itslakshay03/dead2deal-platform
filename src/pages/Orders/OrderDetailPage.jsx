@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Circle, Clock3, Package, Truck } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
-import { getOrderById, cancelOrder, downloadInvoice, setOrderBuyerGstin } from '../../services/orderService';
+import { getOrderById, cancelOrder, downloadInvoice, setOrderBuyerGstin, updateOrderStatus } from '../../services/orderService';
 import { getPaymentConfig, listPayments, createPaymentIntent, simulatePayment } from '../../services/paymentService';
 import { getOrderReviewState, submitReview } from '../../services/reviewService';
 import { listDisputes, raiseDispute, addDisputeNote } from '../../services/disputeService';
@@ -79,6 +79,10 @@ export default function OrderDetailPage() {
   const [disputes, setDisputes] = useState([]);
   const [cancelState, setCancelState] = useState({ busy: false, error: '', done: false, confirm: false });
   const [invoiceState, setInvoiceState] = useState({ busy: false, error: '' });
+  // Dispatch details could only be entered once, while a seller moved the order: a number typed
+  // wrongly stayed on the record for good because nothing in the seller's screens offered to
+  // correct it.
+  const [trackState, setTrackState] = useState({ open: false, carrier: '', trackingNumber: '', busy: false, error: '', notice: '' });
   const [disputeForm, setDisputeForm] = useState({ open: false, reason: '', description: '', sending: false, message: '' });
   // Whoever a dispute is raised against has to be able to answer it from the order page.
   const [disputeReplies, setDisputeReplies] = useState({});
@@ -283,6 +287,10 @@ export default function OrderDetailPage() {
   };
 
   const events = Array.isArray(order.statusEvents) ? order.statusEvents : [];
+  // The seller owns the dispatch record; the desk can correct it too. A cancelled or completed
+  // order is closed, so there is nothing left to correct there.
+  const canEditTracking = ['seller', 'admin'].includes(String(user?.role || '').toLowerCase())
+    && !['CANCELLED', 'COMPLETED'].includes(String(order.status || ''));
   const isSeller = Boolean(order.sellerId && user?.id && order.sellerId === user.id);
   const item = order.inventoryItem || {};
   const badge = STATUS_STYLE[order.status] || STATUS_STYLE.PROCESSING;
@@ -390,10 +398,80 @@ export default function OrderDetailPage() {
         </div>
 
         {(order.carrier || order.trackingNumber) && (
-          <div style={{ marginTop: 12, fontSize: 13, color: '#374151', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ marginTop: 12, fontSize: 13, color: '#374151', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <Truck size={15} />
             {order.carrier || 'Carrier not given'}
             {order.trackingNumber ? ` · ${order.trackingNumber}` : ''}
+            {canEditTracking && (
+              <button
+                type="button"
+                id="correct-tracking-btn"
+                onClick={() => setTrackState({
+                  open: !trackState.open,
+                  carrier: order.carrier || '',
+                  trackingNumber: order.trackingNumber || '',
+                  busy: false,
+                  error: '',
+                  notice: '',
+                })}
+                style={{ padding: '4px 10px', borderRadius: 7, border: '1px solid #e2e8f0', background: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12.5 }}
+              >
+                {trackState.open ? 'Close' : 'Correct tracking'}
+              </button>
+            )}
+          </div>
+        )}
+
+        {canEditTracking && trackState.open && (
+          <div style={{ marginTop: 10, padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: 10, background: '#f8fafc' }}>
+            <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Correct the dispatch details</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <label style={{ fontSize: 12.5, color: '#374151' }}>
+                Carrier
+                <input
+                  id="tracking-carrier"
+                  value={trackState.carrier}
+                  onChange={(e) => setTrackState((t) => ({ ...t, carrier: e.target.value, error: '' }))}
+                  style={{ display: 'block', marginTop: 4, padding: '7px 10px', borderRadius: 8, border: '1px solid #cbd5e1', minWidth: 170 }}
+                />
+              </label>
+              <label style={{ fontSize: 12.5, color: '#374151' }}>
+                Tracking number
+                <input
+                  id="tracking-number"
+                  value={trackState.trackingNumber}
+                  onChange={(e) => setTrackState((t) => ({ ...t, trackingNumber: e.target.value, error: '' }))}
+                  style={{ display: 'block', marginTop: 4, padding: '7px 10px', borderRadius: 8, border: '1px solid #cbd5e1', minWidth: 200 }}
+                />
+              </label>
+            </div>
+            <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#64748b' }}>
+              Leave both empty to remove them. Once the order is delivered the details can be corrected but not removed.
+            </p>
+            {trackState.error && <p role="alert" style={{ margin: '6px 0 0', fontSize: 12.5, color: '#b91c1c' }}>{trackState.error}</p>}
+            {trackState.notice && <p style={{ margin: '6px 0 0', fontSize: 12.5, color: '#047857' }}>{trackState.notice}</p>}
+            <button
+              type="button"
+              id="save-tracking-btn"
+              disabled={trackState.busy}
+              onClick={async () => {
+                setTrackState((t) => ({ ...t, busy: true, error: '', notice: '' }));
+                try {
+                  // No status in the body: this is a correction, not a move.
+                  await updateOrderStatus(order.id, {
+                    trackingNumber: trackState.trackingNumber,
+                    carrier: trackState.carrier,
+                  });
+                  await loadOrder().catch(() => null);
+                  setTrackState((t) => ({ ...t, busy: false, open: false, notice: 'Dispatch details updated.' }));
+                } catch (err) {
+                  setTrackState((t) => ({ ...t, busy: false, error: err?.message || 'The tracking details could not be saved.' }));
+                }
+              }}
+              style={{ marginTop: 10, padding: '8px 14px', borderRadius: 8, border: 'none', background: trackState.busy ? '#94a3b8' : '#047857', color: '#fff', fontWeight: 700, cursor: trackState.busy ? 'default' : 'pointer', fontSize: 13 }}
+            >
+              {trackState.busy ? 'Saving…' : 'Save dispatch details'}
+            </button>
           </div>
         )}
       </div>

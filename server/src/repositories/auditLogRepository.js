@@ -60,14 +60,14 @@ export const auditLogRepository = {
    * PlatformSetting and Company entity types could only be found by scrolling.
    */
   async facets() {
+    // Distinct values, not a groupBy: the aggregate form failed on this table and the failure was
+    // caught, so the page fell back to its hand-written list and the new action types stayed
+    // unfilterable.
     const [actions, entityTypes] = await Promise.all([
-      db.auditLog.groupBy({ by: ['action'], _count: { _all: true } }),
-      db.auditLog.groupBy({ by: ['entityType'], _count: { _all: true } }),
+      db.auditLog.findMany({ distinct: ['action'], select: { action: true }, orderBy: { action: 'asc' } }),
+      db.auditLog.findMany({ distinct: ['entityType'], select: { entityType: true }, orderBy: { entityType: 'asc' } }),
     ]);
-    const shape = (rows, key) => rows
-      .map((row) => ({ value: row[key], count: row._count?._all || 0 }))
-      .filter((row) => row.value)
-      .sort((a, b) => String(a.value).localeCompare(String(b.value)));
+    const shape = (rows, key) => rows.map((row) => row[key]).filter(Boolean);
     return { actions: shape(actions, 'action'), entityTypes: shape(entityTypes, 'entityType') };
   },
 

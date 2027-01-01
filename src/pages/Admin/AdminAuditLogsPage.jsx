@@ -47,9 +47,18 @@ export default function AdminAuditLogsPage() {
         setLogs(res.items || []);
         setTotalPages(res.totalPages || 1);
         setTotalLogs(res.total || 0);
+        // The menu is the union of what the API says the log holds and what this page is
+        // showing, so a value on screen can always be selected even if the facet call fails.
+        const rows = res.items || [];
         setFacets({
-          actions: (res.facets?.actions || []).map((row) => row.value).filter(Boolean),
-          entityTypes: (res.facets?.entityTypes || []).map((row) => row.value).filter(Boolean),
+          actions: [...new Set([
+            ...(res.facets?.actions || []).map((row) => (typeof row === 'string' ? row : row.value)),
+            ...rows.map((row) => row.action),
+          ].filter(Boolean))],
+          entityTypes: [...new Set([
+            ...(res.facets?.entityTypes || []).map((row) => (typeof row === 'string' ? row : row.value)),
+            ...rows.map((row) => row.entityType),
+          ].filter(Boolean))],
         });
       }
     } catch (err) {
@@ -134,7 +143,10 @@ export default function AdminAuditLogsPage() {
             <thead>
               <tr>
                 <th>Timestamp</th>
-                <th>Administrator</th>
+                {/* A seller changing their own listing writes the same action as admin
+                    moderation, so the column names the actor and its role rather than
+                    claiming every row was an administrator. */}
+                <th>Actor</th>
                 <th>Action</th>
                 <th>Entity Target</th>
                 <th>Entity ID</th>
@@ -169,6 +181,7 @@ export default function AdminAuditLogsPage() {
                           </div>
                           <div style={{ fontSize: 11, color: '#64748b' }}>
                             {log.adminUser?.email || log.adminUserId}
+                            {log.adminUser?.role ? ` · ${String(log.adminUser.role).toLowerCase()}` : ''}
                           </div>
                         </div>
                       </div>

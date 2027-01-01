@@ -17,6 +17,7 @@ import {
 import { getRFQById, acceptRFQ, rejectRFQ } from '../../services/rfqService';
 import { getOffers } from '../../services/offerService';
 import { normalizeOffer, normalizeRFQ } from '../../utils/offerShape';
+import { unitLabel } from '../../utils/units.js';
 import { checkContactGuard } from '../../utils/contactGuard';
 import styles from './OfferDetail.module.css';
 
@@ -73,11 +74,11 @@ function AcceptedState({ offer, onGoBack }) {
         </div>
         <div className={styles.dealRow}>
           <span className={styles.dealLabel}>Quantity</span>
-          <span className={styles.dealValue}>{offer.quantity?.toLocaleString('en-IN')} {Number(offer.quantity) === 1 ? 'unit' : 'units'}</span>
+          <span className={styles.dealValue}>{offer.quantity?.toLocaleString('en-IN')} {unitLabel(offer.unit, offer.quantity)}</span>
         </div>
         <div className={styles.dealRow}>
           <span className={styles.dealLabel}>Agreed Price</span>
-          <span className={`${styles.dealValue} ${styles.dealValueGreen}`}>{fmtPrice(agreedPrice)} / unit</span>
+          <span className={`${styles.dealValue} ${styles.dealValueGreen}`}>{fmtPrice(agreedPrice)} / {unitLabel(offer.unit, 2)}</span>
         </div>
         {total && (
           <div className={styles.dealRow}>
@@ -498,10 +499,10 @@ const validateCounter = () => {
                   <div className={styles.productMeta}>
                     <span className={styles.productMetaRow}>
                       <Package size={12} />
-                      Available: <strong>{offer.availableQty?.toLocaleString('en-IN')} {Number(offer.availableQty) === 1 ? 'unit' : 'units'}</strong>
+                      Available: <strong>{offer.availableQty?.toLocaleString('en-IN')} {unitLabel(offer.unit, offer.availableQty)}</strong>
                     </span>
                     <span className={styles.productMetaRow}>
-                      Listed at: <strong>{fmtPrice(offer.listedPrice)} / unit</strong>
+                      Listed at: <strong>{fmtPrice(offer.listedPrice)} / {unitLabel(offer.unit, 2)}</strong>
                     </span>
                     <span className={styles.productMetaRow}>
                       Seller: <strong>{offer.sellerName}</strong>
@@ -521,7 +522,7 @@ const validateCounter = () => {
                 </div>
                 <div className={styles.dataRow}>
                   <span className={styles.dataLabel}>Quantity</span>
-                  <span className={styles.dataValue}>{offer.quantity?.toLocaleString('en-IN')} {Number(offer.quantity) === 1 ? 'unit' : 'units'}</span>
+                  <span className={styles.dataValue}>{offer.quantity?.toLocaleString('en-IN')} {unitLabel(offer.unit, offer.quantity)}</span>
                 </div>
                 <div className={styles.dataRow}>
                   <span className={styles.dataLabel}>
@@ -529,12 +530,12 @@ const validateCounter = () => {
                   </span>
                   <span className={`${styles.dataValueLg} ${styles.dataValueGreen}`}>
                     {fmtPrice(effectivePrice)}
-                    {effectivePrice != null && <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: 'var(--color-gray-400)' }}> / unit</span>}
+                    {effectivePrice != null && <span style={{ fontSize: '0.75rem', fontWeight: 'normal', color: 'var(--color-gray-400)' }}> / {unitLabel(offer.unit, 2)}</span>}
                   </span>
                 </div>
                 <div className={styles.dataRow}>
                   <span className={styles.dataLabel}>Listed Price</span>
-                  <span className={styles.dataValue}>{fmtPrice(offer.listedPrice)} / unit</span>
+                  <span className={styles.dataValue}>{fmtPrice(offer.listedPrice)} / {unitLabel(offer.unit, 2)}</span>
                 </div>
                 {totalValue && (
                   <div className={styles.dataRow} style={{ gridColumn: '1 / -1' }}>
@@ -674,7 +675,7 @@ const validateCounter = () => {
                     {event.price != null && (
                       <span>
                         <span className={styles.timelinePrice}>{fmtPrice(event.price)}</span>
-                        <span className={styles.timelineQty}>× {event.quantity} {Number(event.quantity) === 1 ? 'unit' : 'units'}</span>
+                        <span className={styles.timelineQty}>× {event.quantity} {unitLabel(offer.unit, event.quantity)}</span>
                       </span>
                     )}
                     {event.message && (
@@ -725,8 +726,8 @@ const validateCounter = () => {
                   <span style={{ fontSize: '0.8rem', color: '#047857' }}>{sellerQuote.status}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', margin: '8px 0 0', fontSize: '0.9rem', color: '#0f172a' }}>
-                  <span><strong>{fmtINR(Number(sellerQuote.offerPrice) || 0)}</strong> per unit</span>
-                  <span>for <strong>{sellerQuote.quantity}</strong> {sellerQuote.quantity === 1 ? 'unit' : 'units'}</span>
+                  <span><strong>{fmtINR(Number(sellerQuote.offerPrice) || 0)}</strong> per {unitLabel(sellerQuote.unit, 2)}</span>
+                  <span>for <strong>{sellerQuote.quantity}</strong> {unitLabel(sellerQuote.unit, sellerQuote.quantity)}</span>
                   {sellerQuote.offerPrice && sellerQuote.quantity ? (
                     <span>total <strong>{fmtINR(Number(sellerQuote.offerPrice) * Number(sellerQuote.quantity))}</strong> before GST</span>
                   ) : null}
@@ -830,7 +831,7 @@ const validateCounter = () => {
                       <div style={{ fontSize: '0.85rem', color: '#059669', fontWeight: 700, padding: '6px 0' }}>
                         Total Offer Value: {fmtINR(amountOf(sendOfferForm.offerPrice) * Number(sendOfferForm.quantity))}
                         <span style={{ color: '#6b7280', fontWeight: 400, marginLeft: 8 }}>
-                          ({Number(sendOfferForm.quantity).toLocaleString('en-IN')} {Number(sendOfferForm.quantity) === 1 ? 'unit' : 'units'} × ₹{Number(sendOfferForm.offerPrice).toLocaleString('en-IN')})
+                          ({Number(sendOfferForm.quantity).toLocaleString('en-IN')} {unitLabel(offer.unit, sendOfferForm.quantity)} × ₹{Number(sendOfferForm.offerPrice).toLocaleString('en-IN')})
                         </span>
                       </div>
                     )}
@@ -900,7 +901,7 @@ const validateCounter = () => {
                 {confirmAction === 'accept' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
                     <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
-                      Confirm: accept this request at {fmtPrice(effectivePrice)} / unit (excl. GST) for {offer.quantity} {Number(offer.quantity) === 1 ? 'unit' : 'units'}? GST is added on the order at the rate for this category, and this creates the order.
+                      Confirm: accept this request at {fmtPrice(effectivePrice)} / {unitLabel(offer.unit, 2)} (excl. GST) for {offer.quantity} {unitLabel(offer.unit, offer.quantity)}? GST is added on the order at the rate for this category, and this creates the order.
                     </p>
                     <label htmlFor="accept-address-rfq" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
                       Delivery address for this order
@@ -996,7 +997,7 @@ const validateCounter = () => {
             {confirmAction === 'accept' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <p style={{ margin: 0, fontSize: '0.9rem', color: '#374151', fontWeight: 600 }}>
-                  Confirm: Accept this {offer.type} at {fmtPrice(effectivePrice)} / unit (excl. GST)? GST is added on the order.
+                  Confirm: Accept this {offer.type} at {fmtPrice(effectivePrice)} / {unitLabel(offer.unit, 2)} (excl. GST)? GST is added on the order.
                 </p>
                 <label htmlFor="accept-address" style={{ fontSize: '0.82rem', color: '#4b5563', fontWeight: 600 }}>
                   Delivery address for this order

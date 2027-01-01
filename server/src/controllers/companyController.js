@@ -55,19 +55,26 @@ export const companyController = {
       }
 
       const existing = await getCompanyForUser(req.user.id);
-      const data = {
-        companyName,
-        city: city || null,
-        state: state || null,
-        pan: pan || null,
-        businessType: businessType || null,
-        billingAddress: billingAddress || null,
-        warehouseAddress: warehouseAddress || null,
-      };
+      const all = { companyName, city, state, pan, businessType, billingAddress, warehouseAddress };
+      // A field the caller did not send is left alone. The settings page saves only the business
+      // name, city and state, and this update used to write null over the PAN, the warehouse
+      // address, the billing address and the business type - a partial save wiped a seller's
+      // tax and dispatch details.
+      const data = Object.fromEntries(
+        Object.entries(all)
+          .filter(([, value]) => value !== undefined)
+          .map(([key, value]) => [key, value === '' ? null : value])
+      );
 
       const company = existing
         ? await db.company.update({ where: { id: existing.id }, data })
-        : await db.company.create({ data: { ...data, members: { connect: { id: req.user.id } } } });
+        : await db.company.create({
+            data: {
+              ...data,
+              companyName: companyName || 'Unnamed business',
+              members: { connect: { id: req.user.id } },
+            },
+          });
 
       if (!existing) {
         await db.user.update({ where: { id: req.user.id }, data: { companyId: company.id } });

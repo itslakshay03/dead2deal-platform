@@ -934,7 +934,11 @@ export const adminController = {
 
       // The filter menus are built from the log itself, so a new action type appears in them the
       // first time it is written instead of waiting for someone to edit the page.
-      const facets = await auditLogRepository.facets().catch(() => ({ actions: [], entityTypes: [] }));
+      const rawFacets = await auditLogRepository.facets().catch(() => ({ actions: [], entityTypes: [] }));
+      const facets = {
+        actions: (rawFacets.actions || []).map((value) => ({ value, count: null })),
+        entityTypes: (rawFacets.entityTypes || []).map((value) => ({ value, count: null })),
+      };
 
       return res.status(200).json({
         success: true,

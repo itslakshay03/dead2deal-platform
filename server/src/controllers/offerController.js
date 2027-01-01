@@ -126,6 +126,15 @@ export async function createOffer(req, res, next) {
       });
     }
 
+    // Quoting a listing that is no longer on the market is a dead end: the accept path refuses
+    // it, so the buyer would receive a quote nobody can act on.
+    if (rfq.inventoryItem && rfq.inventoryItem.status !== 'ACTIVE') {
+      return res.status(409).json({
+        success: false,
+        message: 'This listing is no longer available for ordering.',
+      });
+    }
+
     // Anti-circumvention: ADMIN is exempt; all other roles must keep
     // communication within the platform.
     if (req.user.role !== 'ADMIN' && validatedData.message) {

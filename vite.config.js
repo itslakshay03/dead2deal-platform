@@ -12,7 +12,7 @@ const SPA_ROUTES = [
   'dashboard', 'admin', 'about', 'contact', 'faq', 'terms', 'privacy', 'refund-policy',
   'returns', 'shipping', 'cookies', 'grievance', 'how-it-works', 'resources', 'cart',
   'wishlist', 'login', 'signup', 'register', 'admin-login', 'forgot-password', 'reset-password',
-  'verify-email', 'profile', 'settings', 'notifications', 'demand',
+  'verify-email', 'profile', 'settings', 'notifications', 'demand', 'buyer-dashboard',
 ]
 
 // Every route used to ship the same <title> and description until React ran, so a crawler or a
