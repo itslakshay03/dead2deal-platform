@@ -49,12 +49,17 @@ export const companyController = {
   async upsert(req, res, next) {
     try {
       const { companyName, city, state, pan, businessType, billingAddress, warehouseAddress, gstin, legalName } = req.body || {};
-      if (!companyName) return res.status(400).json({ success: false, message: 'A company name is required.' });
-      if (String(companyName).trim().length > 200) {
+      if (companyName !== undefined && String(companyName).trim().length > 200) {
         return res.status(400).json({ success: false, message: 'A company name cannot be longer than 200 characters.' });
       }
 
       const existing = await getCompanyForUser(req.user.id);
+      // A company name is only needed to create the record. Requiring it on every update meant a
+      // form that changes one field - the profile's city, for instance - was refused with "A
+      // company name is required" and nothing was saved.
+      if (!existing && !companyName) {
+        return res.status(400).json({ success: false, message: 'A company name is required.' });
+      }
       const all = { companyName, city, state, pan, businessType, billingAddress, warehouseAddress };
       // A field the caller did not send is left alone. The settings page saves only the business
       // name, city and state, and this update used to write null over the PAN, the warehouse
