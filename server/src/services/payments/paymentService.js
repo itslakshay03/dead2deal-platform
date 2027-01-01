@@ -300,11 +300,23 @@ export async function releasePayment({ paymentId, actorId, actorRole }) {
     throw new PaymentStateError('This order has an open dispute, so funds cannot be released until an admin resolves it.');
   }
 
+  // The payout is the taxable value of the goods less the commission and the GST on it. Goods GST
+  // is collected for the government and is not the seller's money - the seller's own order page
+  // says so - but the payout used to be computed on the whole payment, which handed the seller the
+  // goods GST as well and charged commission on it: the page said "You receive Rs. 8,704.25" and
+  // the ledger paid out Rs. 10,271.01 on the same order.
+  const goodsGst = payment.order.goodsGstAmount === null || payment.order.goodsGstAmount === undefined
+    ? 0
+    : Number(payment.order.goodsGstAmount);
+  const taxableValue = payment.order.subtotal === null || payment.order.subtotal === undefined
+    ? Math.max(Number(payment.amount) - goodsGst, 0)
+    : Number(payment.order.subtotal);
+
   // The order's own frozen rates win. A deal struck when the commission was 5% pays out at 5%
   // even if the platform has since changed it; the settings are the fallback only for orders
   // created before the breakdown existed, which carry null.
   const payout = computePayout({
-    grossAmount: payment.amount,
+    grossAmount: taxableValue,
     commissionPercent:
       payment.order.commissionPercent !== null && payment.order.commissionPercent !== undefined
         ? payment.order.commissionPercent.toString()

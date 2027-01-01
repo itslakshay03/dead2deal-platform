@@ -423,3 +423,45 @@ test('the payment config endpoint says what is still missing', async () => {
     await prisma.$disconnect();
   }
 });
+
+test('the payout is the taxable value, not the goods GST the buyer paid', async () => {
+  const { server, baseUrl, close } = await startTestServer();
+  const api = makeApi(baseUrl);
+  try {
+    // A taxed category, so the order carries a goods GST line the seller is not owed.
+    const { setGoodsGstRates } = await import('../src/services/platformSettings.js');
+    await setGoodsGstRates({ 'Industrial Machinery': 18 });
+
+    const p = await seedParties(api, { unitPrice: 1000 });
+    const { order, payment } = await makePayment(api, p, 5);
+    assert.ok(Number(order.goodsGstAmount) > 0, 'the order carries goods GST');
+
+    const { raw, eventId } = capturedBody(payment);
+    const signed = await fetch(`${baseUrl}/payments/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-razorpay-signature': sign(raw), 'x-razorpay-event-id': eventId },
+      body: raw,
+    });
+    assert.equal(signed.status, 200);
+
+    await deliver(api, p, order.id);
+    const released = await api('POST', `/payments/${payment.id}/release`, { token: p.buyerToken });
+    assert.equal(released.status, 200, JSON.stringify(released.body));
+
+    const fresh = await prisma.order.findUnique({ where: { id: order.id } });
+    const ledger = await prisma.payoutLedger.findUnique({ where: { paymentId: payment.id } });
+    assert.equal(Number(ledger.gross), Number(fresh.subtotal), 'the seller is paid on the taxable value');
+    assert.equal(
+      Number(ledger.net),
+      Number((Number(fresh.subtotal) - Number(fresh.commissionAmount) - Number(fresh.gstAmount)).toFixed(2)),
+      'the payout is the taxable value less the commission and the GST on it, the same figure the seller page shows'
+    );
+    assert.ok(Number(ledger.net) < Number(fresh.totalAmount) - Number(fresh.goodsGstAmount),
+      'the goods GST is not paid out to the seller');
+
+    await setGoodsGstRates({ 'Industrial Machinery': 0 });
+  } finally {
+    await close();
+    await prisma.$disconnect();
+  }
+});
