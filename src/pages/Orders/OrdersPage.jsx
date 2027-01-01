@@ -28,7 +28,7 @@ const th = { textAlign: 'left', fontSize: 12, fontWeight: 700, color: '#6b7280',
 // Numbers, ids and badges must not break mid-token: "₹22,420.0 / 0" and "CANCELLE / D" were the
 // result of wrapping every cell anywhere. Only the item title is allowed to wrap.
 const td = { padding: '11px 5px', borderTop: '1px solid #f3f4f6', fontSize: 14, color: '#111827', verticalAlign: 'top', whiteSpace: 'nowrap' };
-const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 112 };
+const tdWrap = { ...td, whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: 96 };
 // The action column used to be pinned to the right edge with position:sticky. Once the table was
 // wider than its card that pin sat on top of the payment and placed cells and cut their headers
 // ("P…"), so the pin is gone: the whole row scrolls together inside the card instead.
@@ -328,7 +328,10 @@ export default function OrdersPage() {
                         <div style={actionStack}>
                         {isSeller && ['PROCESSING', 'IN_TRANSIT'].includes(order.status) && (
                           dispatch?.orderId === order.id ? (
-                            <div id={`dispatch-form-${order.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 215 }}>
+                            {/* 170, not 215: at 1280 the action column was 40px wider than the
+                                card, so the Cancel button sat on the card's edge. The buttons wrap
+                                under each other when the column is this narrow. */}
+                            <div id={`dispatch-form-${order.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 170 }}>
                               <label style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 600 }}>
                                 Carrier
                                 <input
@@ -349,7 +352,7 @@ export default function OrdersPage() {
                                   style={{ display: 'block', width: '100%', marginTop: 3, padding: '5px 8px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 12.5 }}
                                 />
                               </label>
-                              <div style={{ display: 'flex', gap: 6 }}>
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                 <button
                                   type="button"
                                   id="dispatch-confirm"
@@ -371,7 +374,7 @@ export default function OrdersPage() {
                               {/* Wrapped, not one long line: the sentence is wider than the action
                                   column, and a nowrap line pushed the table past the card so its
                                   second half was cut off at the right edge at 1280. */}
-                              <span style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.35, whiteSpace: 'normal', maxWidth: 215 }}>
+                              <span style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.35, whiteSpace: 'normal', maxWidth: 170 }}>
                                 Optional. The buyer sees these on the order and can track the parcel.
                               </span>
                               {dispatch.error && <span role="alert" style={{ fontSize: 11.5, color: '#b91c1c' }}>{dispatch.error}</span>}
