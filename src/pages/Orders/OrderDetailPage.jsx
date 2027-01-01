@@ -287,10 +287,14 @@ export default function OrderDetailPage() {
   };
 
   const events = Array.isArray(order.statusEvents) ? order.statusEvents : [];
-  // The seller owns the dispatch record; the desk can correct it too. A cancelled or completed
-  // order is closed, so there is nothing left to correct there.
+  // The seller owns the dispatch record; the desk can correct it too. Only a cancelled order is
+  // closed to it. A completed order still takes a correction (the API always did), and an order
+  // taken to delivered with nothing recorded can still have the details added: the record is the
+  // buyer's account of what arrived, and hiding the control left it empty for good.
   const canEditTracking = ['seller', 'admin'].includes(String(user?.role || '').toLowerCase())
-    && !['CANCELLED', 'COMPLETED'].includes(String(order.status || ''));
+    && String(order.status || '') !== 'CANCELLED';
+  const dispatchDelivered = ['DELIVERED', 'COMPLETED'].includes(String(order.status || ''));
+  const hasDispatch = Boolean(order.carrier || order.trackingNumber);
   const isSeller = Boolean(order.sellerId && user?.id && order.sellerId === user.id);
   const item = order.inventoryItem || {};
   const badge = STATUS_STYLE[order.status] || STATUS_STYLE.PROCESSING;
@@ -397,11 +401,17 @@ export default function OrderDetailPage() {
           )}
         </div>
 
-        {(order.carrier || order.trackingNumber) && (
+        {(hasDispatch || canEditTracking) && (
           <div style={{ marginTop: 12, fontSize: 13, color: '#374151', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <Truck size={15} />
-            {order.carrier || 'Carrier not given'}
-            {order.trackingNumber ? ` · ${order.trackingNumber}` : ''}
+            {hasDispatch ? (
+              <>
+                {order.carrier || 'Carrier not given'}
+                {order.trackingNumber ? ` · ${order.trackingNumber}` : ''}
+              </>
+            ) : (
+              <span style={{ color: '#64748b' }}>No dispatch details recorded on this order.</span>
+            )}
             {canEditTracking && (
               <button
                 type="button"
@@ -416,7 +426,7 @@ export default function OrderDetailPage() {
                 })}
                 style={{ padding: '4px 10px', borderRadius: 7, border: '1px solid #e2e8f0', background: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: 12.5 }}
               >
-                {trackState.open ? 'Close' : 'Correct tracking'}
+                {trackState.open ? 'Close' : hasDispatch ? 'Correct tracking' : 'Add dispatch details'}
               </button>
             )}
           </div>
@@ -424,7 +434,9 @@ export default function OrderDetailPage() {
 
         {canEditTracking && trackState.open && (
           <div style={{ marginTop: 10, padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: 10, background: '#f8fafc' }}>
-            <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Correct the dispatch details</p>
+            <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+              {hasDispatch ? 'Correct the dispatch details' : 'Add the dispatch details'}
+            </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <label style={{ fontSize: 12.5, color: '#374151' }}>
                 Carrier
@@ -446,22 +458,36 @@ export default function OrderDetailPage() {
               </label>
             </div>
             <p style={{ margin: '8px 0 0', fontSize: 12.5, color: '#64748b' }}>
-              Leave both empty to remove them. Once the order is delivered the details can be corrected but not removed.
+              {dispatchDelivered
+                ? 'This order is already delivered, so its dispatch details can be corrected but not removed: enter both the carrier and the tracking number.'
+                : 'Leave both empty to remove them.'}
             </p>
             {trackState.error && <p role="alert" style={{ margin: '6px 0 0', fontSize: 12.5, color: '#b91c1c' }}>{trackState.error}</p>}
-            {trackState.notice && <p style={{ margin: '6px 0 0', fontSize: 12.5, color: '#047857' }}>{trackState.notice}</p>}
             <button
               type="button"
               id="save-tracking-btn"
               disabled={trackState.busy}
               onClick={async () => {
+                const carrier = trackState.carrier.trim();
+                const trackingNumber = trackState.trackingNumber.trim();
+                const before = {
+                  carrier: String(order.carrier || '').trim(),
+                  trackingNumber: String(order.trackingNumber || '').trim(),
+                };
+                // Saving the panel without touching anything used to append a "Tracking corrected to
+                // X" row to the timeline, so the history claimed a correction that never happened.
+                if (carrier === before.carrier && trackingNumber === before.trackingNumber) {
+                  setTrackState((t) => ({ ...t, busy: false, open: false, error: '', notice: 'Nothing changed, so nothing was saved.' }));
+                  return;
+                }
+                if (dispatchDelivered && (!carrier || !trackingNumber)) {
+                  setTrackState((t) => ({ ...t, busy: false, error: 'A delivered order keeps its dispatch record: enter both the carrier and the tracking number.' }));
+                  return;
+                }
                 setTrackState((t) => ({ ...t, busy: true, error: '', notice: '' }));
                 try {
                   // No status in the body: this is a correction, not a move.
-                  await updateOrderStatus(order.id, {
-                    trackingNumber: trackState.trackingNumber,
-                    carrier: trackState.carrier,
-                  });
+                  await updateOrderStatus(order.id, { trackingNumber, carrier });
                   await loadOrder().catch(() => null);
                   setTrackState((t) => ({ ...t, busy: false, open: false, notice: 'Dispatch details updated.' }));
                 } catch (err) {
@@ -473,6 +499,11 @@ export default function OrderDetailPage() {
               {trackState.busy ? 'Saving…' : 'Save dispatch details'}
             </button>
           </div>
+        )}
+        {/* Outside the panel: the panel closes on a successful save, and a message inside it went
+            with it, so the seller was left with no word on whether the save landed. */}
+        {trackState.notice && (
+          <p role="status" style={{ margin: '8px 0 0', fontSize: 12.5, color: '#047857' }}>{trackState.notice}</p>
         )}
       </div>
 

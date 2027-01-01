@@ -45,6 +45,10 @@ export default function OrdersPage() {
   const [payments, setPayments] = useState({});
   const [payMode, setPayMode] = useState('test');
   const [notice, setNotice] = useState('');
+  // The dispatch details belong to the move itself: the API has always taken a carrier and a
+  // tracking number on a status change, but this list sent only the status, so an order that never
+  // had tracking had no way to get any from the seller's screens.
+  const [dispatch, setDispatch] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -66,15 +70,37 @@ export default function OrdersPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const changeStatus = async (id, status) => {
-    setBusyId(id);
+  const openDispatch = (order, status) => {
+    setError('');
+    setNotice('');
+    setDispatch({
+      orderId: order.id,
+      status,
+      carrier: order.carrier || '',
+      trackingNumber: order.trackingNumber || '',
+      busy: false,
+      error: '',
+    });
+  };
+
+  const confirmDispatch = async () => {
+    if (!dispatch) return;
+    const carrier = dispatch.carrier.trim();
+    const trackingNumber = dispatch.trackingNumber.trim();
+    // Only what was filled in is sent: an empty field must not clear a number already on record
+    // when the seller is only moving the order along.
+    const body = { status: dispatch.status };
+    if (carrier) body.carrier = carrier;
+    if (trackingNumber) body.trackingNumber = trackingNumber;
+    setDispatch((d) => ({ ...d, busy: true, error: '' }));
     try {
-      await updateOrderStatus(id, { status });
+      await updateOrderStatus(dispatch.orderId, body);
+      const label = dispatch.status === 'DELIVERED' ? 'delivered' : 'in transit';
+      setDispatch(null);
+      setNotice(`Order marked ${label}.`);
       await load();
     } catch (err) {
-      setError(err.message || 'The order could not be updated.');
-    } finally {
-      setBusyId('');
+      setDispatch((d) => (d ? { ...d, busy: false, error: err?.message || 'The order could not be updated.' } : d));
     }
   };
 
@@ -300,17 +326,64 @@ export default function OrdersPage() {
                       </td>
                       <td style={tdAction}>
                         <div style={actionStack}>
-                        {isSeller && order.status === 'PROCESSING' && (
-                          <button onClick={() => changeStatus(order.id, 'IN_TRANSIT')} disabled={busyId === order.id}
-                            style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
-                            Mark in transit
-                          </button>
-                        )}
-                        {isSeller && order.status === 'IN_TRANSIT' && (
-                          <button onClick={() => changeStatus(order.id, 'DELIVERED')} disabled={busyId === order.id}
-                            style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}>
-                            Mark delivered
-                          </button>
+                        {isSeller && ['PROCESSING', 'IN_TRANSIT'].includes(order.status) && (
+                          dispatch?.orderId === order.id ? (
+                            <div id={`dispatch-form-${order.id}`} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 215 }}>
+                              <label style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 600 }}>
+                                Carrier
+                                <input
+                                  id="dispatch-carrier"
+                                  value={dispatch.carrier}
+                                  onChange={(e) => setDispatch((d) => ({ ...d, carrier: e.target.value, error: '' }))}
+                                  placeholder="Delhivery, Blue Dart…"
+                                  style={{ display: 'block', width: '100%', marginTop: 3, padding: '5px 8px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 12.5 }}
+                                />
+                              </label>
+                              <label style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 600 }}>
+                                Tracking number
+                                <input
+                                  id="dispatch-tracking-number"
+                                  value={dispatch.trackingNumber}
+                                  onChange={(e) => setDispatch((d) => ({ ...d, trackingNumber: e.target.value, error: '' }))}
+                                  placeholder="AWB number"
+                                  style={{ display: 'block', width: '100%', marginTop: 3, padding: '5px 8px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 12.5 }}
+                                />
+                              </label>
+                              <div style={{ display: 'flex', gap: 6 }}>
+                                <button
+                                  type="button"
+                                  id="dispatch-confirm"
+                                  onClick={confirmDispatch}
+                                  disabled={dispatch.busy}
+                                  style={{ border: '1px solid #047857', background: dispatch.busy ? '#94a3b8' : '#047857', color: '#fff', borderRadius: 8, padding: '5px 10px', fontWeight: 700, cursor: dispatch.busy ? 'default' : 'pointer', fontSize: 12.5 }}
+                                >
+                                  {dispatch.busy ? 'Saving…' : dispatch.status === 'DELIVERED' ? 'Confirm delivered' : 'Confirm in transit'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDispatch(null)}
+                                  disabled={dispatch.busy}
+                                  style={{ border: '1px solid #e5e7eb', background: '#fff', color: '#0f172a', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer', fontSize: 12.5 }}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                              <span style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.35 }}>
+                                Optional. The buyer sees these on the order and can track the parcel.
+                              </span>
+                              {dispatch.error && <span role="alert" style={{ fontSize: 11.5, color: '#b91c1c' }}>{dispatch.error}</span>}
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              id={`mark-${order.status === 'PROCESSING' ? 'in-transit' : 'delivered'}-${order.id}`}
+                              onClick={() => openDispatch(order, order.status === 'PROCESSING' ? 'IN_TRANSIT' : 'DELIVERED')}
+                              disabled={busyId === order.id}
+                              style={{ border: '1px solid #059669', background: '#fff', color: '#059669', borderRadius: 8, padding: '5px 10px', fontWeight: 600, cursor: 'pointer' }}
+                            >
+                              {order.status === 'PROCESSING' ? 'Mark in transit' : 'Mark delivered'}
+                            </button>
+                          )
                         )}
                         {!isSeller && order.status === 'DELIVERED' && (
                           <button onClick={() => confirmDelivery(order)} disabled={busyId === order.id}
@@ -318,8 +391,16 @@ export default function OrdersPage() {
                             Confirm received
                           </button>
                         )}
-                        {((isSeller && ['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(order.status)) ||
-                          (!isSeller && ['COMPLETED', 'CANCELLED'].includes(order.status))) && (
+                        {isSeller && ['DELIVERED', 'COMPLETED'].includes(order.status) && (
+                          <Link
+                            to={`/orders/${order.id}`}
+                            style={{ color: '#059669', fontWeight: 700, textDecoration: 'none', fontSize: 12 }}
+                          >
+                            Dispatch details
+                          </Link>
+                        )}
+                        {((isSeller && order.status === 'CANCELLED')
+                          || (!isSeller && ['COMPLETED', 'CANCELLED'].includes(order.status))) && (
                           <span style={{ color: '#9ca3af', fontSize: 12 }}>No action</span>
                         )}
                         {!isSeller && !payFor(order) && order.status !== 'CANCELLED' && (
