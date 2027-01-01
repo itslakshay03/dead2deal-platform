@@ -250,10 +250,6 @@ export default function RFQModal({ isOpen, onClose, product }) {
               Your Request for Quotation has been sent to the <strong>{product.title}</strong> seller.
               You can expect a response within 24 business hours.
             </p>
-            <div className={styles.successRef}>
-              <span>RFQ Reference</span>
-              <strong>{submittedId || `D2D-RFQ-${Date.now().toString().slice(-8)}`}</strong>
-            </div>
             <div style={{ display: 'flex', gap: 12, marginTop: 'var(--space-4)', flexWrap: 'wrap' }}>
               {submittedId && (
                 <Link

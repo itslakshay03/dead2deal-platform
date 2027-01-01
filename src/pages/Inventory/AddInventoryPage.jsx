@@ -495,8 +495,8 @@ function IntelligenceResult({ onViewInventory, onGoInventory }) {
       </div>
 
       <p className={styles.strategyText}>
-        Inventory Intelligence (demand, recommended pricing, buyer matching) is not part of this
-        release, so nothing here is scored or predicted.
+        Demand estimates, price suggestions and buyer matching are not available yet. You set the
+        price and the terms; buyers come to you through the marketplace and by RFQ.
       </p>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>

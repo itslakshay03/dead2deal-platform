@@ -57,6 +57,7 @@ export default function InventoryPage() {
   const [inventory, setInventory] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [pendingArchive, setPendingArchive] = useState(null);
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [search,    setSearch]    = useState('');
   const [statusFilter, setStatus]    = useState('All');
@@ -166,11 +167,28 @@ export default function InventoryPage() {
     // A window.confirm is suppressed in embedded browsers, which made this button look dead.
     if (pendingArchive !== id) { setPendingArchive(id); return; }
     setPendingArchive(null);
+    setLoadError('');
     try {
       await apiDeleteInventoryItem(id);
       await load();
+      return;
     } catch (err) {
-      setLoadError(err.message || 'The listing could not be removed.');
+      const message = err?.message || '';
+      // A listing that already has orders cannot be deleted, and the seller does not care about
+      // the difference: archiving means "take it off the marketplace". So fall back to Draft and
+      // say what happened.
+      if (/cannot be deleted|order/i.test(message)) {
+        try {
+          await updateInventoryStatus(id, 'DRAFT');
+          await load();
+          setNotice('Listing moved to Draft, so it is off the marketplace. Its order history stays intact.');
+          return;
+        } catch (err2) {
+          setLoadError(err2?.message || 'The listing could not be archived.');
+          return;
+        }
+      }
+      setLoadError(message || 'The listing could not be removed.');
     }
   };
 
@@ -183,6 +201,12 @@ export default function InventoryPage() {
   return (
     <DashboardLayout>
       <div className={styles.pageWrap}>
+
+        {notice && (
+          <div role="status" style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: 13.5 }}>
+            {notice}
+          </div>
+        )}
 
         {loadError && (
           <div role="alert" style={{

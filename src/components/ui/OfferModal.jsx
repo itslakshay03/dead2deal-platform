@@ -279,10 +279,6 @@ export default function OfferModal({ isOpen, onClose, product }) {
               <strong>{form.quantity} {Number(form.quantity) === 1 ? 'unit' : 'units'}</strong> has been sent to the seller on the platform.
               The seller will see it in their requests and can respond with an offer.
             </p>
-            <div className={styles.successRef}>
-              <span>Offer Reference</span>
-              <strong>{submittedId || 'Not recorded'}</strong>
-            </div>
             <div style={{ display: 'flex', gap: 12, marginTop: 'var(--space-4)', flexWrap: 'wrap' }}>
               {submittedId && (
                 <Link

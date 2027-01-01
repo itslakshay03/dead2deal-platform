@@ -184,6 +184,9 @@ export default function OfferDetailPage() {
   });
   const [sendOfferErrors, setSendOfferErrors] = useState({});
   const [offerSent, setOfferSent] = useState(false);
+  // Declared with the other hooks: it used to sit below the loading and not-found returns, which
+  // changed the hook order between renders and crashed the page.
+  const [acceptError, setAcceptError] = useState('');
 
   // Everything on this screen comes from the API. An id can be an offer or a bare RFQ
   // that has no offer on it yet, so a 404 from one is answered by asking for the other.
@@ -273,7 +276,6 @@ export default function OfferDetailPage() {
   const canRespond = !isOfferAuthor && !isRfqAuthor;
 
   /* ── Actions ── */
-  const [acceptError, setAcceptError] = useState('');
   // The listing's category, not the item's condition: the two were being printed in each other's
   // place on this page.
   const offerCategory = offer?.rfq?.inventoryItem?.category || offer?.inventoryItem?.category || offer?.category || null;
