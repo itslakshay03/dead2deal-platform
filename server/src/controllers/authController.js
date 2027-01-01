@@ -11,8 +11,10 @@ import {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
+  verifyAccessToken,
 } from '../utils/jwt.js';
-import { setSessionCookies, clearSessionCookies, readCookie, REFRESH_COOKIE } from '../utils/sessionCookies.js';
+import { setSessionCookies, clearSessionCookies, readCookie, REFRESH_COOKIE, ACCESS_COOKIE } from '../utils/sessionCookies.js';
+import { db } from '../config/db.js';
 import { userRepository } from '../repositories/userRepository.js';
 import { passwordResetService } from '../services/passwordResetService.js';
 import { sendPasswordResetEmail, sendEmailVerificationEmail, isMailConfigured } from '../utils/mailer.js';
@@ -263,6 +265,26 @@ export async function logout(req, res, next) {
     if (refreshToken) {
       await userRepository.deleteRefreshToken(refreshToken).catch(() => null);
     }
+
+    // An access token is a signed claim that stays valid until it expires, so deleting the refresh
+    // token alone left a signed-out session working for up to fifteen more minutes. The cutoff is
+    // written for the account the token names, and every token issued before it is refused.
+    const accessToken = req.headers.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.split(' ')[1]
+      : readCookie(req, ACCESS_COOKIE);
+    if (accessToken) {
+      try {
+        const decoded = verifyAccessToken(accessToken);
+        if (decoded?.id) {
+          await db.user
+            .update({ where: { id: decoded.id }, data: { tokenValidFrom: new Date() } })
+            .catch(() => null);
+        }
+      } catch {
+        // An expired or unreadable token names no session, so there is nothing to end.
+      }
+    }
+
     clearSessionCookies(req, res);
 
     res.status(200).json({

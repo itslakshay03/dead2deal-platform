@@ -106,6 +106,9 @@ class ApiClient {
       response = await fetch(url, {
         ...options,
         headers,
+        // A read after a write has to come from the server, not from a cached copy of the screen's
+        // last answer: a list could still show the old status straight after a successful change.
+        ...((options.method || 'GET').toUpperCase() === 'GET' ? { cache: 'no-store' } : {}),
         ...(controller ? { signal: controller.signal } : {}),
       });
       if (timer) clearTimeout(timer);
@@ -286,9 +289,10 @@ class ApiClient {
   async logout() {
     const refreshToken = this.getRefreshToken();
     try {
-      if (refreshToken) {
-        await this.post('/auth/logout', { refreshToken }, { headers: {} });
-      }
+      // The access token goes with it: the server ends the session it names, so the token cannot
+      // be replayed for the rest of its lifetime. Without the header it only had the refresh token
+      // to work with, and the access token stayed valid.
+      await this.post('/auth/logout', { refreshToken });
     } catch {
       // Ignore network errors on logout
     } finally {

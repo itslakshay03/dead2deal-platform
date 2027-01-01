@@ -63,6 +63,18 @@ export async function requireAuth(req, res, next) {
       });
     }
 
+    // A token issued before the account's cutoff belongs to a session that signed out. Without
+    // this, signing out only stopped the refresh: the access token kept working until it expired.
+    // Compared in whole seconds, because that is what a JWT carries: a token issued in the same
+    // second as the sign-out is a fresh sign-in, not the one that ended.
+    if (user.tokenValidFrom && decoded.iat
+      && decoded.iat < Math.floor(new Date(user.tokenValidFrom).getTime() / 1000)) {
+      return res.status(401).json({
+        success: false,
+        message: 'This session has ended. Sign in again.',
+      });
+    }
+
     // Exclude password hash from req.user
     const { password: _legacyPassword, passwordHash: _passwordHash, ...sanitizedUser } = user;
     req.user = sanitizedUser;
