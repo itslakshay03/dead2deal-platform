@@ -2,6 +2,7 @@ import { db } from '../config/db.js';
 import { stateFromGstin } from '../utils/gstStates.js';
 import userRepository from '../repositories/userRepository.js';
 import inventoryRepository from '../repositories/inventoryRepository.js';
+import { assetsOfUploader, releaseAssets } from '../services/assetCleanupService.js';
 import rfqRepository from '../repositories/rfqRepository.js';
 import offerRepository from '../repositories/offerRepository.js';
 import orderRepository from '../repositories/orderRepository.js';
@@ -464,6 +465,11 @@ export const adminController = {
         });
       }
 
+      // The account's pictures leave with it. The list is read before the transaction because the
+      // asset rows cascade away with the user, and released after it commits so a refused delete
+      // destroys nothing.
+      const assets = await assetsOfUploader(id);
+
       await db.$transaction(async (tx) => {
         await tx.notification.deleteMany({ where: { userId: id } }).catch(() => null);
         await tx.rfq.deleteMany({ where: { OR: [{ buyerId: id }, { sellerId: id }] } }).catch(() => null);
@@ -471,6 +477,8 @@ export const adminController = {
         await tx.wishlistItem?.deleteMany?.({ where: { userId: id } }).catch(() => null);
         await tx.user.delete({ where: { id } });
       });
+
+      await releaseAssets(assets);
 
       await auditLogRepository.create({
         adminUserId: req.user.id,
