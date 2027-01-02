@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, loadFixtures, dismissCookieBanner, waitForField } from './helpers.js';
+import { apiContext, loadFixtures, dismissCookieBanner, waitForField, register, createListing, uniqueWord } from './helpers.js';
 
 /**
  * The four held backlog items that only show on a page: the cookie banner over the admin sidebar,
@@ -39,7 +39,13 @@ test('M2: the cookie banner does not cover the admin sidebar Sign Out at 1600px'
 });
 
 test('L2: the cart counts lines, not units', async ({ page }) => {
-  const { buyer, listing } = loadFixtures();
+  // Its own buyer and listing: a cart belongs to the account, and the fixtures are shared with the
+  // other specs, so putting five of their listing in the cart would change what they see.
+  const api = await apiContext();
+  const seller = await register(api, 'SELLER');
+  const listing = await createListing(api, seller.token, { title: `E2E Cart Units ${uniqueWord()}`, quantity: 20, unitPrice: 400 });
+  const buyer = await register(api, 'BUYER');
+
   await page.goto('/login');
   await dismissCookieBanner(page);
   await waitForField(page, '#login-email');
@@ -56,7 +62,7 @@ test('L2: the cart counts lines, not units', async ({ page }) => {
   await page.goto('/cart');
   await page.waitForTimeout(2000);
 
-  // Ask for five of the one listing in the cart: that is still one item.
+  // Five of the one listing in the cart is still one item.
   const qty = page.locator('input[type="number"]').first();
   if (await qty.count()) {
     await qty.fill('5');
@@ -65,8 +71,10 @@ test('L2: the cart counts lines, not units', async ({ page }) => {
   }
   await page.screenshot({ path: 'test-results/shots/backlog-cart.png', fullPage: true });
   const body = await page.locator('body').innerText();
+  console.log(`cart page says: ${(body.match(/[^\n]*Cart \([^\n]*/) || [''])[0]}`);
   expect(body).toMatch(/\(\s*1 item\s*\)/i);
   expect(body).not.toMatch(/\(\s*5 items\s*\)/i);
+  await api.dispose();
 });
 
 test('L3 and N2: the gate copy reads "an admin" and an admin is sent to the desk orders', async ({ page }) => {
