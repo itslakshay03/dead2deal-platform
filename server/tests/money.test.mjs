@@ -123,16 +123,26 @@ test('accepting an offer creates the order with a server-side total and reserves
 });
 
 test('accepting an offer for more stock than exists is rejected and creates no order', async () => {
+  // A quote above stock is now refused when it is written, so the case that still reaches the
+  // acceptance path is stock that fell after the quote. That is the case this test pins: the quote
+  // stands, the stock shrinks, and accepting it fails without creating an order or moving stock.
   const parties = await seedParties(api, { quantity: 5, unitPrice: 1000 });
 
   const rfq = await api('POST', '/rfqs', {
     token: parties.buyerToken,
-    body: { inventoryItemId: parties.itemId, quantity: 10, requestedPrice: 900 },
+    body: { inventoryItemId: parties.itemId, quantity: 5, requestedPrice: 900 },
   });
   const offer = await api('POST', '/offers', {
     token: parties.sellerToken,
-    body: { rfqId: rfq.body.rfq.id, amount: 950, quantity: 10 },
+    body: { rfqId: rfq.body.rfq.id, amount: 950, quantity: 5 },
   });
+  assert.equal(offer.status, 201, JSON.stringify(offer.body));
+
+  const direct = await api('POST', '/orders', {
+    token: parties.buyerToken,
+    body: { inventoryItemId: parties.itemId, quantity: 3, shippingAddress: 'Plot 4, Noida, 201301' },
+  });
+  assert.equal(direct.status, 201, JSON.stringify(direct.body));
 
   const accepted = await api('POST', `/offers/${offer.body.offer.id}/accept`, {
     token: parties.buyerToken,
@@ -140,13 +150,13 @@ test('accepting an offer for more stock than exists is rejected and creates no o
   });
 
   assert.equal(accepted.status, 409, JSON.stringify(accepted.body));
-  assert.match(accepted.body.message, /only 5 units/i);
+  assert.match(accepted.body.message, /only 2 units/i);
 
   const item = await prisma.inventoryItem.findUnique({ where: { id: parties.itemId } });
-  assert.equal(item.quantity, 5, 'stock must not move when acceptance fails');
+  assert.equal(item.quantity, 2, 'stock must not move when acceptance fails');
 
-  const orders = await prisma.order.count({ where: { inventoryItemId: parties.itemId } });
-  assert.equal(orders, 0);
+  const offerOrders = await prisma.order.count({ where: { offerId: offer.body.offer.id } });
+  assert.equal(offerOrders, 0, 'a refused acceptance creates no order');
 });
 
 test('the two GST halves add up to the GST on the goods, to the paisa', async () => {
