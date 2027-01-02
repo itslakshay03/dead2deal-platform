@@ -35,7 +35,7 @@ export default defineConfig({
     {
       name: 'mobile',
       testMatch: /mobile\.spec\.js/,
-      use: { ...devices['iPhone 12'], viewport: { width: 390, height: 844 } },
+      use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     },
   ],
 });

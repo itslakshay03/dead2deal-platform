@@ -1,0 +1,100 @@
+import { request } from '@playwright/test';
+import { Client } from 'pg';
+import { readFileSync } from 'node:fs';
+import { LISTING_CATEGORIES } from '../../server/src/constants/categories.js';
+
+/**
+ * Shared setup for the browser flows.
+ *
+ * Accounts and listings are created through the API the same way a real client would; the browser
+ * then does the part the desk asked to see. Nothing here touches anything but the suite's own
+ * database and API.
+ */
+export const API = process.env.E2E_API_URL || 'http://127.0.0.1:5000/api';
+export const API_LOG = process.env.E2E_API_LOG || '/tmp/api.log';
+
+export const uniqueEmail = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+
+export async function apiContext() {
+  return request.newContext({ baseURL: API, extraHTTPHeaders: { Accept: 'application/json' } });
+}
+
+export async function register(api, role, overrides = {}) {
+  const email = overrides.email || uniqueEmail(role.toLowerCase());
+  const password = overrides.password || 'Passw0rd!123';
+  const res = await api.post('/auth/register', {
+    data: { email, password, name: `E2E ${role}`, role, ...overrides.body },
+  });
+  if (res.status() !== 201) throw new Error(`register ${role} failed: ${res.status()} ${await res.text()}`);
+  const body = await res.json();
+  return { email, password, token: body.accessToken, userId: body.user.id };
+}
+
+export async function createListing(api, sellerToken, overrides = {}) {
+  const res = await api.post('/inventory', {
+    headers: { Authorization: `Bearer ${sellerToken}` },
+    data: {
+      title: `E2E lot ${Date.now()}`,
+      category: 'Industrial Machinery',
+      quantity: 10,
+      unitPrice: 1000,
+      moq: 1,
+      condition: 'NEW_UNUSED',
+      status: 'ACTIVE',
+      ...overrides,
+    },
+  });
+  if (res.status() !== 201) throw new Error(`listing failed: ${res.status()} ${await res.text()}`);
+  const body = await res.json();
+  return body.item;
+}
+
+/** The order path refuses to price a category with no rate, so the suite sets the desk's rates. */
+export async function setGstRates(rate = 18) {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    const value = JSON.stringify(Object.fromEntries(LISTING_CATEGORIES.map((c) => [c, rate])));
+    await client.query(
+      `INSERT INTO "PlatformSetting" ("key", "value", "updatedAt") VALUES ($1, $2, now())
+       ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedAt" = now()`,
+      ['goods_gst_rates', value]
+    );
+    await client.query(
+      `INSERT INTO "PlatformSetting" ("key", "value", "updatedAt") VALUES ($1, $2, now())
+       ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updatedAt" = now()`,
+      ['goods_gst_rates_source', JSON.stringify('client')]
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+/** The desk's own account: a registered account promoted in the database, so no hash is invented. */
+export async function promoteToAdmin(email) {
+  const client = new Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query('UPDATE "User" SET role = \'ADMIN\' WHERE email = $1', [email]);
+  } finally {
+    await client.end();
+  }
+}
+
+/**
+ * CI sends no mail, so the confirmation and reset links are written to the API log instead. The
+ * suite reads that line back: the link is real, only its delivery is not.
+ */
+export async function readLinkFromLog(pattern, { tries = 20 } = {}) {
+  for (let i = 0; i < tries; i += 1) {
+    try {
+      const text = readFileSync(API_LOG, 'utf8');
+      const matches = [...text.matchAll(pattern)].map((m) => m[0]);
+      if (matches.length) return matches[matches.length - 1];
+    } catch {
+      /* the log may not exist yet */
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return null;
+}
