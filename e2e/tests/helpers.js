@@ -21,6 +21,10 @@ export const LISTING_CATEGORIES = [
 export const API = (process.env.E2E_API_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '') + '/';
 export const API_LOG = process.env.E2E_API_LOG || '/tmp/api.log';
 
+// Digits are avoided in listing titles: the contact-details guard reads a run of digits as a phone
+// number and refuses the listing.
+const word = () => Math.random().toString(36).replace(/[0-9]/g, '').slice(0, 6) || 'alpha';
+export const uniqueWord = word;
 export const uniqueEmail = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
 
 export async function apiContext() {
@@ -42,7 +46,7 @@ export async function createListing(api, sellerToken, overrides = {}) {
   const res = await api.post('inventory', {
     headers: { Authorization: `Bearer ${sellerToken}` },
     data: {
-      title: `E2E lot ${Date.now()}`,
+      title: `E2E lot ${word()}`,
       category: 'Industrial Machinery',
       quantity: 10,
       unitPrice: 1000,

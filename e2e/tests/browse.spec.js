@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, register, createListing, setGstRates } from './helpers.js';
+import { apiContext, register, createListing, setGstRates, uniqueWord } from './helpers.js';
 
 /**
  * The catalogue, as a visitor sees it.
@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   api = await apiContext();
   await setGstRates(18);
   const seller = await register(api, 'SELLER');
-  listing = await createListing(api, seller.token, { title: `E2E Browse Lot ${Date.now()}`, quantity: 25, unitPrice: 1000 });
+  listing = await createListing(api, seller.token, { title: `E2E Browse Lot ${uniqueWord()}`, quantity: 25, unitPrice: 1000 });
 });
 
 test.afterAll(async () => {

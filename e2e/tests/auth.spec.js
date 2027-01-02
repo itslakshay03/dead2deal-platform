@@ -16,9 +16,10 @@ test('a buyer can sign up, confirm the address and sign in', async ({ page }) =>
   await page.screenshot({ path: 'test-results/shots/signup.png' });
 
   // The page asks what the account is for first: two role cards, not the nav link of the same name.
-  const roleCard = page.locator('[class*="roleCard"]').first();
-  await expect(roleCard).toBeVisible();
-  await roleCard.click();
+  const buyCard = page.locator('[class*="roleCards"]').getByText('Buy Inventory', { exact: true });
+  await expect(buyCard).toBeVisible();
+  await buyCard.click();
+  await page.waitForTimeout(500);
 
   await page.locator('#su-name').fill('E2E Signup Buyer');
   await page.locator('#su-company').fill('E2E Signup Traders');

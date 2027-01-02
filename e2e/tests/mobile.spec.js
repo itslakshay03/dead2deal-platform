@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, register, createListing, setGstRates } from './helpers.js';
+import { apiContext, register, createListing, setGstRates, uniqueWord } from './helpers.js';
 
 /**
  * The same catalogue at 390x844: nothing may spill sideways and a listing must still open.
@@ -12,7 +12,7 @@ test.beforeAll(async () => {
   api = await apiContext();
   await setGstRates(18);
   const seller = await register(api, 'SELLER');
-  listing = await createListing(api, seller.token, { title: `E2E Mobile Lot ${Date.now()}` });
+  listing = await createListing(api, seller.token, { title: `E2E Mobile Lot ${uniqueWord()}` });
 });
 
 test.afterAll(async () => {
