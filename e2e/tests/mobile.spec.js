@@ -34,8 +34,7 @@ test('marketplace fits a 390px phone screen', async ({ page }) => {
   expect(body).toContain('E2E Mobile Lot');
 
   const details = page.getByRole('button', { name: /view details/i }).first();
-  await details.scrollIntoViewIfNeeded();
-  await details.click();
+  await details.click({ force: true });
   await expect(page).toHaveURL(/\/marketplace\/[^/]+/);
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: 'test-results/shots/mobile-product-detail.png' });

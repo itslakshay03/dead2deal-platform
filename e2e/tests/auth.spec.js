@@ -56,6 +56,7 @@ test('a buyer can sign up, confirm the address and sign in', async ({ page }) =>
 
   // Now sign in with the same account.
   await page.goto('/login');
+  await expect(page.locator('#login-email')).toBeVisible({ timeout: 20000 });
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
   await page.locator('#login-password').press('Enter');
@@ -74,6 +75,7 @@ test('a wrong password is refused in the browser', async ({ page }) => {
   await api.dispose();
 
   await page.goto('/login');
+  await expect(page.locator('#login-email')).toBeVisible({ timeout: 20000 });
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill('NotThePassword!1');
   await page.locator('#login-password').press('Enter');

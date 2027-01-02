@@ -30,7 +30,7 @@ test('marketplace lists the catalogue and opens a listing', async ({ page }) => 
   const countLine = page.getByText(/Showing \d+ of \d+ listings?/i);
   await expect(countLine).toBeVisible();
   const text = await countLine.textContent();
-  const total = Number((text.match(/of (\d+) listings/i) || [])[1]);
+  const total = Number((text.match(/of (\d+) listings?/i) || [])[1]);
   expect(total, `catalogue total from "${text}"`).toBeGreaterThan(0);
 
   await expect(page.getByText(listing.title).first()).toBeVisible();
