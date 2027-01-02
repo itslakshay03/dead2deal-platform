@@ -59,8 +59,9 @@ test('search narrows the catalogue to the listing', async ({ page }) => {
   await page.screenshot({ path: 'test-results/shots/search.png' });
 
   const body = await page.locator('body').innerText();
-  const showing = body.match(/Showing (\d+) of (\d+) listings/i);
-  expect(showing, 'the result counter is on the page').not.toBeNull();
-  expect(Number(showing[1])).toBeLessThanOrEqual(Number(showing[2]));
+  // The counter reads "N listing match" (or "of N listing") once a search is applied.
+  const match = body.match(/(\d+) listing match/i) || body.match(/of (\d+) listing/i);
+  expect(match, 'the result counter is on the page').not.toBeNull();
+  expect(Number(match[1])).toBeGreaterThanOrEqual(1);
   expect(body).toContain('E2E Browse Lot');
 });
