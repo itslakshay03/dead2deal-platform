@@ -38,6 +38,8 @@ export default function ProtectedRoute({ children, requiredRole }) {
     // Signed in, but this page is not for this account. A silent redirect to the home page reads
     // as a broken link: say what the page is for and offer the way on.
     const userRole = role?.toLowerCase();
+    // "a admin" was on screen. The article follows the sound, not the spelling.
+    const article = (word) => (/^[aeiou]/i.test(word || '') ? 'an' : 'a');
     const home = userRole === 'admin' ? '/admin' : (userRole === 'seller' ? '/dashboard' : '/buyer-dashboard');
     const page = requiredRole === 'seller' ? 'the seller workspace' : 'the buyer demand board';
     return (
@@ -46,7 +48,7 @@ export default function ProtectedRoute({ children, requiredRole }) {
           This page is for {requiredRole} accounts
         </h1>
         <p style={{ color: '#475569', fontSize: 14.5, lineHeight: 1.6, margin: '0 0 18px' }}>
-          You are signed in as a {userRole || 'visitor'}, and {page} belongs to a {requiredRole} account.
+          You are signed in as {article(userRole)} {userRole || 'visitor'}, and {page} belongs to {article(requiredRole)} {requiredRole} account.
           Your own workspace is one click away.
         </p>
         <a href={home} style={{ display: 'inline-block', background: '#0b7a4b', color: '#fff', textDecoration: 'none', padding: '10px 18px', borderRadius: 9, fontWeight: 700 }}>

@@ -43,6 +43,9 @@ const when = (value) =>
  */
 
 function Row({ label, value, strong }) {
+  // Same reason as the list: the desk's own order screen is /admin/orders.
+  if (isAdmin) return <Navigate to="/admin/orders" replace />;
+
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
       <span style={{ color: strong ? '#0f172a' : '#374151', fontWeight: strong ? 700 : 400 }}>{label}</span>
@@ -52,7 +55,7 @@ function Row({ label, value, strong }) {
 }
 
 export default function OrderDetailPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   const { id } = useParams();
   const [state, setState] = useState({ loading: true, order: null, error: '' });

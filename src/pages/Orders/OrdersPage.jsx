@@ -1,6 +1,6 @@
 import { sellerPayout } from '../../utils/money';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Package, ArrowRight } from 'lucide-react';
 import DashboardLayout from '../SellerDashboard/DashboardLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -37,7 +37,8 @@ const tdAction = { ...td, paddingLeft: 10 };
 const actionStack = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6 };
 
 export default function OrdersPage() {
-  const { isSeller } = useAuth();
+  const { isSeller, isAdmin } = useAuth();
+
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -187,6 +188,11 @@ export default function OrdersPage() {
     if (!party) return '—';
     return party.company?.companyName || party.name || party.email;
   };
+
+  // The operations desk has its own orders screen. An admin who opened /orders (a link in the
+  // seller portal, a bookmark, a pasted URL) was shown the seller workspace with the seller
+  // sidebar and seller actions, which is not their account's screen.
+  if (isAdmin) return <Navigate to="/admin/orders" replace />;
 
   return (
     <DashboardLayout>

@@ -397,11 +397,27 @@ export async function refreshToken(req, res, next) {
     };
 
     const newAccessToken = generateAccessToken(tokenPayload);
-    setSessionCookies(req, res, { accessToken: newAccessToken });
+
+    // Rotation: the token that was just used is retired and a fresh one takes its place. A refresh
+    // token that kept working until it expired could be replayed by anyone who copied it, and a
+    // copy left no trace. The old one is revoked here, so the copy stops working the moment the
+    // real session refreshes.
+    const rotatedRefreshToken = generateRefreshToken({ id: user.id, email: user.email, role: user.role });
+    const rotatedExpiresAt = new Date();
+    rotatedExpiresAt.setDate(rotatedExpiresAt.getDate() + 7);
+    await userRepository.deleteRefreshToken(refreshToken).catch(() => null);
+    await userRepository.createRefreshToken({
+      token: rotatedRefreshToken,
+      userId: user.id,
+      expiresAt: rotatedExpiresAt,
+    });
+
+    setSessionCookies(req, res, { accessToken: newAccessToken, refreshToken: rotatedRefreshToken });
 
     res.status(200).json({
       success: true,
       accessToken: newAccessToken,
+      refreshToken: rotatedRefreshToken,
       user: {
         id: user.id,
         email: user.email,
