@@ -1,6 +1,8 @@
 import { request } from '@playwright/test';
 import { Client } from 'pg';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 
 /**
  * Shared setup for the browser flows.
@@ -122,9 +124,6 @@ export async function readLinkFromLog(pattern, { tries = 20 } = {}) {
 
 
 /** The accounts, rates and listing the global setup created for this run. */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 
 export function loadFixtures() {
   const here = dirname(fileURLToPath(import.meta.url));
