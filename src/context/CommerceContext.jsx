@@ -265,7 +265,11 @@ export function CommerceProvider({ children }) {
 
   const value = useMemo(() => ({
     cart,
-    cartCount: cart.reduce((sum, item) => sum + item.quantity, 0),
+    // What is in the cart, not how much of it: five kilograms of one listing is one line, and the
+    // cart used to call that "5 items". The unit total is kept separately for the places that ask
+    // for a quantity.
+    cartCount: cart.length,
+    cartUnits: cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0),
     cartUniqueCount: cart.length,
     cartSubtotal: cart.reduce((sum, item) => sum + Number(item.product.pricePerUnit) * item.quantity, 0),
     addToCart,

@@ -52,7 +52,7 @@ function Row({ label, value, strong }) {
 }
 
 export default function OrderDetailPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
   const { id } = useParams();
   const [state, setState] = useState({ loading: true, order: null, error: '' });
@@ -302,6 +302,10 @@ export default function OrderDetailPage() {
   const isSeller = Boolean(order.sellerId && user?.id && order.sellerId === user.id);
   const item = order.inventoryItem || {};
   const badge = STATUS_STYLE[order.status] || STATUS_STYLE.PROCESSING;
+
+  // Same reason as the list: the desk's own order screen is /admin/orders. This sits after every
+  // hook, so the redirect cannot change the number of hooks between renders.
+  if (isAdmin) return <Navigate to="/admin/orders" replace />;
 
   return (
     <DashboardLayout title="Order">
