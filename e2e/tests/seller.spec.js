@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, loadFixtures, dismissCookieBanner, uniqueWord } from './helpers.js';
+import { apiContext, loadFixtures, dismissCookieBanner, uniqueWord, waitForField } from './helpers.js';
 
 /**
  * The seller's own desk: add a lot through the form, then edit it.
@@ -24,7 +24,7 @@ test('the seller adds a lot through the form and then edits it', async ({ page }
   await signIn(page, seller.email, seller.password);
   await page.goto('/inventory/add');
   await dismissCookieBanner(page);
-  await expect(page.locator('#prd-name')).toBeVisible({ timeout: 20000 });
+  await waitForField(page, '#prd-name');
   await page.screenshot({ path: 'test-results/shots/seller-add-start.png' });
 
   await page.locator('#prd-name').fill(title);
@@ -34,29 +34,28 @@ test('the seller adds a lot through the form and then edits it', async ({ page }
     await page.locator('#prd-desc').fill('E2E lot created from the browser form: used press brake, working condition.');
   }
 
-  // The form is a few steps; walk them until the submit button is the live one.
-  for (let step = 0; step < 5; step += 1) {
-    if (await page.locator('#qty-qty').count()) {
-      await page.locator('#qty-qty').fill('10');
-      if (await page.locator('#qty-moq').count()) await page.locator('#qty-moq').fill('1');
-      if (await page.locator('#qty-price').count()) await page.locator('#qty-price').fill('1200');
-    }
-    await page.screenshot({ path: `test-results/shots/seller-add-step-${step}.png`, fullPage: true });
-    const submit = page.locator('#form-submit-btn');
-    if (await submit.count() && await submit.isVisible() && await submit.isEnabled()) {
-      await submit.scrollIntoViewIfNeeded();
-      await submit.click();
-      break;
-    }
-    const next = page.locator('#form-next-btn');
-    if (await next.count() && await next.isVisible()) {
-      await next.scrollIntoViewIfNeeded();
-      await next.click();
-      await page.waitForTimeout(1200);
-    } else {
-      break;
-    }
-  }
+  // Five steps: product, condition, quantity and price, evidence, review. Each step refuses to
+  // advance until its own fields are filled, so walk them in order.
+  await page.locator('#form-next-btn').click();            // product -> condition
+  await page.waitForTimeout(1200);
+  const conditionCard = page.locator('button[id^="cond-"]').first();
+  await conditionCard.waitFor({ state: 'visible', timeout: 20000 });
+  await conditionCard.click();
+  await page.screenshot({ path: 'test-results/shots/seller-add-condition.png', fullPage: true });
+  await page.locator('#form-next-btn').click();            // condition -> quantity and price
+  await page.waitForTimeout(1200);
+  await page.locator('#qty-qty').fill('10');
+  if (await page.locator('#qty-moq').count()) await page.locator('#qty-moq').fill('1');
+  await page.locator('#qty-price').fill('1200');
+  await page.screenshot({ path: 'test-results/shots/seller-add-price.png', fullPage: true });
+  await page.locator('#form-next-btn').click();            // price -> evidence
+  await page.waitForTimeout(1200);
+  await page.locator('#form-next-btn').click();            // evidence is optional -> review
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/shots/seller-add-review.png', fullPage: true });
+  const submit = page.locator('#form-submit-btn');
+  await submit.scrollIntoViewIfNeeded();
+  await submit.click();
   await page.waitForTimeout(4000);
   await page.screenshot({ path: 'test-results/shots/seller-add-submitted.png', fullPage: true });
 

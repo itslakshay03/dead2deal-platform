@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, loadFixtures, dismissCookieBanner } from './helpers.js';
+import { apiContext, loadFixtures, dismissCookieBanner, waitForField } from './helpers.js';
 
 /**
  * The quote path: the buyer asks for a price from the listing page, the seller answers, the buyer
@@ -25,13 +25,12 @@ test('an RFQ becomes a quote, the quote is accepted, and an order follows', asyn
 
   await page.goto(`/offers/rfq/new/${listing.id}`);
   await dismissCookieBanner(page);
-  const qty = page.locator('#rfq-qty').or(page.locator('input[type="number"]').first());
-  if (!(await qty.count())) {
+  await waitForField(page, '#rfq-qty').catch(async () => {
     await page.screenshot({ path: 'test-results/shots/rfq-page.png', fullPage: true });
     throw new Error(`the request form is not on the page: ${(await page.locator('body').innerText()).slice(0, 400)}`);
-  }
-  await expect(qty.first()).toBeVisible({ timeout: 20000 });
-  await qty.first().fill('3');
+  });
+  const qty = page.locator('#rfq-qty');
+  await qty.fill('3');
   if (await page.locator('#rfq-price').count()) await page.locator('#rfq-price').fill('950');
   if (await page.locator('#rfq-delivery').count()) await page.locator('#rfq-delivery').fill('Ghaziabad');
   if (await page.locator('#rfq-message').count()) {

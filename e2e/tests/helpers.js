@@ -25,7 +25,7 @@ export const API_LOG = process.env.E2E_API_LOG || '/tmp/api.log';
 
 // Digits are avoided in listing titles: the contact-details guard reads a run of digits as a phone
 // number and refuses the listing.
-const word = () => Math.random().toString(36).replace(/[0-9]/g, '').slice(0, 6) || 'alpha';
+const word = () => (Math.random().toString(36).replace(/[^a-z]/gi, '').slice(0, 6) || 'alpha');
 export const uniqueWord = word;
 export const uniqueEmail = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
 
@@ -36,6 +36,11 @@ export const uniqueEmail = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Mat
 export async function dismissCookieBanner(page) {
   const got = page.getByRole('button', { name: /got it/i });
   if (await got.count()) await got.first().click().catch(() => {});
+}
+
+/** The pages are lazily loaded chunks: the shell renders before the page's own fields do. */
+export async function waitForField(page, selector, timeout = 25000) {
+  await page.waitForSelector(selector, { state: 'visible', timeout });
 }
 
 export async function apiContext() {
