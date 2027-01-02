@@ -36,8 +36,8 @@ test('marketplace lists the catalogue and opens a listing', async ({ page }) => 
   await expect(page.getByText(listing.title).first()).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/marketplace-cards.png' });
 
-  const details = page.getByRole('button', { name: /view details/i }).first();
-  await details.scrollIntoViewIfNeeded();
+  const details = page.getByRole('link', { name: /view details for/i }).first();
+  await expect(details).toBeVisible();
   await details.click();
   await expect(page).toHaveURL(/\/marketplace\/[^/]+/);
   await page.waitForLoadState('networkidle');

@@ -30,11 +30,12 @@ test('marketplace fits a 390px phone screen', async ({ page }) => {
   expect(box.scrollWidth).toBeLessThanOrEqual(box.innerWidth + 2);
 
   const body = await page.locator('body').innerText();
-  expect(body).toMatch(/Showing \d+ of \d+ listings/i);
+  expect(body).toMatch(/listing match|of \d+ listing/i);
   expect(body).toContain('E2E Mobile Lot');
 
-  const details = page.getByRole('button', { name: /view details/i }).first();
-  await details.click({ force: true });
+  const details = page.getByRole('link', { name: /view details for/i }).first();
+  await expect(details).toBeVisible();
+  await details.click();
   await expect(page).toHaveURL(/\/marketplace\/[^/]+/);
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: 'test-results/shots/mobile-product-detail.png' });
