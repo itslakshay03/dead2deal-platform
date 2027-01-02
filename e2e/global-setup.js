@@ -32,8 +32,9 @@ async function register(api, role, name) {
   return { email, password, token: body.accessToken, userId: body.user.id };
 }
 
-async function login(api, email, password) {
-  const res = await api.post('auth/login', { data: { email, password } });
+async function login(api, email, password, portal) {
+  // An ADMIN account is refused at the public sign-in: the desk has its own portal.
+  const res = await api.post('auth/login', { data: { email, password, ...(portal ? { portal } : {}) } });
   if (res.status() !== 200) throw new Error(`login ${email}: ${res.status()} ${await res.text()}`);
   return (await res.json()).accessToken;
 }
@@ -51,7 +52,7 @@ export default async function globalSetup() {
   await client.connect();
   await client.query('UPDATE "User" SET role = \'ADMIN\' WHERE email = $1', [admin.email]);
   await client.end();
-  admin.token = await login(api, admin.email, admin.password);
+  admin.token = await login(api, admin.email, admin.password, 'admin');
 
   const rates = Object.fromEntries(CATEGORIES.map((c) => [c, 18]));
   const saved = await api.put('admin/settings/goods-gst-rates', {
