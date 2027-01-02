@@ -80,19 +80,24 @@ test('the seller adds a lot through the form and then edits it', async ({ page }
   await dismissCookieBanner(page);
   await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/shots/seller-edit-open.png', fullPage: true });
-  const price = page.locator('#qty-price');
-  if (await price.count() && await price.isVisible()) {
-    await price.fill('1350');
-  } else {
-    const next = page.locator('#form-next-btn');
-    if (await next.count()) { await next.click(); await page.waitForTimeout(1500); }
-    if (await page.locator('#qty-price').count()) await page.locator('#qty-price').fill('1350');
-  }
+  await waitForField(page, '#prd-name');
+  await page.locator('#prd-name').fill(`${title} edited`);
+  await page.locator('#form-next-btn').click();
+  await page.waitForTimeout(1200);
+  const condition = page.locator('button[id^="cond-"]').first();
+  await condition.waitFor({ state: 'visible', timeout: 20000 });
+  if (!(await condition.getAttribute('aria-pressed'))?.includes('true')) await condition.click();
+  await page.locator('#form-next-btn').click();
+  await page.waitForTimeout(1200);
+  await waitForField(page, '#qty-price');
+  await page.locator('#qty-price').fill('1350');
+  await page.locator('#form-next-btn').click();
+  await page.waitForTimeout(1200);
+  await page.locator('#form-next-btn').click();
+  await page.waitForTimeout(1500);
   const save = page.locator('#form-submit-btn');
-  if (await save.count() && await save.isEnabled()) {
-    await save.scrollIntoViewIfNeeded();
-    await save.click();
-  }
+  await save.scrollIntoViewIfNeeded();
+  await save.click();
   await page.waitForTimeout(4000);
   await page.screenshot({ path: 'test-results/shots/seller-edit-saved.png', fullPage: true });
 

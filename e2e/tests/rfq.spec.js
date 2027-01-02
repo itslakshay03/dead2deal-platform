@@ -33,6 +33,8 @@ test('an RFQ becomes a quote, the quote is accepted, and an order follows', asyn
   await qty.fill('3');
   if (await page.locator('#rfq-price').count()) await page.locator('#rfq-price').fill('950');
   if (await page.locator('#rfq-delivery').count()) await page.locator('#rfq-delivery').fill('Ghaziabad');
+  // The company name is not carried on the account, so the buyer types it on the form.
+  if (await page.locator('#rfq-company').count()) await page.locator('#rfq-company').fill('E2E Buyer Traders');
   if (await page.locator('#rfq-message').count()) {
     await page.locator('#rfq-message').fill('Please quote for three units, delivery to our Ghaziabad warehouse.');
   }
