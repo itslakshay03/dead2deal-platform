@@ -152,10 +152,25 @@ test.describe('buyer flows', () => {
       data: { orderId, reason: 'DAMAGED', description: 'Two units arrived dented in transit.' },
     });
     expect([200, 201]).toContain(dispute.status());
+
+    // The order page reads disputes from its own list call, so the list is checked on its own:
+    // a dispute the buyer raised must be on it before the page can be expected to show it.
+    const disputeList = await api.get(`disputes?orderId=${orderId}`, {
+      headers: { Authorization: `Bearer ${buyer.token}` },
+    });
+    expect(disputeList.status()).toBe(200);
+    const disputePayload = await disputeList.json();
+    const disputeRows = disputePayload.disputes || disputePayload.items || [];
+    expect(
+      disputeRows.length,
+      `the buyer's own dispute list for this order: ${JSON.stringify(disputePayload).slice(0, 400)}`
+    ).toBeGreaterThan(0);
+
     await page.reload();
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(3000);
     await page.screenshot({ path: 'test-results/shots/order-dispute.png' });
     const disputeBody = await page.locator('body').innerText();
     expect(disputeBody).not.toMatch(/page not found/i);
+    expect(disputeBody).toMatch(/dented in transit|DAMAGED/i);
   });
 });
