@@ -101,16 +101,16 @@ test('write flow: email confirmation verifies the account once', async () => {
     assert.equal(reg.status, 201, JSON.stringify(reg.body));
     const userId = reg.body.user.id;
 
-    const before = await prisma.user.findUnique({ where: { id: userId } });
-    assert.ok(!before.emailVerifiedAt, 'a new account starts unconfirmed');
+    const readVerified = async () => (await prisma.$queryRawUnsafe(
+      'SELECT "emailVerifiedAt" FROM "User" WHERE "id" = $1 LIMIT 1', userId))[0].emailVerifiedAt;
+    assert.ok(!(await readVerified()), 'a new account starts unconfirmed');
 
     const { token } = emailVerificationService.issue(userId);
     const ok = await api('POST', '/auth/verify-email', { body: { token } });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     assert.equal(ok.body.alreadyVerified, false);
 
-    const after = await prisma.user.findUnique({ where: { id: userId } });
-    assert.ok(after.emailVerifiedAt, 'the confirmation is written on the account');
+    assert.ok(await readVerified(), 'the confirmation is written on the account');
 
     const again = await api('POST', '/auth/verify-email', { body: { token } });
     assert.equal(again.status, 200);
