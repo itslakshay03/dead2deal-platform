@@ -1,0 +1,12 @@
+{
+  "name": "dead2deal-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Browser verification of the Dead2Deal platform as real users (buyer, seller, admin).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}
