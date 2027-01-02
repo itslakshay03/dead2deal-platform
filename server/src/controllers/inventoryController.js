@@ -1,5 +1,6 @@
 import { db } from '../config/db.js';
 import { inventoryRepository } from '../repositories/inventoryRepository.js';
+import { assetsOfInventoryItem, releaseAssets } from '../services/assetCleanupService.js';
 import { computeInventoryIntelligence, computeBuyerMatches } from '../services/inventoryIntelligence.js';
 import { inventorySchema, inventoryUpdateSchema, inventoryStatusSchema } from '../validators/marketplaceValidators.js';
 import { auditLogRepository } from '../repositories/auditLogRepository.js';
@@ -236,7 +237,14 @@ export async function deleteInventoryItem(req, res, next) {
       });
     }
 
+    // The listing's pictures go with it. The rows are read first because the delete sets their
+    // inventoryItemId to null, and they are released after it so the listing itself no longer
+    // counts as a record still showing the picture.
+    const assets = await assetsOfInventoryItem(id);
+
     await inventoryRepository.delete(id);
+
+    await releaseAssets(assets);
 
     res.status(200).json({
       success: true,
