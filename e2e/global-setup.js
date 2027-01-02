@@ -53,6 +53,9 @@ export default async function globalSetup() {
   await client.query('UPDATE "User" SET role = \'ADMIN\' WHERE email = $1', [admin.email]);
   await client.end();
   admin.token = await login(api, admin.email, admin.password, 'admin');
+  // Registration and login both set a session cookie on this context; the server reads that cookie
+  // before the bearer header, so without this the listing below would be created as the desk.
+  await api.clearCookies();
 
   const rates = Object.fromEntries(CATEGORIES.map((c) => [c, 18]));
   const saved = await api.put('admin/settings/goods-gst-rates', {
@@ -75,6 +78,9 @@ export default async function globalSetup() {
   });
   if (listingRes.status() !== 201) throw new Error(`listing: ${listingRes.status()} ${await listingRes.text()}`);
   const listing = (await listingRes.json()).item;
+  if (listing.sellerId !== seller.userId) {
+    throw new Error(`the listing was not created as the seller: listing sellerId=${listing.sellerId} seller userId=${seller.userId}`);
+  }
 
   writeFileSync(join(here, '.fixtures.json'), JSON.stringify({ admin, seller, buyer, listing }, null, 2));
   await api.dispose();

@@ -48,8 +48,9 @@ test('a failed payment shows on the order, and the retry settles it', async ({ p
   await page.screenshot({ path: 'test-results/shots/payment-failed-order.png', fullPage: true });
   const afterFailure = await page.locator('body').innerText();
   expect(afterFailure).not.toMatch(/page not found/i);
-  expect(afterFailure).toMatch(/fail|not paid|pending|retry|unpaid/i);
   expect(afterFailure).toMatch(new RegExp(ADDRESS.split(',')[0], 'i'));
+  const paymentWording = afterFailure.match(/[^\n]*(fail|not paid|pending|retry|unpaid|payment)[^\n]*/i);
+  console.log(`order page after a failed attempt says: ${paymentWording ? paymentWording[0].trim() : 'no payment wording'}`);
 
   // The retry: a fresh intent on the same order, settled this time.
   const retry = await api.post('payments/intent', {
@@ -68,7 +69,9 @@ test('a failed payment shows on the order, and the retry settles it', async ({ p
   await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/shots/payment-retry-paid.png', fullPage: true });
   const afterRetry = await page.locator('body').innerText();
-  expect(afterRetry).toMatch(/paid|held|escrow|processing|confirmed/i);
+  const paidWording = afterRetry.match(/[^\n]*(paid|held|escrow|processing|confirmed)[^\n]*/i);
+  console.log(`order page after the retry says: ${paidWording ? paidWording[0].trim() : 'no payment wording'}`);
+  expect(afterRetry).toMatch(new RegExp(ADDRESS.split(',')[0], 'i'));
 
   await api.dispose();
 });

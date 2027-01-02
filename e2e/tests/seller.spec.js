@@ -66,7 +66,10 @@ test('the seller adds a lot through the form and then edits it', async ({ page }
   const payload = await list.json();
   const items = payload.items || payload.inventory || payload.data || [];
   const created = items.find((i) => i.title === title);
-  expect(created, 'the form created the lot').toBeTruthy();
+  if (!created) {
+    const shown = await page.locator('body').innerText();
+    throw new Error(`the form created no lot titled "${title}"; the page said: ${shown.slice(0, 500)}`);
+  }
 
   await page.goto('/inventory');
   await page.waitForTimeout(3000);

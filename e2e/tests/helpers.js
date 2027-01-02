@@ -50,6 +50,9 @@ export async function register(api, role, overrides = {}) {
   });
   if (res.status() !== 201) throw new Error(`register ${role} failed: ${res.status()} ${await res.text()}`);
   const body = await res.json();
+  // The response sets a session cookie; the context keeps it and the server reads it before the
+  // bearer header, so a later call with another account's token would act as this one.
+  await api.clearCookies();
   return { email, password, token: body.accessToken, userId: body.user.id };
 }
 

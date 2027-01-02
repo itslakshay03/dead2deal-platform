@@ -25,8 +25,13 @@ test('an RFQ becomes a quote, the quote is accepted, and an order follows', asyn
 
   await page.goto(`/offers/rfq/new/${listing.id}`);
   await dismissCookieBanner(page);
-  await expect(page.locator('#rfq-qty')).toBeVisible({ timeout: 20000 });
-  await page.locator('#rfq-qty').fill('3');
+  const qty = page.locator('#rfq-qty').or(page.locator('input[type="number"]').first());
+  if (!(await qty.count())) {
+    await page.screenshot({ path: 'test-results/shots/rfq-page.png', fullPage: true });
+    throw new Error(`the request form is not on the page: ${(await page.locator('body').innerText()).slice(0, 400)}`);
+  }
+  await expect(qty.first()).toBeVisible({ timeout: 20000 });
+  await qty.first().fill('3');
   if (await page.locator('#rfq-price').count()) await page.locator('#rfq-price').fill('950');
   if (await page.locator('#rfq-delivery').count()) await page.locator('#rfq-delivery').fill('Ghaziabad');
   if (await page.locator('#rfq-message').count()) {
