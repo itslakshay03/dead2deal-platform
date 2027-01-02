@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, register, createListing, setGstRates, promoteToAdmin, dismissCookieBanner } from './helpers.js';
+import { apiContext, loadFixtures, dismissCookieBanner } from './helpers.js';
 
 /**
  * The operations desk: the dashboard numbers, the GST rates the desk sets, and a refund.
@@ -11,14 +11,7 @@ const ADDRESS = 'A-1 E2E Street, Sector 5, Ghaziabad, Uttar Pradesh 201001';
 
 test('the desk sees its dashboard, the GST rates, and can refund a payment', async ({ page }) => {
   const api = await apiContext();
-  await setGstRates(18);
-
-  const seller = await register(api, 'SELLER');
-  const buyer = await register(api, 'BUYER');
-  const admin = await register(api, 'BUYER', { body: { name: 'E2E Desk Admin' } });
-  await promoteToAdmin(admin.email);
-
-  const listing = await createListing(api, seller.token, { quantity: 5, unitPrice: 1000 });
+  const { admin, seller, buyer, listing } = loadFixtures();
   const order = await api.post('orders', {
     headers: { Authorization: `Bearer ${buyer.token}` },
     data: { inventoryItemId: listing.id, quantity: 1, shippingAddress: ADDRESS },

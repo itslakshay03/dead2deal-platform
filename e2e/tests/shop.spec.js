@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, register, createListing, setGstRates, uniqueEmail, dismissCookieBanner } from './helpers.js';
+import { apiContext, loadFixtures, dismissCookieBanner } from './helpers.js';
 
 /**
  * The buyer's day: wishlist, cart, the request-for-quote checkout, and the order that follows.
@@ -28,14 +28,7 @@ test.describe('buyer flows', () => {
 
   test.beforeAll(async () => {
     api = await apiContext();
-    await setGstRates(18);
-    seller = await register(api, 'SELLER');
-    buyer = await register(api, 'BUYER');
-    listing = await createListing(api, seller.token, {
-      title: `E2E Shop Lot ${Math.random().toString(36).replace(/[0-9]/g, '').slice(0, 6)}`,
-      quantity: 20,
-      unitPrice: 1000,
-    });
+    ({ buyer, seller, listing } = loadFixtures());
   });
 
   test.afterAll(async () => {
