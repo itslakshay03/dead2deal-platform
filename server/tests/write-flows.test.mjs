@@ -361,15 +361,44 @@ test('write flow: RFQ, seller offer, buyer acceptance creates the order', async 
   }
 });
 
-// Known gap (logged in the launch audit as M1): an RFQ for more units than the listing holds is
-// accepted, and only the seller's acceptance is blocked later. This test asserts the rule the flow
-// should follow, so it fails until that is decided on.
-test('write flow: an RFQ above the available stock is refused', async () => {
+// M1, as the desk defined it: a request may be raised for any quantity, but nothing may commit to
+// more units than the listing holds. The seller's quote is refused at the quote, with the number
+// available; accepting re-checks, because stock can fall between the quote and the acceptance.
+test('write flow: an offer or an acceptance cannot commit to more units than are in stock', async () => {
   const { baseUrl, close, api } = await ctx();
   try {
     const p = await seedParties(api, { quantity: 3, unitPrice: 1000 });
+
+    // A request for more than the listing holds is allowed: it is a request, not a commitment.
     const rfq = await api('POST', '/rfqs', { token: p.buyerToken, body: { inventoryItemId: p.itemId, quantity: 99, requestedPrice: 900 } });
-    assert.equal(rfq.status, 400, `an RFQ above stock must be refused, got ${rfq.status}: ${JSON.stringify(rfq.body)}`);
+    assert.equal(rfq.status, 201, `an RFQ is a request and may ask for more than stock: ${JSON.stringify(rfq.body)}`);
+    const rfqId = rfq.body.rfq.id;
+
+    // The seller cannot quote for more than exists.
+    const overOffer = await api('POST', '/offers', { token: p.sellerToken, body: { rfqId, amount: 950, quantity: 99 } });
+    assert.equal(overOffer.status, 400, `an offer above stock must be refused: ${JSON.stringify(overOffer.body)}`);
+    assert.match(String(overOffer.body.message), /Only 3 units available, this offer is for 99/, 'the refusal names the available quantity');
+
+    // A quote within stock stands; then stock falls below it, and accepting is refused.
+    const rfq2 = await api('POST', '/rfqs', { token: p.buyerToken, body: { inventoryItemId: p.itemId, quantity: 3, requestedPrice: 900 } });
+    assert.equal(rfq2.status, 201, JSON.stringify(rfq2.body));
+    const offer = await api('POST', '/offers', { token: p.sellerToken, body: { rfqId: rfq2.body.rfq.id, amount: 950, quantity: 3 } });
+    assert.equal(offer.status, 201, JSON.stringify(offer.body));
+
+    const secondBuyerEmail = uniqueEmail('wf-buyer2');
+    const secondBuyer = await api('POST', '/auth/register', { body: { email: secondBuyerEmail, password: 'BuyerPass123!', name: 'Second Buyer', role: 'BUYER' } });
+    assert.equal(secondBuyer.status, 201, JSON.stringify(secondBuyer.body));
+    const firstOrder = await api('POST', '/orders', {
+      token: secondBuyer.body.accessToken,
+      body: { inventoryItemId: p.itemId, quantity: 2, shippingAddress: ADDRESS },
+    });
+    assert.equal(firstOrder.status, 201, JSON.stringify(firstOrder.body));
+
+    const accept = await api('POST', `/offers/${offer.body.offer.id}/accept`, { token: p.buyerToken, body: { shippingAddress: ADDRESS } });
+    assert.equal(accept.status, 409, `accepting more than is left must be refused: ${JSON.stringify(accept.body)}`);
+    assert.match(String(accept.body.message), /only 1 unit left in stock, offer is for 3/i, 'the refusal names what is left');
+    const orders = await prisma.order.count({ where: { inventoryItemId: p.itemId } });
+    assert.equal(orders, 1, 'only the buyer who could be served has an order');
   } finally {
     await close();
   }
