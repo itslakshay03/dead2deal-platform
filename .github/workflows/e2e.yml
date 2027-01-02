@@ -1,0 +1,80 @@
+name: e2e browser
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'verify/e2e-browser']
+
+jobs:
+  browser:
+    name: browser flows
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: dead2deal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/dead2deal
+      JWT_SECRET: e2e_only_access_secret_value_that_is_long_enough_01
+      JWT_REFRESH_SECRET: e2e_only_refresh_secret_value_that_is_long_enough_02
+      PAYMENT_WEBHOOK_SECRET: e2e-webhook-secret
+      PLATFORM_COMMISSION_PERCENT: '5'
+      GSTIN_PROVIDER: manual
+      CLIENT_URL: http://127.0.0.1:4173
+      PORT: '5000'
+      VITE_API_BASE_URL: http://127.0.0.1:5000/api
+      E2E_BASE_URL: http://127.0.0.1:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: api dependencies
+        run: cd server && npm ci
+      - name: database schema
+        run: cd server && npx prisma migrate deploy
+      - name: start api
+        run: |
+          cd server
+          nohup node src/server.js > /tmp/api.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:5000/api/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/api.log
+          exit 1
+      - name: web dependencies and build
+        run: npm ci && npm run build
+      - name: serve web
+        run: |
+          nohup npx vite preview --port 4173 --host 127.0.0.1 > /tmp/web.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/web.log
+          exit 1
+      - name: playwright
+        run: |
+          cd e2e
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: run browser flows
+        run: cd e2e && npx playwright test
+      - name: upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e/test-results
