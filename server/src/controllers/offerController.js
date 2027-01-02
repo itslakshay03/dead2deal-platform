@@ -135,6 +135,18 @@ export async function createOffer(req, res, next) {
       });
     }
 
+    // A quote for more units than the listing holds can never be honoured: accepting it fails the
+    // stock reservation. The seller is told now, with the number that is actually available, rather
+    // than after the buyer has agreed to it. Accepting still re-checks stock, because a listing can
+    // shrink between the quote and the acceptance.
+    const availableUnits = Number(rfq.inventoryItem?.quantity ?? 0);
+    if (Number(validatedData.quantity) > availableUnits) {
+      return res.status(400).json({
+        success: false,
+        message: `Only ${availableUnits} unit${availableUnits === 1 ? '' : 's'} available, this offer is for ${validatedData.quantity}.`,
+      });
+    }
+
     // Anti-circumvention: ADMIN is exempt; all other roles must keep
     // communication within the platform.
     if (req.user.role !== 'ADMIN' && validatedData.message) {

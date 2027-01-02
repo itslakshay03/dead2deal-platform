@@ -112,6 +112,10 @@ model User {
   // signed-out session kept working for up to the access token's lifetime. The number is carried in
   // every token and raised on sign-out; a token that names an older one is refused.
   tokenVersion Int      @default(0)
+  // Set by the email-confirmation flow (migration 20261230220000_email_verification). Null means
+  // the address has not been confirmed yet; the column existed in the database but not here, so
+  // anything reading it through the client saw nothing.
+  emailVerifiedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
