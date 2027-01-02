@@ -558,6 +558,22 @@ export async function updateOrderStatus(req, res, next) {
       return res.status(403).json({ success: false, message: 'Forbidden.' });
     }
 
+    // The dispatch record - what left the warehouse, with which carrier and under which number -
+    // is the seller's account of the parcel, and it is the evidence a dispute turns on. It used to
+    // be written before the role and transition check below, and that check only runs when the
+    // request also moves `status`: a buyer sending nothing but {"fulfillmentStatus":"DELIVERED"}
+    // got a 200 with all three fields saved and no rule applied. Refused here, before anything is
+    // written, so a refused request saves nothing at all - not the fields, not a status event.
+    const dispatchFieldsGiven = validatedData.fulfillmentStatus !== undefined
+      || validatedData.carrier !== undefined
+      || validatedData.trackingNumber !== undefined;
+    if (dispatchFieldsGiven && req.user.role !== 'ADMIN' && order.sellerId !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the seller can set the dispatch status, carrier or tracking number on this order.',
+      });
+    }
+
     const updateData = {};
 
     // Who may move an order where. Without this a seller could mark their own order delivered and
