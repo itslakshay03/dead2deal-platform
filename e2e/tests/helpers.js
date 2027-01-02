@@ -1,7 +1,6 @@
 import { request } from '@playwright/test';
 import { Client } from 'pg';
 import { readFileSync } from 'node:fs';
-import { LISTING_CATEGORIES } from '../../server/src/constants/categories.js';
 
 /**
  * Shared setup for the browser flows.
@@ -10,6 +9,15 @@ import { LISTING_CATEGORIES } from '../../server/src/constants/categories.js';
  * then does the part the desk asked to see. Nothing here touches anything but the suite's own
  * database and API.
  */
+// The desk's listing categories, copied here so the browser suite does not import server code
+// (the server package is ESM with its own module settings; the suite runs as its own package).
+export const LISTING_CATEGORIES = [
+  'Industrial Machinery', 'Electrical & Electronics', 'Metals & Raw Materials',
+  'Chemicals & Polymers', 'Packaging Materials', 'Automotive Components',
+  'Furniture & Office Equipment', 'Pharmaceuticals', 'Textiles & Apparel',
+  'Food & Beverages', 'Construction & Infrastructure', 'IT Equipment', 'Other',
+];
+
 export const API = process.env.E2E_API_URL || 'http://127.0.0.1:5000/api';
 export const API_LOG = process.env.E2E_API_LOG || '/tmp/api.log';
 

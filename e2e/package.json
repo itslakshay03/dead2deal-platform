@@ -9,5 +9,6 @@
   "devDependencies": {
     "@playwright/test": "^1.49.1",
     "pg": "^8.11.5"
-  }
+  },
+  "type": "module"
 }
