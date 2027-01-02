@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, register, createListing, setGstRates, uniqueWord } from './helpers.js';
+import { apiContext, register, createListing, setGstRates, uniqueWord, dismissCookieBanner } from './helpers.js';
 
 /**
  * The catalogue, as a visitor sees it.
@@ -23,10 +23,11 @@ test.afterAll(async () => {
 
 test('marketplace lists the catalogue and opens a listing', async ({ page }) => {
   await page.goto('/marketplace');
+  await dismissCookieBanner(page);
   await expect(page.getByRole('heading', { name: /surplus inventory marketplace/i })).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/marketplace.png' });
 
-  const countLine = page.getByText(/Showing \d+ of \d+ listings/i);
+  const countLine = page.getByText(/Showing \d+ of \d+ listings?/i);
   await expect(countLine).toBeVisible();
   const text = await countLine.textContent();
   const total = Number((text.match(/of (\d+) listings/i) || [])[1]);
@@ -35,7 +36,9 @@ test('marketplace lists the catalogue and opens a listing', async ({ page }) => 
   await expect(page.getByText(listing.title).first()).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/marketplace-cards.png' });
 
-  await page.getByRole('button', { name: /view details/i }).first().click();
+  const details = page.getByRole('button', { name: /view details/i }).first();
+  await details.scrollIntoViewIfNeeded();
+  await details.click();
   await expect(page).toHaveURL(/\/marketplace\/[^/]+/);
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: 'test-results/shots/product-detail.png' });
@@ -47,6 +50,7 @@ test('marketplace lists the catalogue and opens a listing', async ({ page }) => 
 
 test('search narrows the catalogue to the listing', async ({ page }) => {
   await page.goto('/marketplace');
+  await dismissCookieBanner(page);
   const search = page.getByPlaceholder(/search/i).first();
   await expect(search).toBeVisible();
   const needle = listing.title.split(' ').slice(-2).join(' ');

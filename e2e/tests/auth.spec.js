@@ -58,7 +58,7 @@ test('a buyer can sign up, confirm the address and sign in', async ({ page }) =>
   await page.goto('/login');
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: /sign in|log in/i }).first().click();
+  await page.locator('#login-password').press('Enter');
   await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/shots/after-login.png' });
 
@@ -76,7 +76,7 @@ test('a wrong password is refused in the browser', async ({ page }) => {
   await page.goto('/login');
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill('NotThePassword!1');
-  await page.getByRole('button', { name: /sign in|log in/i }).first().click();
+  await page.locator('#login-password').press('Enter');
   await page.waitForTimeout(2000);
   await page.screenshot({ path: 'test-results/shots/login-wrong-password.png' });
 

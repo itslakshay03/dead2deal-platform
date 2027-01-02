@@ -27,6 +27,15 @@ const word = () => Math.random().toString(36).replace(/[0-9]/g, '').slice(0, 6) 
 export const uniqueWord = word;
 export const uniqueEmail = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
 
+/**
+ * The cookie notice sits at the bottom of every page and covers the lower part of the viewport, so
+ * a click on a card below the fold lands on the notice instead. Dismiss it first.
+ */
+export async function dismissCookieBanner(page) {
+  const got = page.getByRole('button', { name: /got it/i });
+  if (await got.count()) await got.first().click().catch(() => {});
+}
+
 export async function apiContext() {
   return request.newContext({ baseURL: API, extraHTTPHeaders: { Accept: 'application/json' } });
 }

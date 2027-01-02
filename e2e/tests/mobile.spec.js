@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { apiContext, register, createListing, setGstRates, uniqueWord } from './helpers.js';
+import { apiContext, register, createListing, setGstRates, uniqueWord, dismissCookieBanner } from './helpers.js';
 
 /**
  * The same catalogue at 390x844: nothing may spill sideways and a listing must still open.
@@ -21,6 +21,7 @@ test.afterAll(async () => {
 
 test('marketplace fits a 390px phone screen', async ({ page }) => {
   await page.goto('/marketplace');
+  await dismissCookieBanner(page);
   await expect(page.getByRole('heading', { name: /surplus inventory marketplace/i })).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/mobile-marketplace.png' });
 
@@ -32,7 +33,9 @@ test('marketplace fits a 390px phone screen', async ({ page }) => {
   expect(body).toMatch(/Showing \d+ of \d+ listings/i);
   expect(body).toContain('E2E Mobile Lot');
 
-  await page.getByRole('button', { name: /view details/i }).first().click();
+  const details = page.getByRole('button', { name: /view details/i }).first();
+  await details.scrollIntoViewIfNeeded();
+  await details.click();
   await expect(page).toHaveURL(/\/marketplace\/[^/]+/);
   await page.waitForLoadState('networkidle');
   await page.screenshot({ path: 'test-results/shots/mobile-product-detail.png' });
