@@ -18,7 +18,7 @@
   top: 0;
   /* The email-verification banner is fixed to the bottom of the viewport and publishes its
      measured height; without this the banner covered the sidebar's Home and Sign Out. */
-  bottom: var(--banner-height, 0px);
+  bottom: calc(var(--banner-height, 0px) + var(--cookie-banner-height, 0px));
   left: 0;
   z-index: 50;
   transition: transform 0.25s ease;

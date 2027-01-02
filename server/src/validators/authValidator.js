@@ -44,11 +44,16 @@ export const resetPasswordSchema = z.object({
  * Name and phone only. Email is the sign-in identity and carries a verification link, and a GSTIN
  * goes through the company verification path, so neither is edited here.
  */
+const namedField = (max, label) =>
+  plainText(max, label).refine((v) => v.length > 0, { message: `${label} cannot be blank.` });
+
 export const updateProfileSchema = z
   .object({
-    name: plainText(80, 'Name').optional(),
-    firstName: optionalPlainText(60, 'First name'),
-    lastName: optionalPlainText(60, 'Last name'),
+    // A blank name used to save: the value was trimmed and capped but nothing asked for a value,
+    // so the account could end up with no name at all and every email and invoice read "Hi ,".
+    name: namedField(80, 'Name').optional(),
+    firstName: namedField(60, 'First name').optional(),
+    lastName: namedField(60, 'Last name').optional(),
     phone: z.string().trim().max(20, 'Phone must be 20 characters or fewer.').optional(),
   })
   .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to change.' });
