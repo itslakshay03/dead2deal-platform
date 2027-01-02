@@ -15,9 +15,10 @@ test('a buyer can sign up, confirm the address and sign in', async ({ page }) =>
   await expect(page.getByRole('heading', { name: /create your account/i })).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/signup.png' });
 
-  // The page asks what the account is for before it shows the form.
-  const buyChoice = page.getByText(/buy inventory/i).first();
-  if (await buyChoice.count()) await buyChoice.click();
+  // The page asks what the account is for first: two role cards, not the nav link of the same name.
+  const roleCard = page.locator('[class*="roleCard"]').first();
+  await expect(roleCard).toBeVisible();
+  await roleCard.click();
 
   await page.locator('#su-name').fill('E2E Signup Buyer');
   await page.locator('#su-company').fill('E2E Signup Traders');
@@ -68,7 +69,7 @@ test('a buyer can sign up, confirm the address and sign in', async ({ page }) =>
 test('a wrong password is refused in the browser', async ({ page }) => {
   const api = await apiContext();
   const email = uniqueEmail('e2e-wrongpw');
-  await api.post('/auth/register', { data: { email, password: 'Passw0rd!123', name: 'E2E Wrong', role: 'BUYER' } });
+  await api.post('auth/register', { data: { email, password: 'Passw0rd!123', name: 'E2E Wrong', role: 'BUYER' } });
   await api.dispose();
 
   await page.goto('/login');

@@ -18,7 +18,7 @@ export const LISTING_CATEGORIES = [
   'Food & Beverages', 'Construction & Infrastructure', 'IT Equipment', 'Other',
 ];
 
-export const API = process.env.E2E_API_URL || 'http://127.0.0.1:5000/api';
+export const API = (process.env.E2E_API_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '') + '/';
 export const API_LOG = process.env.E2E_API_LOG || '/tmp/api.log';
 
 export const uniqueEmail = (prefix) => `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
@@ -30,7 +30,7 @@ export async function apiContext() {
 export async function register(api, role, overrides = {}) {
   const email = overrides.email || uniqueEmail(role.toLowerCase());
   const password = overrides.password || 'Passw0rd!123';
-  const res = await api.post('/auth/register', {
+  const res = await api.post('auth/register', {
     data: { email, password, name: `E2E ${role}`, role, ...overrides.body },
   });
   if (res.status() !== 201) throw new Error(`register ${role} failed: ${res.status()} ${await res.text()}`);
@@ -39,7 +39,7 @@ export async function register(api, role, overrides = {}) {
 }
 
 export async function createListing(api, sellerToken, overrides = {}) {
-  const res = await api.post('/inventory', {
+  const res = await api.post('inventory', {
     headers: { Authorization: `Bearer ${sellerToken}` },
     data: {
       title: `E2E lot ${Date.now()}`,
