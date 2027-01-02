@@ -124,6 +124,18 @@ test.describe('buyer flows', () => {
     expect(paidBody).toMatch(/paid|escrow|held|processing|confirmed/i);
 
     // Dispatch by the seller, then the buyer's page shows it is on the way.
+    // If the seller is refused, the order names who the platform thinks the seller is: the
+    // failure message carries both ids so the reason is visible without another run.
+    const sellerView = await api.get(`orders/${orderId}`, { headers: { Authorization: `Bearer ${seller.token}` } });
+    if (sellerView.status() !== 200) {
+      const buyerView = await api.get(`orders/${orderId}`, { headers: { Authorization: `Bearer ${buyer.token}` } });
+      const asBuyer = await buyerView.json().catch(() => ({}));
+      throw new Error(
+        `the seller cannot see its own order: seller GET ${sellerView.status()}, ` +
+        `order sellerId=${asBuyer?.order?.sellerId} buyerId=${asBuyer?.order?.buyerId}, ` +
+        `fixture seller userId=${seller.userId} buyer userId=${buyer.userId}, listing sellerId=${listing.sellerId}`
+      );
+    }
     const ship = await api.patch(`orders/${orderId}/status`, {
       headers: { Authorization: `Bearer ${seller.token}` },
       data: { status: 'IN_TRANSIT' },
