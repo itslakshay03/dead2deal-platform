@@ -193,6 +193,18 @@ export const inventoryRepository = {
     if (updateData.originalPrice !== undefined) updateData.originalPrice = Number(updateData.originalPrice);
     if (updateData.moq !== undefined) updateData.moq = Number(updateData.moq);
 
+    // One price, two columns. `unitPrice` is what the marketplace and the product page show;
+    // `listingPrice` is what the order path charges (`listingPrice ?? unitPrice`). Create writes
+    // both from the same number, but an edit wrote only the one the seller's form sent, so after a
+    // price change the buyer was shown the new price and charged the old one: raising a price
+    // short-changed the seller, lowering it overcharged the buyer. Whichever column the caller
+    // sends, both are set to it.
+    if (updateData.unitPrice !== undefined && updateData.listingPrice === undefined) {
+      updateData.listingPrice = updateData.unitPrice;
+    } else if (updateData.listingPrice !== undefined && updateData.unitPrice === undefined) {
+      updateData.unitPrice = updateData.listingPrice;
+    }
+
     return await db.inventoryItem.update({
       where: { id },
       data: updateData,
