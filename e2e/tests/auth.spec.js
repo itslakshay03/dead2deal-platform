@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { uniqueEmail, readLinkFromLog, apiContext } from './helpers.js';
+import { uniqueEmail, readLinkFromLog, apiContext, dismissCookieBanner } from './helpers.js';
 
 /**
  * Signing up, confirming the address and signing in, driven through the pages.
@@ -7,19 +7,18 @@ import { uniqueEmail, readLinkFromLog, apiContext } from './helpers.js';
  * CI sends no mail, so the confirmation link is read back from the API log (the server writes it
  * there when mail is not configured). The link itself is a real one; only delivery is skipped.
  */
-test('a buyer can sign up, confirm the address and sign in', async ({ page }) => {
+test('a buyer can sign up and confirm the address', async ({ page }) => {
   const email = uniqueEmail('e2e-signup');
   const password = 'Passw0rd!123';
 
   await page.goto('/signup');
+  await dismissCookieBanner(page);
   await expect(page.getByRole('heading', { name: /create your account/i })).toBeVisible();
   await page.screenshot({ path: 'test-results/shots/signup.png' });
 
   // The page asks what the account is for first: two role cards, not the nav link of the same name.
-  const buyCard = page.locator('[class*="roleCards"]').getByText('Buy Inventory', { exact: true });
-  await expect(buyCard).toBeVisible();
-  await buyCard.click();
-  await page.waitForTimeout(500);
+  await page.locator('[class*="roleCards"]').getByText('Buy Inventory', { exact: true }).click();
+  await expect(page.locator('#su-name')).toBeVisible();
 
   await page.locator('#su-name').fill('E2E Signup Buyer');
   await page.locator('#su-company').fill('E2E Signup Traders');
@@ -38,33 +37,43 @@ test('a buyer can sign up, confirm the address and sign in', async ({ page }) =>
   if (await terms.count()) await terms.check();
 
   await page.locator('#signup-submit-btn').click();
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(3000);
   await page.screenshot({ path: 'test-results/shots/signup-submitted.png' });
 
   const afterSubmit = await page.locator('body').innerText();
-  expect(afterSubmit).not.toMatch(/Something went wrong/i);
+  expect(afterSubmit).not.toMatch(/something went wrong|could not create/i);
 
   // The confirmation link the server wrote to its log.
-  const link = await readLinkFromLog(new RegExp(`https?://[^\\s"']+/verify-email\\?token=[A-Za-z0-9._%+-]+`, 'g'));
+  const link = await readLinkFromLog(/https?:\/\/[^\s"']+\/verify-email\?token=[A-Za-z0-9._%+-]+/g);
   expect(link, 'the server wrote a confirmation link to its log').not.toBeNull();
 
   await page.goto(link);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: 'test-results/shots/email-verified.png' });
   const verified = await page.locator('body').innerText();
-  expect(verified).toMatch(/confirm|verified|verified your email/i);
+  expect(verified).toMatch(/confirm|verified/i);
+});
 
-  // Now sign in with the same account.
+test('an account signs in from the login page', async ({ page }) => {
+  const api = await apiContext();
+  const email = uniqueEmail('e2e-login');
+  const password = 'Passw0rd!123';
+  const reg = await api.post('auth/register', { data: { email, password, name: 'E2E Login Buyer', role: 'BUYER' } });
+  expect(reg.status()).toBe(201);
+  await api.dispose();
+
   await page.goto('/login');
+  await dismissCookieBanner(page);
   await expect(page.locator('#login-email')).toBeVisible({ timeout: 20000 });
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
+  await page.screenshot({ path: 'test-results/shots/login-filled.png' });
   await page.locator('#login-password').press('Enter');
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(3500);
   await page.screenshot({ path: 'test-results/shots/after-login.png' });
 
-  const signedIn = await page.locator('body').innerText();
-  expect(signedIn).not.toMatch(/invalid email or password/i);
+  const body = await page.locator('body').innerText();
+  expect(body).not.toMatch(/invalid email or password/i);
   expect(page.url()).not.toMatch(/\/login$/);
 });
 
@@ -75,11 +84,12 @@ test('a wrong password is refused in the browser', async ({ page }) => {
   await api.dispose();
 
   await page.goto('/login');
+  await dismissCookieBanner(page);
   await expect(page.locator('#login-email')).toBeVisible({ timeout: 20000 });
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill('NotThePassword!1');
   await page.locator('#login-password').press('Enter');
-  await page.waitForTimeout(2000);
+  await page.waitForTimeout(2500);
   await page.screenshot({ path: 'test-results/shots/login-wrong-password.png' });
 
   const body = await page.locator('body').innerText();
