@@ -43,9 +43,6 @@ const when = (value) =>
  */
 
 function Row({ label, value, strong }) {
-  // Same reason as the list: the desk's own order screen is /admin/orders.
-  if (isAdmin) return <Navigate to="/admin/orders" replace />;
-
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
       <span style={{ color: strong ? '#0f172a' : '#374151', fontWeight: strong ? 700 : 400 }}>{label}</span>
@@ -305,6 +302,10 @@ export default function OrderDetailPage() {
   const isSeller = Boolean(order.sellerId && user?.id && order.sellerId === user.id);
   const item = order.inventoryItem || {};
   const badge = STATUS_STYLE[order.status] || STATUS_STYLE.PROCESSING;
+
+  // Same reason as the list: the desk's own order screen is /admin/orders. This sits after every
+  // hook, so the redirect cannot change the number of hooks between renders.
+  if (isAdmin) return <Navigate to="/admin/orders" replace />;
 
   return (
     <DashboardLayout title="Order">
